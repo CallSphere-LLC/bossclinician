@@ -82,7 +82,8 @@ class RunnerGuardTests(unittest.TestCase):
         # by the workflow or refused by the runner.
         guard_default = re.search(r"GUARD_EXPECTED_REPOSITORY_ID:-(\d+)", GUARD.read_text()).group(1)
         workflow = (REPO_ROOT / ".github/workflows/deploy.yml").read_text()
-        self.assertNotIn("self-hosted", workflow)
+        # The manual instructions job may only use the keyless general-ci runner.
+        self.assertNotIn("trusted-main", workflow)
         self.assertEqual(guard_default, REPOSITORY_ID)
 
 

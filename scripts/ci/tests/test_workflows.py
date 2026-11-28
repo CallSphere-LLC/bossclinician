@@ -51,16 +51,21 @@ class WorkflowContractTests(unittest.TestCase):
     # --- the production host -------------------------------------------------
 
     def test_central_runner_requires_trusted_main(self):
+        # Every job runs on our own biggestServer runners. Only jobs gated to a
+        # push on main may use the trusted-main runner (production credentials);
+        # everything else, pull requests included, uses the keyless general-ci one.
+        main_only = ("github.ref == 'refs/heads/main'", "github.event_name != 'pull_request'")
         for path in sorted(WORKFLOWS.glob("*.y*ml")):
             for name, job in load(path).get("jobs", {}).items():
-                value = job.get("runs-on", "")
-                if "central-biggestserver" in str(value):
-                    self.assertIsInstance(value, str)
-                    self.assertIn("github.event_name != 'pull_request'", value)
-                    self.assertIn("github.ref == 'refs/heads/main'", value)
-                    self.assertIn("'ubuntu-latest'", value)
-                else:
-                    self.assertNotIn("self-hosted", runs_on(job))
+                labels = runs_on(job)
+                self.assertNotIn("ubuntu-latest", labels, f"{path.name}: {name}")
+                self.assertEqual(labels[:2], ["self-hosted", "central-biggestserver"], f"{path.name}: {name}")
+                self.assertEqual(len(labels), 3, f"{path.name}: {name}")
+                self.assertIn(labels[2], {"general-ci", "trusted-main"}, f"{path.name}: {name}")
+                if labels[2] == "trusted-main":
+                    condition = str(job.get("if", ""))
+                    for clause in main_only:
+                        self.assertIn(clause, condition, f"{path.name}: {name}")
 
     def test_no_workflow_runs_untrusted_code_with_elevated_triggers(self):
         for path in sorted(WORKFLOWS.glob("*.y*ml")):
@@ -119,7 +124,6 @@ class WorkflowContractTests(unittest.TestCase):
     def test_no_workflow_invokes_unrestricted_cluster_commands(self):
         for path in sorted(WORKFLOWS.glob("*.y*ml")):
             for job in load(path).get("jobs", {}).values():
-                self.assertNotIn("self-hosted", runs_on(job))
                 for step in steps(job):
                     command = step.get("run", "")
                     self.assertNotIn("scripts/ci/deploy-release.sh", command)
