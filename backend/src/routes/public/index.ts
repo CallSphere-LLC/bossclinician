@@ -32,6 +32,7 @@ import { bookACallRouter } from "./bookACall";
 import { clubBonusRouter } from "./clubBonus";
 import { retreatsPublicRouter } from "./retreatsPublic";
 import { countdownRouter } from "./countdown";
+import { practiceFreedomAuditRouter } from "./practiceFreedomAudit";
 
 export const publicRouter = Router();
 
@@ -57,6 +58,8 @@ publicRouter.use(cartRouter);
 publicRouter.use(stripeWebhookRouter);
 publicRouter.use(paypalWebhookRouter);
 publicRouter.use(growthPublicRouter);
+// "Email me a copy" on /practice-freedom-audit (sheet row 264).
+publicRouter.use(practiceFreedomAuditRouter);
 publicRouter.use(assessmentsPublicRouter);
 publicRouter.use(eventsPublicRouter);
 publicRouter.use(bookACallRouter);

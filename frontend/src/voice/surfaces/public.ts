@@ -187,7 +187,7 @@ const DESTINATIONS: readonly VoiceDestination[] = [
       "the free training",
     ],
     narration:
-      "The free on-demand masterclass: how to create a private practice that supports your income, energy and future without seeing 25 to 30 clients forever. It takes a first name and an email address, then goes straight to the video, with the complimentary Practice Freedom Audit to download alongside it.",
+      "The free on-demand masterclass: how to create a private practice that supports your income, energy and future without seeing 25 to 30 clients forever. It takes a first name and an email address, then goes straight to the video, with the complimentary Practice Freedom Workbook to download alongside it.",
     surfaces: PUBLIC,
   },
   {
@@ -517,7 +517,7 @@ const TOUR: readonly TourStop[] = [
       },
       {
         focus: "Get Free Access",
-        say: "A first name and an email address is all it asks. The video opens on the next page, with the Practice Freedom Audit to download beside it.",
+        say: "A first name and an email address is all it asks. The video opens on the next page, with the Practice Freedom Workbook to download beside it.",
       },
     ],
   },

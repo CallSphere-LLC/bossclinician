@@ -11,6 +11,8 @@
  * pages (/club, /lounge, /boardroom).
  */
 
+import { FREEDOM_AUDIT_HREF, GROUP_EDITION_HREF, NET_HREF, type HubRelease } from "./resourceHubRelease";
+
 /** Accent colours available to a hub section. Maps to the brand tokens. */
 export type Accent = "green" | "plum" | "ink";
 
@@ -33,6 +35,31 @@ export interface ResourceCardData {
   ctaLabel: string;
   /** External funnel URL. */
   href: string;
+  /** Hidden until this release switch is on (see resourceHubRelease.ts). */
+  release?: HubRelease;
+}
+
+/**
+ * A paid resource in a stage's "small paid-resource section" (row 263). Drawn
+ * quieter than the free cards: neutral ribbon, no featured outline.
+ */
+export interface PaidResourceData {
+  /** Stable id, shared by every placement of the same product. */
+  id: string;
+  /** Format label: Mini-course, Workbook, Guide, Pricing tool. */
+  label: string;
+  title: string;
+  description?: string;
+  /** Ordinary public price, e.g. "$47". */
+  price: string;
+  /** A short line under the price, e.g. "Included in the Boss Clinician Lounge". */
+  caption?: string;
+  ctaLabel: string;
+  /** Canonical product route. Empty means no button yet. */
+  href: string;
+  /** Existing product image only; never an invented cover. */
+  image?: { src: string; alt: string };
+  release?: HubRelease;
 }
 
 export interface AvatarSectionData {
@@ -44,8 +71,21 @@ export interface AvatarSectionData {
   headline: string;
   description: string;
   cards: ResourceCardData[];
+  /** Paid resources set below the free cards, before the closing CTA. */
+  paid?: { heading: string; cards: PaidResourceData[] };
   cta: { body: string; label: string; to: string };
 }
+
+// One canonical entry per product; placements differ only in copy.
+const NET_IMAGE = {
+  src: "/images/792bcd2c2e26.png",
+  alt: "Not Everyone’s Therapist mini-course shown on a desktop, tablet and phone with its niche worksheets",
+};
+const PROFILE_IMAGE = {
+  src: "/images/7d1cdf512574.webp",
+  alt: "From Profile to Profit workbook cover and pages for writing a therapist directory profile",
+};
+const PROFILE_HREF = "/courses/from-profile-to-profit";
 
 export interface SortPillData {
   /** Target section id. */
@@ -121,6 +161,38 @@ export const avatarSections: AvatarSectionData[] = [
         href: "/credential-for-you",
       },
     ],
+    paid: {
+      heading: "Ready to put what you’re learning into action?",
+      cards: [
+        {
+          id: "starter-suite",
+          label: "Mini-course",
+          title: "Private Practice Starter Suite",
+          description:
+            "Take the first practical steps toward building your practice, from choosing a business model and audience to planning your first client outreach.",
+          // Offer 20, the live checkout price (28 Nov 2026).
+          price: "$27",
+          ctaLabel: "Explore the Starter Suite",
+          href: "/courses/private-practice-starter-suite",
+          image: {
+            src: "/images/b638c609d53c.webp",
+            alt: "Private Practice Starter Suite videos and worksheets shown on a desktop, laptop, tablet and phone",
+          },
+        },
+        {
+          id: "not-everyones-therapist",
+          label: "Mini-course",
+          title: "Not Everyone’s Therapist",
+          description:
+            "Get clear on who you want to reach before you write your website or launch your practice.",
+          price: "$67",
+          ctaLabel: "Explore the Training",
+          href: NET_HREF,
+          image: NET_IMAGE,
+          release: "net",
+        },
+      ],
+    },
     cta: {
       // Row 245: "monthly kits" is not a Club benefit.
       body: "Ready for the full foundation-building experience with live coaching, practical resources, and a community that actually gets it?",
@@ -146,11 +218,65 @@ export const avatarSections: AvatarSectionData[] = [
           "How to Create a Private Practice That Supports Your Income, Energy and Future, Without Seeing 25 to 30 Clients Forever",
         description:
           "For established clinicians whose practice is working, but who do not want their income, schedule, and future to depend on staying clinically maxed out. Learn why being fully booked can still leave you maxed out, where your practice may depend too heavily on you, and what needs to change if you want the practice to support your next season.",
-        note: "Includes the complimentary Practice Freedom Audit.",
+        note: "Includes the complimentary Practice Freedom Workbook (downloadable PDF)",
         ctaLabel: "Watch the Free Masterclass",
         href: "/freedom-masterclass",
       },
+      {
+        id: "practice-freedom-audit",
+        tag: "Free Interactive Assessment",
+        title: "The Practice Freedom Audit",
+        description:
+          "Is your practice supporting your life, or are you spending your life supporting your practice? Explore capacity, income, dependence and future fit in a short assessment.",
+        ctaLabel: "Take the Free Audit",
+        href: FREEDOM_AUDIT_HREF,
+        release: "freedomAudit",
+      },
     ],
+    paid: {
+      heading: "Start with one thing you want to change",
+      cards: [
+        {
+          id: "not-everyones-therapist",
+          label: "Mini-course",
+          title: "Not Everyone’s Therapist",
+          description:
+            "Your profile lists anxiety, depression and trauma. So do many others. Clarify who you want to reach and what makes your expertise relevant.",
+          price: "$67",
+          ctaLabel: "Explore the Training",
+          href: NET_HREF,
+          image: NET_IMAGE,
+          release: "net",
+        },
+        {
+          id: "from-profile-to-profit",
+          label: "Workbook",
+          title: "From Profile to Profit",
+          description:
+            "Paying for directory listings but receiving few relevant inquiries? Rewrite your profile using client-centered prompts, examples and a publishing checklist.",
+          price: "$47",
+          caption: "Included in the Boss Clinician Lounge",
+          ctaLabel: "Get the Workbook",
+          href: PROFILE_HREF,
+          image: PROFILE_IMAGE,
+        },
+        {
+          id: "ramp-up-rate-formula",
+          label: "Pricing tool",
+          title: "Ramp-Up Rate Formula",
+          description:
+            "Compare private-pay rate and caseload scenarios before making a rate decision.",
+          // Offer 23, the live checkout price (28 Nov 2026).
+          price: "$97",
+          ctaLabel: "Explore the Formula",
+          href: "/courses/ramp-up-rate-formula",
+          image: {
+            src: "/images/63feb84d0c9d.webp",
+            alt: "Ramp-Up Rate Formula workbook and rate calculators shown on a laptop and tablets",
+          },
+        },
+      ],
+    },
     cta: {
       body: "Ready to make the practice you already built work better for your income, energy, and future?",
       label: "Join the Boss Clinician Lounge",
@@ -187,6 +313,60 @@ export const avatarSections: AvatarSectionData[] = [
         href: "/hiring-quiz",
       },
     ],
+    paid: {
+      heading: "Resources for building client flow across your team",
+      cards: [
+        {
+          id: "not-everyones-therapist",
+          label: "Mini-course",
+          title: "Not Everyone’s Therapist",
+          description:
+            "If every clinician’s bio lists the same specialties, how will a referral partner know who to recommend? Clarify your practice positioning and each clinician’s relevant expertise.",
+          price: "$67",
+          ctaLabel: "Explore the Training",
+          href: NET_HREF,
+          image: NET_IMAGE,
+          release: "net",
+        },
+        {
+          id: "from-profile-to-profit",
+          label: "Workbook",
+          title: "From Profile to Profit",
+          description: "Help clinicians turn their individual expertise into clear, client-centered profiles.",
+          price: "$47",
+          ctaLabel: "Get the Workbook",
+          href: PROFILE_HREF,
+          image: PROFILE_IMAGE,
+        },
+        {
+          // Her 28 Nov note: $97 including the Clinician Implementation Pack.
+          // No cover yet (her mockups are not shared with us), so no image.
+          id: "profile-to-profit-group-practice-edition",
+          label: "Workbook",
+          title: "From Profile to Profit: Group Practice Edition",
+          price: "$97",
+          caption: "Including Clinician Implementation Pack",
+          ctaLabel: "Get the Group Practice Edition",
+          href: GROUP_EDITION_HREF,
+          release: "groupEdition",
+        },
+        {
+          id: "provider-partnership-guide",
+          label: "Guide",
+          title: "Provider Partnership Guide",
+          description:
+            "Identify relevant referral partners for your clinical services and build a more intentional outreach plan.",
+          // Offer 24, the live checkout price (28 Nov 2026).
+          price: "$47",
+          ctaLabel: "Explore the Guide",
+          href: "/courses/provider-partnership-guide",
+          image: {
+            src: "/images/674d37182903.jpeg",
+            alt: "Provider Partnership Guide cover showing clinicians reviewing a tablet together, with outreach worksheets",
+          },
+        },
+      ],
+    },
     cta: {
       body: "Ready for a peer-level mastermind with clinicians building at the same level, guided by Yvette?",
       label: "Explore the Boardroom",

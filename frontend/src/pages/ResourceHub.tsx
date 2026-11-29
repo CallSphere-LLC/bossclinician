@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { useSearchParams } from "react-router";
 import { Seo } from "@/components/Seo";
 import { Hero } from "@/components/resource-hub/Hero";
 import { SortPills } from "@/components/resource-hub/SortPills";
@@ -6,8 +7,24 @@ import { AvatarSection } from "@/components/resource-hub/AvatarSection";
 import { IncomeCalculator } from "@/components/resource-hub/IncomeCalculator";
 import { AboutStrategist } from "@/components/resource-hub/AboutStrategist";
 import { FinalCTA } from "@/components/resource-hub/FinalCTA";
-import { avatarSections } from "@/content/resourceHub";
+import { avatarSections, type AvatarSectionData } from "@/content/resourceHub";
+import { HUB_PREVIEW_VALUE, isHubCardVisible } from "@/content/resourceHubRelease";
 import { useHashScroll } from "@/hooks/useHashScroll";
+
+/**
+ * Drops cards whose page is not public yet (resourceHubRelease.ts). With
+ * `?preview=hub` nothing is dropped, so the owner can review the whole page.
+ */
+function releasedSection(section: AvatarSectionData, preview: boolean): AvatarSectionData {
+  return {
+    ...section,
+    cards: section.cards.filter((card) => isHubCardVisible(card.release, preview)),
+    paid: section.paid && {
+      ...section.paid,
+      cards: section.paid.cards.filter((card) => isHubCardVisible(card.release, preview)),
+    },
+  };
+}
 
 /**
  * Elevation and light for each avatar band.
@@ -27,6 +44,9 @@ const BAND = [
 export default function ResourceHub() {
   // React Router does not scroll to hash fragments on its own.
   useHashScroll();
+  const [searchParams] = useSearchParams();
+  const preview = searchParams.get("preview") === HUB_PREVIEW_VALUE;
+  const sections = avatarSections.map((section) => releasedSection(section, preview));
 
   return (
     <>
@@ -36,7 +56,7 @@ export default function ResourceHub() {
       />
       <Hero />
       <SortPills />
-      {avatarSections.map((section, index) => {
+      {sections.map((section, index) => {
         const band = BAND[index % BAND.length];
 
         return (

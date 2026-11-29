@@ -12,9 +12,9 @@ import { KajabiForm, OPT_IN_FIELDS } from "@/pages/kajabi/pages/shared";
 import { resetPlannerForm } from "@/content/kajabiPages";
 
 /**
- * The Practice Freedom Audit — the free lead magnet at /practice-reset-planner.
+ * The Practice Freedom Workbook — the free lead magnet at /practice-reset-planner.
  *
- * 22 Nov 2026 (Yvette, item 7): this resource is the Practice Freedom Audit, not
+ * 22 Nov 2026 (Yvette, item 7): this resource is the Practice Freedom Workbook, not
  * a "Reset Planner". Every line of copy below is taken from the audit PDF itself
  * (/downloads/practice-freedom-audit.pdf, the one canonical copy, also linked by
  * the masterclass). The URL, the `reset-planner` form and its automation keep
@@ -38,10 +38,10 @@ const VIEWPORT = { once: true, margin: "-12% 0px -8% 0px" } as const;
 /** Anchor both "GET THE FREE AUDIT" buttons land on (id kept for old links). */
 const OPT_IN_ID = "get-the-free-planner";
 
-/* ── Copy, from the Practice Freedom Audit PDF (updated 22 Nov 2026) ──── */
+/* ── Copy, from the Practice Freedom Workbook PDF (updated 22 Nov 2026) ──── */
 
 const HERO_HEADLINE =
-  "The Practice Freedom Audit Because you don’t need to do more. You need to align what you already have.";
+  "The Practice Freedom Workbook Because you don’t need to do more. You need to align what you already have.";
 
 const HERO_SUBHEAD =
   "As you move through it, you’ll look at four areas of your practice: Capacity. Income. Dependence. Future Fit.";
@@ -85,7 +85,7 @@ const WHO_BODY =
 const OPT_IN_HEADING = "Don’t fix everything. Start with the thing making your practice hardest to sustain.";
 
 const OPT_IN_BODY =
-  "Enter your name and email below and we'll deliver The Practice Freedom Audit directly to your inbox — free, instant, and ready to use today.";
+  "Enter your name and email below and we'll deliver The Practice Freedom Workbook directly to your inbox — free, instant, and ready to use today.";
 
 const OPT_IN_LABEL = "SEND ME THE FREE AUDIT";
 
@@ -93,7 +93,7 @@ const OPT_IN_LABEL = "SEND ME THE FREE AUDIT";
  * Row 245: what the sign-up sends — the audit email (automation 1364) and
  * nothing recurring. `OptInNote` adds the unsubscribe and privacy-policy link.
  */
-const PRIVACY_NOTE = "You’ll get The Practice Freedom Audit by email.";
+const PRIVACY_NOTE = "You’ll get The Practice Freedom Workbook by email.";
 
 /** The cover's subtitle, set in type: the tagline on the audit's own cover. */
 const COVER_SUBTITLE = "Because you don’t need to do more. You need to align what you already have.";
@@ -132,7 +132,7 @@ export default function PracticeResetPlanner() {
   return (
     <>
       <Seo
-        title="Free Practice Freedom Audit for Therapists | Boss Clinician"
+        title="Free Practice Freedom Workbook for Therapists | Boss Clinician"
         description="Because you don’t need to do more. You need to align what you already have. A free fillable audit of four areas of your practice: Capacity, Income, Dependence and Future Fit."
       />
 
@@ -301,7 +301,7 @@ function HeroBlock() {
       }
       aside={
         <PlannerCover
-          titleLines={["The Practice Freedom Audit"]}
+          titleLines={["The Practice Freedom Workbook"]}
           subLines={[COVER_SUBTITLE]}
         />
       }

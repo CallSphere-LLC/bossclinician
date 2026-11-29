@@ -1,6 +1,6 @@
 /**
  * Copy for the one-off pages rebuilt from bossclinician.com (Kajabi): the
- * Practice Freedom Audit opt-in form, the Profitable Practice Planner opt-in, the
+ * Practice Freedom Workbook opt-in form, the Profitable Practice Planner opt-in, the
  * purchase thank-you pages, the link-in-bio hub, the consulting next-steps page
  * and the masterclass review sheet.
  *
@@ -15,26 +15,26 @@ const IMG = "/images/kajabi-pages";
 
 /* 22 Nov 2026 (Yvette, item 9): the separate Practice Reset Audit pages
  * (/reset-audit, /reset-audit-form, /practice-reset-audit-ty) were retired. Their
- * addresses 301 to the Practice Freedom Audit (/practice-reset-planner and
+ * addresses 301 to the Practice Freedom Workbook (/practice-reset-planner and
  * /reset-planner-form) — migration 226 and nginx/redirects.map. */
 
 /* ══ /reset-planner-form ═══════════════════════════════════════════════ */
 
-/* 22 Nov 2026 (Yvette, item 7): this form delivers the Practice Freedom Audit.
+/* 22 Nov 2026 (Yvette, item 7): this form delivers the Practice Freedom Workbook.
    The URL and the `reset-planner` slug stay so old links and its automation work. */
 export const resetPlannerForm = {
   seo: {
-    title: "Practice Freedom Audit Form | Boss Clinician",
+    title: "Practice Freedom Workbook Form | Boss Clinician",
     description:
-      "Because you don’t need to do more. You need to align what you already have. Get The Practice Freedom Audit free.",
+      "Because you don’t need to do more. You need to align what you already have. Get The Practice Freedom Workbook free.",
   },
   formSlug: "reset-planner",
   eyebrow: "Get the Free Audit",
   title: "Don’t fix everything. Start with the thing making your practice hardest to sustain.",
-  body: "Enter your name and email below and we'll deliver The Practice Freedom Audit directly to your inbox — free, instant, and ready to use today.",
+  body: "Enter your name and email below and we'll deliver The Practice Freedom Workbook directly to your inbox — free, instant, and ready to use today.",
   submit: "SEND ME THE FREE AUDIT",
   /** Kajabi's form had no thank-you URL; this is the form's own success line (DB copy: migration 216). */
-  success: "You're in. Watch your inbox — The Practice Freedom Audit is on its way.",
+  success: "You're in. Watch your inbox — The Practice Freedom Workbook is on its way.",
 } as const;
 
 /* ══ /practice-planner ═════════════════════════════════════════════════ */
@@ -372,7 +372,7 @@ export const linkInBio = {
           glyph: "🎥",
           eyebrow: "Free Masterclass:",
           title: "Create a Private Practice That Supports Your Income, Energy & Future",
-          body: "For established therapists who don't want to see 25 to 30 clients forever. Includes the Practice Freedom Audit.",
+          body: "For established therapists who don't want to see 25 to 30 clients forever. Includes the Practice Freedom Workbook.",
           href: "/freedom-masterclass",
         },
         {

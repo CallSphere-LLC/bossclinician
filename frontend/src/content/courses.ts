@@ -17,12 +17,12 @@ export const courses: Course[] = [
     title: "FULLY BOOKED TOOLKIT",
     subtitle: "Make Your Profile and Consultation Calls Clearer.",
     description:
-      "You worked hard to become a therapist — now let your practice reflect that. The Fully Booked Toolkit brings together two resources: the From Profile to Profit guide and the Client Consultation Call Script.",
+      "You worked hard to become a therapist, now let your practice reflect that. The Fully Booked Toolkit brings together two resources: the From Profile to Profit workbook (Individual Edition) and the Client Consultation Call Script.",
     priceText: "",
     image: "/images/b9de41b029ed.webp",
     url: "/courses/fully-booked-toolkit",
     features: [
-      "From Profile to Profit guide and video tutorial, with a step-by-step structure for your directory profile.",
+      "From Profile to Profit workbook (Individual Edition), fillable and printable, with a step-by-step structure for your directory profile.",
       "Client Consultation Call Script and video tutorial, to help callers understand fit, fees, and payment options.",
     ],
     sort: 6,
@@ -159,7 +159,10 @@ export const courses: Course[] = [
   {
     id: "therapist-niche-clarity-accelerator",
     slug: "therapist-niche-clarity-accelerator",
-    title: "THERAPIST NICHE CLARITY ACCELERATOR",
+    // Row 262 (28 Nov 2026): renamed from Therapist Niche Clarity Accelerator.
+    // Same id and slug, so owners keep access; the address moves only when
+    // NET_PUBLISHED (content/notEveryonesTherapist.ts) is switched on.
+    title: "Not Everyone’s Therapist",
     subtitle: "Explain Who You Help in Words Prospective Clients Recognize.",
     description:
       "A clarity tool with prompts to help you draft a clearer message about who you help.",

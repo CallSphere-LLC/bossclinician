@@ -12,7 +12,7 @@ export const freedomMasterclass = {
   seo: {
     title: "Free Masterclass: A Practice That Supports Your Life | Boss Clinician",
     description:
-      "A free on-demand masterclass for therapists and psychiatric providers who already built the practice, but do not want their income, schedule, and future to depend on staying clinically maxed out. Includes the complimentary Practice Freedom Audit.",
+      "A free on-demand masterclass for therapists and psychiatric providers who already built the practice, but do not want their income, schedule, and future to depend on staying clinically maxed out. Includes the complimentary Practice Freedom Workbook.",
   },
 
   hero: {
@@ -39,11 +39,11 @@ export const freedomMasterclass = {
     // Row 245: the audience and the training's benefit, above the long story.
     body:
       "Your practice is established. Your calendar cannot stay this full forever. Watch this free training to see where your income is coming from, what it costs you in time, and what you could change first so you can pay yourself consistently without adding more evenings of sessions.",
-    included: "Instant access + complimentary Practice Freedom Audit included",
+    included: "Instant access + complimentary Practice Freedom Workbook included",
     card: {
       eyebrow: "Free Instant Access",
       title: "Watch the masterclass +",
-      titleAccent: "get your free audit",
+      titleAccent: "get your free workbook",
       firstName: "First name",
       email: "Email",
       // Her Kajabi form's two practice questions, word for word (the keys and
@@ -75,12 +75,13 @@ export const freedomMasterclass = {
       submit: "Get Free Access",
       sending: "Saving your seat…",
       /**
-       * Row 245: what the sign-up sends — the masterclass and the audit, then
+       * Row 245: what the sign-up sends — the masterclass and the workbook (row 268:
+       * the PDF was renamed The Practice Freedom Workbook), then
        * the "Maxed Out masterclass" sequence (automation 1401). The component
        * adds the unsubscribe option and the privacy-policy link.
        */
       privacy:
-        "You’ll get the masterclass and the Practice Freedom Audit, followed by a series of emails from Yvette about the training and The Lounge.",
+        "You’ll get the masterclass and The Practice Freedom Workbook, followed by a series of emails from Yvette about the training and The Lounge.",
       // After a sign-up: the address is confirmed by email before the video.
       confirmTitle: "Check your inbox",
       confirmBody:
@@ -88,7 +89,7 @@ export const freedomMasterclass = {
       confirmAgain: "Use a different email",
     },
     alsoIncluded:
-      "Also included: the complimentary Practice Freedom Audit to help you apply what you learn to your own practice.",
+      "Also included: the complimentary Practice Freedom Workbook to help you apply what you learn to your own practice.",
   },
 
   forYou: {
@@ -135,7 +136,7 @@ export const freedomMasterclass = {
       // the recording (captions/freedom-masterclass.en.vtt).
       "During the training, we will look at three areas of your practice: The Capacity Multiplier (whether one clinical hour can serve more than one client), The Service Design Strategy (how your clinical expertise is structured and delivered), and The Clinical Authority Strategy (how your expertise can create value beyond direct client care). You do not need to use all three. The goal is to see that “add more clients” is not your only option.",
     alsoIncluded:
-      "Also included: the complimentary Practice Freedom Audit to help you identify where your current practice may be creating the most pressure, so you know what deserves your attention first.",
+      "Also included: the complimentary Practice Freedom Workbook to help you identify where your current practice may be creating the most pressure, so you know what deserves your attention first.",
     cta: "Get Free Access",
   },
 
@@ -213,7 +214,7 @@ export const freedomMasterclass = {
     titleAccent: "Now Build One You Can Actually Stay In.",
     body:
       "Learn why your practice may feel harder to sustain than it should, and three ways to create more flexibility inside the business you already built.",
-    note: "Instant access + complimentary Practice Freedom Audit included.",
+    note: "Instant access + complimentary Practice Freedom Workbook included.",
   },
 } as const;
 
@@ -228,15 +229,17 @@ export const watchNow = {
   title: "Your next steps:",
   step1: {
     label: "Step 1",
-    title: "Access the masterclass action guide",
+    // Row 268: the downloadable PDF is The Practice Freedom Workbook (the
+    // interactive Practice Freedom Audit at /practice-freedom-audit is separate).
+    title: "Access The Practice Freedom Workbook",
     // Her sign-up page's own description of the guide; the Kajabi thank-you
     // page had a picture here and no sentence.
     body:
-      "The complimentary Practice Freedom Audit, to help you apply what you learn to your own practice.",
-    cta: "Download Action Guide Here",
+      "The complimentary Practice Freedom Workbook, to help you apply what you learn to your own practice. If you haven’t completed the interactive audit, don’t worry. You can work through the workbook alongside the training.",
+    cta: "Download the Workbook Here",
     image: {
       src: "/images/masterclass/action-guide-mockup.jpg",
-      alt: "The Practice Freedom Audit workbook beside the masterclass on a desktop screen",
+      alt: "The Practice Freedom Workbook beside the masterclass on a desktop screen",
       width: 1600,
       height: 900,
     },
@@ -252,7 +255,7 @@ export const watchNow = {
     },
     comingSoonTitle: "The masterclass video is coming soon",
     comingSoonBody:
-      "Keep this page bookmarked — the video will play right here. Start with your action guide in the meantime.",
+      "Keep this page bookmarked — the video will play right here. Start with your workbook in the meantime.",
     openLabel: "Watch the Masterclass",
     videoTitle: "The Freedom Masterclass with Yvette Howard, LCSW",
     // English captions for the recording migration 122 sets (her Descript

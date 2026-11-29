@@ -5,7 +5,7 @@
  *
  *   - The Leap Accelerator / Boss Builders Collective sales and thank-you pages
  *     ("I no longer offer Boss Builders Collective") → The Club.
- *   - The separate Practice Reset Audit pages → the Practice Freedom Audit.
+ *   - The separate Practice Reset Audit pages → the Practice Freedom Workbook.
  */
 export const RETIRED_PAGE_TARGETS = {
   "/profitable-private-practice-leap-accelerator": "/club",

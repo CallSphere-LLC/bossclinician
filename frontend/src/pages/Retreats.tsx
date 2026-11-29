@@ -142,6 +142,14 @@ function useRetreatVideoVisible() {
  * only the poster loads until the visitor presses play, and the 540p file is
  * chosen inside the click for phones and Save-Data.
  */
+/**
+ * Row 261 (28 Nov): Yvette's designed "Sneak Peek" cover replaces the video
+ * still. It carries its own centred play disc and title, so the frame shows no
+ * second disc or label of ours; the whole frame is the play button.
+ */
+const RETREAT_VIDEO_COVER = "/videos/retreat-bali-preview-thumb-v2-1280.jpg";
+const RETREAT_VIDEO_COVER_TEXT = "Sneak Peek: FlourisHealer, The Retreat Experience. Release, Restore, Reconnect";
+
 function RetreatVideoPlayer() {
   const v = r.video;
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -165,28 +173,23 @@ function RetreatVideoPlayer() {
       <div className="retreat-film-frame" data-started={started || undefined}>
         <video
           ref={videoRef}
-          poster={`${v.prefix}-poster.jpg`}
+          poster={RETREAT_VIDEO_COVER}
           controls={started}
           controlsList="nodownload"
           playsInline
           preload="none"
-          aria-label={v.playerTitle}
+          aria-label={`${v.playerTitle}. Cover: ${RETREAT_VIDEO_COVER_TEXT}`}
           onPlay={() => setStarted(true)}
         >
           <track kind="captions" src={v.captions} srcLang="en" label="English" />
         </video>
         {!started && (
-          <button type="button" className="retreat-film-play" onClick={start} aria-label={`Play ${v.playerTitle}`}>
-            <span className="retreat-film-disc" aria-hidden>
-              <svg viewBox="0 0 24 24">
-                <path d="M7 4.5v15l12.5-7.5z" />
-              </svg>
-            </span>
-            <span className="retreat-film-label" aria-hidden>
-              <strong>{v.playLabel}</strong>
-              <small>{v.duration}</small>
-            </span>
-          </button>
+          <button
+            type="button"
+            className="retreat-film-play"
+            onClick={start}
+            aria-label={`Play ${v.playerTitle} (${v.duration}). ${RETREAT_VIDEO_COVER_TEXT}`}
+          />
         )}
       </div>
     </figure>

@@ -116,7 +116,7 @@ export function LuxeMasterclass() {
           A free masterclass for established clinicians whose practice is working, but who do not
           want their income, schedule, and future to depend on staying clinically maxed out. Learn
           why being fully booked can still leave you maxed out, and what needs to change so the
-          practice supports your next season. Includes the complimentary Practice Freedom Audit.
+          practice supports your next season. Includes the complimentary Practice Freedom Workbook.
         </motion.p>
 
         <motion.div {...rise(reduce, 0.48)}>

@@ -58,6 +58,7 @@ import {
   resolveTaxRateBps,
   selectOfferPricing,
   selectBumps,
+  withoutHeldBumps,
   submittedTaxAddress,
   toPricedOffer,
   totalToJson,
@@ -586,7 +587,14 @@ async function createPendingOrder(input: PendingOrderInput): Promise<PendingOrde
       coupon = check.coupon;
     }
 
-    const bumpRows = await loadOfferBumps(input.offer.id, client);
+    // Row 262: never charge a signed-in buyer for a bump they already have. The
+    // same identity the checkout page and the quote filtered on, so the total
+    // charged is the total shown (a guest's typed address is not used).
+    const bumpRows = await withoutHeldBumps(
+      await loadOfferBumps(input.offer.id, client),
+      { memberId: input.memberId },
+      client,
+    );
     const total = cart?.total ?? computeOrderTotal({
       offer: toPricedOffer(input.offer),
       bumps: selectBumps(bumpRows, input.bumpProductIds),

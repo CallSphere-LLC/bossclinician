@@ -30,7 +30,7 @@ const purchases = () => import("./PurchaseThankYou");
 const retired = page(() => import("./RetiredPageRedirect"));
 
 export const kajabiPublicRoutes: readonly { path: string; Component: RouteComponent }[] = [
-  // Practice Freedom Audit / Planner family. The separate Practice Reset Audit
+  // Practice Freedom Workbook / Planner family. The separate Practice Reset Audit
   // pages were retired on 22 Nov 2026 (Yvette, item 9): see `retired` below.
   { path: "/reset-planner-form", Component: page(optIns, "ResetPlannerForm") },
   { path: "/practice-reset-snapshot", Component: page(() => import("./PracticeResetSnapshot")) },
@@ -66,7 +66,7 @@ export const kajabiPublicRoutes: readonly { path: string; Component: RouteCompon
   { path: "/the-club-ty", Component: page(() => import("./ClubThankYou")) },
 
   // Retired 22 Nov 2026 (Yvette, item 9): Leap Accelerator / Boss Builders
-  // Collective → /club, Practice Reset Audit → Practice Freedom Audit. A full
+  // Collective → /club, Practice Reset Audit → Practice Freedom Workbook. A full
   // page load gets the 301 from nginx/redirects.map first; these cover
   // in-app navigation.
   ...Object.keys(RETIRED_PAGE_TARGETS).map((path) => ({ path, Component: retired })),

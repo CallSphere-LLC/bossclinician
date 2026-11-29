@@ -687,95 +687,24 @@ html[data-site-theme] .theme-luxe .retreat-page .retreat-heading {
   object-fit: contain;
 }
 .retreat-film-play {
+  /* Row 261: the cover artwork carries its own centred play disc and title,
+     so the whole frame is the (invisible) play button, with no second disc,
+     label or shade of ours on top of her design. */
   position: absolute;
   inset: 0;
-  /* Bottom-left, so the control never sits on Yvette's face. */
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  gap: 22px;
   width: 100%;
-  padding: 0 0 34px 38px;
   border: 0;
-  background: linear-gradient(
-    to top,
-    rgba(20, 30, 13, 0.82) 0%,
-    rgba(20, 30, 13, 0.25) 38%,
-    rgba(20, 30, 13, 0) 62%
-  );
-  text-align: left;
-  color: var(--retreat-ivory);
+  padding: 0;
+  background: rgba(8, 12, 5, 0);
   cursor: pointer;
   transition: background-color 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.retreat-film-disc {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  background: var(--retreat-gold);
-  color: var(--retreat-deep);
-  box-shadow: 0 14px 34px -10px rgba(8, 12, 5, 0.7);
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.retreat-film-disc::after {
-  /* A fine ring that opens out on hover, like a ripple on the pool. */
-  content: "";
-  position: absolute;
-  inset: -9px;
-  border: 1px solid #efe0bcaa;
-  border-radius: 50%;
-  transition:
-    inset 0.6s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.retreat-film-disc svg {
-  width: 28px;
-  height: 28px;
-  margin-left: 4px;
-  fill: currentColor;
-}
-.retreat-film-label {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-bottom: 8px;
-  color: var(--retreat-ivory);
-  text-shadow: 0 1px 12px rgba(8, 12, 5, 0.6);
-}
-.retreat-film-label strong {
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 1.35rem;
-  font-weight: 400;
-  line-height: 1.3;
-}
-.retreat-film-label small {
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--retreat-gold);
-  font-variant-numeric: tabular-nums;
-}
-.retreat-film-play:hover .retreat-film-disc,
-.retreat-film-play:focus-visible .retreat-film-disc {
-  transform: scale(1.06);
-}
-.retreat-film-play:hover .retreat-film-disc::after,
-.retreat-film-play:focus-visible .retreat-film-disc::after {
-  inset: -16px;
-  opacity: 0.55;
+.retreat-film-play:hover {
+  background: rgba(8, 12, 5, 0.12);
 }
 .retreat-film-play:focus-visible {
-  outline: none;
-}
-.retreat-film-play:focus-visible .retreat-film-disc {
   outline: 3px solid #a78845;
-  outline-offset: 22px;
+  outline-offset: -6px;
 }
 .retreat-video .retreat-actions {
   margin-top: 2.75rem;
@@ -790,35 +719,9 @@ html[data-site-theme] .theme-luxe .retreat-page .retreat-heading {
     width: 18px;
     height: 18px;
   }
-  .retreat-film-play {
-    gap: 14px;
-    padding: 0 0 16px 18px;
-  }
-  .retreat-film-disc {
-    width: 52px;
-    height: 52px;
-  }
-  .retreat-film-disc::after {
-    inset: -6px;
-  }
-  .retreat-film-disc svg {
-    width: 20px;
-    height: 20px;
-  }
-  .retreat-film-label {
-    padding-bottom: 2px;
-  }
-  .retreat-film-label strong {
-    font-size: 1.05rem;
-  }
-  .retreat-film-label small {
-    font-size: 0.6rem;
-    letter-spacing: 0.18em;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .retreat-film-disc,
-  .retreat-film-disc::after {
+  .retreat-film-play {
     transition: none;
   }
 }

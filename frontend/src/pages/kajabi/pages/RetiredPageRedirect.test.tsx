@@ -9,7 +9,7 @@ import { kajabiPublicRoutes } from "./routes";
  * 22 Nov 2026 (Yvette, items 9 and 10): the Leap Accelerator / Boss Builders
  * Collective pages are gone ("I no longer offer Boss Builders Collective") and
  * their addresses go to The Club; the separate Practice Reset Audit pages are
- * replaced by the Practice Freedom Audit.
+ * replaced by the Practice Freedom Workbook.
  */
 
 describe("retired pages (Yvette, 22 Nov 2026, item 9)", () => {
@@ -18,7 +18,7 @@ describe("retired pages (Yvette, 22 Nov 2026, item 9)", () => {
     expect(RETIRED_PAGE_TARGETS["/leap-accelerator-thank-you"]).toBe("/club");
   });
 
-  it("sends the old Practice Reset Audit pages to the Practice Freedom Audit", () => {
+  it("sends the old Practice Reset Audit pages to the Practice Freedom Workbook", () => {
     expect(RETIRED_PAGE_TARGETS["/reset-audit"]).toBe("/practice-reset-planner");
     expect(RETIRED_PAGE_TARGETS["/reset-audit-form"]).toBe("/reset-planner-form");
     expect(RETIRED_PAGE_TARGETS["/practice-reset-audit-ty"]).toBe("/practice-reset-planner");
@@ -47,10 +47,10 @@ describe("retired pages (Yvette, 22 Nov 2026, item 9)", () => {
     expect(exported).toContain("resetPlannerForm");
   });
 
-  it("points the hiring quiz at the Practice Freedom Audit", () => {
+  it("points the hiring quiz at the Practice Freedom Workbook", () => {
     const text = JSON.stringify(HIRING_QUIZ_RESULTS);
     expect(text).not.toContain("Practice Reset Audit");
-    expect(text).toContain("Start with the free Practice Freedom Audit");
+    expect(text).toContain("Start with the free Practice Freedom Workbook");
   });
 });
 

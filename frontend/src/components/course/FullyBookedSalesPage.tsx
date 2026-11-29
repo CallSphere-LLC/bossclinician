@@ -62,7 +62,7 @@ export default function FullyBookedSalesPage({course}:{course:CourseDetailRespon
           <GlassCard spotlight={false} interactive={false} className="p-6 lg:sticky lg:top-24">
             <img src={`${root}/bundle.png`} alt="The Fully Booked Therapist Toolkit bundle" className="w-full rounded-xl" />
             <h2 className="mt-5 font-display text-2xl text-ink">Get the complete toolkit</h2>
-            <p className="mt-2 font-display text-4xl text-ink">{price}</p>
+            <p className="mt-2 font-body text-4xl font-bold tabular-nums text-ink">{price}</p>
             <div className="mt-5">{buy()}</div>
             <p className="mt-4 text-sm text-orchid">All sales are final as this is a digital product.</p>
           </GlassCard>
@@ -81,13 +81,13 @@ export default function FullyBookedSalesPage({course}:{course:CourseDetailRespon
         <h2 className="text-center font-display text-3xl text-ink sm:text-4xl">What’s Inside The Proven Toolkit For a Fully Booked Practice</h2>
         <div className="mt-10 grid gap-8 md:grid-cols-2">
           <GlassCard spotlight={false} interactive={false} className="p-6 sm:p-8">
-            <img src={`${root}/profile.png`} alt="From Profile to Profit guide and video tutorial" className="aspect-[4/3] w-full rounded-xl object-contain" loading="lazy" />
-            <h3 className="mt-6 font-display text-2xl text-ink">From Profile to Profit</h3>
+            <img src={`${root}/profile.png`} alt="From Profile to Profit: Individual Edition workbook" className="aspect-[4/3] w-full rounded-xl object-contain" loading="lazy" />
+            <h3 className="mt-6 font-display text-2xl text-ink">From Profile to Profit: Individual Edition</h3>
             <p className="mt-4 text-orchid">Get the secrets to a standout therapist profile today!</p>
             <p className="mt-3 text-orchid">Elevate your online presence, attract more clients, and watch your practice thrive.</p>
             <p className="mt-3 text-orchid">Don’t wait — start transforming your profile into a client magnet now!</p>
             <h4 className="mt-5 font-semibold text-ink">Includes:</h4>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-orchid"><li>Comprehensive Profile Optimization Strategies</li><li>Proven Techniques to Increase Visibility and Engagement</li><li>Step-by-Step Guide and video tutorial to Enhance Your Online Reputation</li></ul>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-orchid"><li>Comprehensive Profile Optimization Strategies</li><li>Proven Techniques to Increase Visibility and Engagement</li><li>Step-by-Step Guide to Enhance Your Online Reputation</li><li>The updated workbook as a fillable PDF and a printable PDF</li></ul>
           </GlassCard>
           <GlassCard spotlight={false} interactive={false} className="p-6 sm:p-8">
             <img src={`${root}/consultation.png`} alt="Client Consultation Call Script and video tutorial" className="aspect-[4/3] w-full rounded-xl object-contain" loading="lazy" />

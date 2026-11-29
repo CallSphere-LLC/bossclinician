@@ -104,6 +104,17 @@ export const PUBLIC_ROUTES: readonly { path: string; Component: RouteComponent }
   },
   { path: "/courses/directory-makeover-audit", Component: lazyRoute(() => import("@/pages/LegacyProductRedirect")) },
   { path: "/courses/rate-negotiation-letter-template", Component: lazyRoute(() => import("@/pages/LegacyProductRedirect")) },
+  // Row 262: Not Everyone's Therapist. Held behind ?preview=net until
+  // NET_PUBLISHED (content/notEveryonesTherapist.ts); the old address is the
+  // course page until then and a redirect after.
+  { path: "/not-everyones-therapist", Component: lazyRoute(() => import("@/pages/NotEveryonesTherapist")) },
+  // Row 266: Profile to Profit Group Practice Edition, a draft held behind
+  // ?preview=gpe until GPE_PUBLISHED (pages/ProfileToProfitGroupEdition.tsx).
+  { path: "/profile-to-profit-group-practice-edition", Component: lazyRoute(() => import("@/pages/ProfileToProfitGroupEdition")) },
+  {
+    path: "/courses/therapist-niche-clarity-accelerator",
+    Component: lazyRoute(() => import("@/pages/NotEveryonesTherapistLegacy")),
+  },
   // Where 55 of the legacy bossclinician.com product URLs land.
   { path: "/documentationondemand", Component: lazyRoute(() => import("@/pages/DocumentationOnDemand")) },
   { path: "/courses/:slug", Component: lazyRoute(() => import("@/pages/CourseDetail")) },
@@ -156,6 +167,8 @@ export const PUBLIC_ROUTES: readonly { path: string; Component: RouteComponent }
   { path: "/watch-now", Component: lazyRoute(() => import("@/pages/WatchNow")) },
   { path: "/practice-quiz", Component: lazyRoute(() => import("@/pages/PracticeQuiz")) },
   { path: "/practice-quiz/take", Component: lazyRoute(() => import("@/pages/PracticeQuizTake")) },
+  // Sheet row 264: unlinked and noindex until FREEDOM_AUDIT_PUBLISHED (content/practiceFreedomAudit.ts).
+  { path: "/practice-freedom-audit", Component: lazyRoute(() => import("@/pages/PracticeFreedomAudit")) },
   {
     path: "/practice-reset-planner",
     Component: lazyRoute(() => import("@/pages/PracticeResetPlanner")),

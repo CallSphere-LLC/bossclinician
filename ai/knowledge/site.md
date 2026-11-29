@@ -159,7 +159,7 @@ A personalized video audit of your Psychology Today, TherapyDen, or other direct
 You’ll Get:
 ## FULLY BOOKED TOOLKIT
 Make Your Profile and Consultation Calls Clearer.
-You worked hard to become a therapist — now let your practice reflect that. The Fully Booked Toolkit brings together two resources: the From Profile to Profit guide and the Client Consultation Call Script.
+You worked hard to become a therapist, now let your practice reflect that. The Fully Booked Toolkit brings together two resources: the From Profile to Profit workbook (Individual Edition) and the Client Consultation Call Script.
 Inside You’ll Get:
 > CTA: GET FULLY BOOKED HERE
 ## CREDENTIALING SUCCESS FORMULA
@@ -194,7 +194,7 @@ Consent forms, HIPAA documents, policies, telehealth and safety templates you ca
 Plan Your Next Month of Practice Marketing.
 A 30-day content calendar, checklists, scripts and quick-start guides for marketing your practice.
 > CTA: Master Your Marketing
-## THERAPIST NICHE CLARITY ACCELERATOR
+## Not Everyone’s Therapist (formerly Therapist Niche Clarity Accelerator)
 Explain Who You Help in Words Prospective Clients Recognize.
 A clarity tool with prompts to help you draft a clearer message about who you help.
 > CTA: Find Your Niche Today
@@ -212,7 +212,7 @@ Make your initial consult calls smooth , confident , and conversion-focused . Th
 > CTA: Get the Consultation Call Script
 ## FROM PROFILE TO PROFIT
 Write a Directory Profile That Helps the Right Client Recognize Your Support.
-A three-paragraph writing formula and step-by-step instructions for your profile on directories such as Psychology Today, TherapyDen, and GoodTherapy.
+A three-paragraph writing formula and step-by-step instructions for your profile on directories such as Psychology Today, TherapyDen, and GoodTherapy. $47, a fillable and printable workbook (Individual Edition), digital download only, no video. Included for Lounge members in the Practice Elevation profile lesson.
 > CTA: Transform Your Profile
 ## Follow me @ profitwithyvette
 ### Download the free step-by-step blueprint to get started the right way.
@@ -222,7 +222,7 @@ A three-paragraph writing formula and step-by-step instructions for your profile
 Every resource below was created for one reason — to help therapists and clinicians stop surviving their practice and start running it like a Boss. FIND WHERE YOU ARE AND START THERE.
 ### Because starting a practice shouldn’t feel confusing, overwhelming, or lonely.
 ### Most therapists were never taught how to actually build a profitable, sustainable practice—we were taught how to help people, not run a business.
-The free Freedom Masterclass (/freedom-masterclass) is for established practices: “Your practice is established. Your calendar cannot stay this full forever. Watch this free training to see where your income is coming from, what it costs you in time, and what you could change first so you can pay yourself consistently without adding more evenings of sessions.” It includes the complimentary Practice Freedom Audit.
+The free Freedom Masterclass (/freedom-masterclass) is for established practices: “Your practice is established. Your calendar cannot stay this full forever. Watch this free training to see where your income is coming from, what it costs you in time, and what you could change first so you can pay yourself consistently without adding more evenings of sessions.” It includes the complimentary Practice Freedom Workbook.
 For therapists starting or restarting a practice, the free Practice Prep Training is at /practicepreptraining.
 > CTA: Watch the Free Masterclass
 ### FREEBIES & RESOURCES

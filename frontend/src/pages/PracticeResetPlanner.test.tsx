@@ -25,14 +25,14 @@ function render(): { html: string; head: HeadDescriptor[] } {
   return { html, head };
 }
 
-describe("the Practice Freedom Audit page", () => {
+describe("the Practice Freedom Workbook page", () => {
   const { html, head } = render();
 
-  it("names the Practice Freedom Audit and its four areas", () => {
-    expect(html).toContain("The Practice Freedom Audit");
+  it("names the Practice Freedom Workbook and its four areas", () => {
+    expect(html).toContain("The Practice Freedom Workbook");
     for (const area of ["Capacity", "Income", "Dependence", "Future Fit"]) expect(html).toContain(area);
     expect(html).toContain("GET THE FREE AUDIT");
-    expect(head.at(-1)?.title).toBe("Free Practice Freedom Audit for Therapists | Boss Clinician");
+    expect(head.at(-1)?.title).toBe("Free Practice Freedom Workbook for Therapists | Boss Clinician");
   });
 
   it("no longer calls it a Reset Planner or promises a 30-day plan", () => {
@@ -44,7 +44,7 @@ describe("the Practice Freedom Audit page", () => {
 
   it("keeps the reset-planner form so the delivery automation still runs", () => {
     expect(resetPlannerForm.formSlug).toBe("reset-planner");
-    expect(resetPlannerForm.success).toContain("Practice Freedom Audit");
+    expect(resetPlannerForm.success).toContain("Practice Freedom Workbook");
     expect(JSON.stringify(resetPlannerForm)).not.toMatch(/Reset Planner|30-day|work less/i);
   });
 });

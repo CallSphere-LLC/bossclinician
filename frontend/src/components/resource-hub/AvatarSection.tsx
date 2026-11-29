@@ -7,6 +7,7 @@ import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { cn } from "@/lib/cn";
 import type { AvatarSectionData } from "@/content/resourceHub";
 import { ResourceCard } from "./ResourceCard";
+import { PaidResourceCard } from "./PaidResourceCard";
 import { glassAccent, TONE } from "./accents";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -100,6 +101,32 @@ export function AvatarSection({ section, surface, aurora }: AvatarSectionProps) 
           </RevealItem>
         ))}
       </RevealGroup>
+
+      {/* ── Paid resources (row 263): a small, quieter shelf, not a storefront ── */}
+      {section.paid && section.paid.cards.length > 0 && (
+        <div className="mt-12">
+          <motion.h3
+            {...rise(reduce, 0)}
+            className="text-balance font-display text-[1.35rem] font-medium leading-[1.25] text-white sm:text-[1.5rem]"
+          >
+            {section.paid.heading}
+          </motion.h3>
+          <RevealGroup
+            as="ul"
+            className={cn(
+              "mt-6 grid list-none grid-cols-1 items-stretch gap-5 sm:grid-cols-2 sm:gap-6",
+              // Three across only for exactly three; four reads better as 2 x 2.
+              section.paid.cards.length === 3 && "lg:grid-cols-3",
+            )}
+          >
+            {section.paid.cards.map((card) => (
+              <RevealItem key={card.id} as="li" className="h-full">
+                <PaidResourceCard card={card} />
+              </RevealItem>
+            ))}
+          </RevealGroup>
+        </div>
+      )}
 
       {/* ── Closing invitation ────────────────────────────────────────────── */}
       <motion.div {...rise(reduce, 0.1)} className="mt-10">

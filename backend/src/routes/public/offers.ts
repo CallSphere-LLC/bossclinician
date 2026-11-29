@@ -7,7 +7,7 @@ import { assertOfferDeliverable } from "../../services/downloadReadiness";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { badRequest, notFound } from "../../utils/httpError";
 import { optionalMember } from "../../middleware/memberAuth";
-import { listMemberProducts } from "../../services/access";
+import { listMemberProducts, mayEnterCommunity } from "../../services/access";
 import { validateCoupon, type ValidatedCoupon } from "../../services/coupons";
 import { formatAmount } from "../../utils/money";
 import { deadlinePlan } from "../../services/deadlinePlan";
@@ -26,6 +26,7 @@ import {
   loungePricingStatus,
   seatPricingFor,
   tierForSlug,
+  TIER_RULES,
   type PricePhase,
   type SeatViewer,
 } from "../../services/loungeSeats";
@@ -396,6 +397,73 @@ export function selectBumps(bumps: BumpRow[], requestedProductIds: number[]): Pr
     }));
 }
 
+/**
+ * Add-ons the Lounge already includes, by product slug (sheet row 262, 28 Nov
+ * 2026: "Already a Lounge member? From Profile to Profit is included; you do
+ * not need to buy it again."). The Lounge delivers it as a resource rather
+ * than a grant, so owning it cannot be read from access_grants alone.
+ */
+export const LOUNGE_INCLUDED_BUMP_SLUGS: ReadonlySet<string> = new Set(["from-profile-to-profit"]);
+
+/**
+ * The bumps this buyer does not already have (sheet row 262: "suppress
+ * duplicate purchases").
+ *
+ * A bump is left out when the buyer holds an active grant on its product, or
+ * when it is one the Lounge includes and the buyer may enter the Lounge's
+ * community (mayEnterCommunity: a grant, or a manual/automation/plan
+ * membership, the same rule as the member area). The buyer is the signed-in
+ * member, found by id or by their own address; callers pass only a signed-in
+ * identity so the checkout, the quote and the charge always agree. An unknown
+ * buyer sees every bump. Costs no query when there are no bumps or no buyer.
+ */
+export async function withoutHeldBumps(
+  bumps: BumpRow[],
+  buyer: { memberId?: number | null; email?: string | null },
+  db: Queryable = pool,
+): Promise<BumpRow[]> {
+  if (bumps.length === 0) return bumps;
+  const email = (buyer.email ?? "").trim();
+  let memberId = buyer.memberId ?? null;
+  if (memberId === null) {
+    if (email === "") return bumps;
+    const found = await db.query<{ id: number }>(
+      `SELECT id FROM members WHERE lower(email::text) = lower($1::text) LIMIT 1`,
+      [email],
+    );
+    memberId = found.rows[0]?.id ?? null;
+    if (memberId === null) return bumps;
+  }
+  const buyerId: number = memberId;
+  const grants = await db.query<{ product_id: number }>(
+    `SELECT product_id FROM access_grants
+      WHERE member_id = $1 AND status = 'active' AND (expires_at IS NULL OR expires_at > now())`,
+    [buyerId],
+  );
+  const held = new Set(grants.rows.map((row) => row.product_id));
+  let lounge = false;
+  if (bumps.some((b) => LOUNGE_INCLUDED_BUMP_SLUGS.has(b.product_slug))) {
+    // The Lounge's room: the community its tier offers sell access to.
+    const loungeOfferSlugs = [...TIER_RULES.general.offerSlugs, ...TIER_RULES.vip.offerSlugs];
+    const rooms = await db.query<{ community_id: number }>(
+      `SELECT DISTINCT p.community_id FROM offers o
+         JOIN offer_products op ON op.offer_id = o.id
+         JOIN products p ON p.id = op.product_id
+        WHERE o.slug = ANY($1::text[]) AND p.community_id IS NOT NULL`,
+      [loungeOfferSlugs],
+    );
+    for (const room of rooms.rows) {
+      if (await mayEnterCommunity(buyerId, room.community_id)) {
+        lounge = true;
+        break;
+      }
+    }
+  }
+  return bumps.filter(
+    (b) => !held.has(b.product_id) && !(lounge && LOUNGE_INCLUDED_BUMP_SLUGS.has(b.product_slug)),
+  );
+}
+
 export interface BillingAddress {
   line1?: string;
   line2?: string;
@@ -705,7 +773,8 @@ export async function buildOfferView(
   const seatTier = tierForSlug(offer.slug);
   const [products, bumps, upsells, productIds, additionalPricing, seatPricing] = await Promise.all([
     loadOfferProducts(offer.id),
-    loadOfferBumps(offer.id),
+    // Row 262: a bump the signed-in buyer already has is not offered again.
+    loadOfferBumps(offer.id).then((rows) => withoutHeldBumps(rows, { memberId })),
     loadUpsells(offer.id),
     offerProductIds(offer.id),
     loadOfferPricingOptions(offer.id, pool, viewer),
@@ -897,7 +966,7 @@ export async function buildOfferQuote(
   const offer = await selectOfferPricing(baseOffer, body.pricingOptionId, pool, { email: memberEmail });
 
   const priced = toPricedOffer(offer);
-  const bumpRows = await loadOfferBumps(offer.id);
+  const bumpRows = await withoutHeldBumps(await loadOfferBumps(offer.id), { email: memberEmail });
   const bumps = selectBumps(bumpRows, body.bumpProductIds ?? []);
   if (!options.skipDeliverability) await assertOfferDeliverable(offer.id, body.bumpProductIds ?? []);
 

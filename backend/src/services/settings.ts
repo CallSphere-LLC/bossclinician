@@ -739,7 +739,7 @@ export const SETTING_DEFINITIONS: SettingDefinition[] = [
         name: "actionGuideUrl",
         label: "Action guide download",
         help:
-          "Leave blank to keep the Practice Freedom Audit PDF that is already on the page. To swap it, upload a new PDF in Media Library, copy its link and paste it here.",
+          "Leave blank to keep the Practice Freedom Workbook PDF that is already on the page. To swap it, upload a new PDF in Media Library, copy its link and paste it here.",
         type: "url",
         placeholder: "https://…",
       },

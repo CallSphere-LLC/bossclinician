@@ -6,7 +6,7 @@ export const resources: Resource[] = [
     slug: "free-masterclass",
     title: "How to Create a Private Practice That Supports Your Income, Energy and Future — Without Seeing 25 to 30 Clients Forever",
     description:
-      "A free masterclass for established clinicians who want their practice to support their next season. Includes the complimentary Practice Freedom Audit.",
+      "A free masterclass for established clinicians who want their practice to support their next season. Includes the complimentary Practice Freedom Workbook.",
     image: "/images/24ea3347f734.png",
     ctaLabel: "Watch Free Masterclass",
     ctaUrl: "/freedom-masterclass",
