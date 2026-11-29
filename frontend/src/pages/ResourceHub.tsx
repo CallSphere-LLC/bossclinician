@@ -8,7 +8,7 @@ import { IncomeCalculator } from "@/components/resource-hub/IncomeCalculator";
 import { AboutStrategist } from "@/components/resource-hub/AboutStrategist";
 import { FinalCTA } from "@/components/resource-hub/FinalCTA";
 import { avatarSections, type AvatarSectionData } from "@/content/resourceHub";
-import { HUB_PREVIEW_VALUE, isHubCardVisible } from "@/content/resourceHubRelease";
+import { HUB_PREVIEW_VALUE, PAID_SHELVES_PUBLISHED, isHubCardVisible } from "@/content/resourceHubRelease";
 import { useHashScroll } from "@/hooks/useHashScroll";
 
 /**
@@ -19,10 +19,13 @@ function releasedSection(section: AvatarSectionData, preview: boolean): AvatarSe
   return {
     ...section,
     cards: section.cards.filter((card) => isHubCardVisible(card.release, preview)),
-    paid: section.paid && {
-      ...section.paid,
-      cards: section.paid.cards.filter((card) => isHubCardVisible(card.release, preview)),
-    },
+    paid:
+      section.paid && (preview || PAID_SHELVES_PUBLISHED)
+        ? {
+            ...section.paid,
+            cards: section.paid.cards.filter((card) => isHubCardVisible(card.release, preview)),
+          }
+        : undefined,
   };
 }
 

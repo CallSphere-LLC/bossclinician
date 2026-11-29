@@ -16,6 +16,12 @@
  * `/resource-hub?preview=hub` shows every card regardless, so the owner can
  * review the finished page before anything is switched on.
  */
+/**
+ * The paid "Ready to put what you're learning into action?" shelves as a whole
+ * (row 263). Off until Yvette approves the page at /resource-hub?preview=hub:
+ * her guide says "Do not publish before approval and QA".
+ */
+export const PAID_SHELVES_PUBLISHED = false;
 export const NET_PUBLISHED = false;
 export const FREEDOM_AUDIT_PUBLISHED = false;
 export const GROUP_EDITION_PUBLISHED = false;
