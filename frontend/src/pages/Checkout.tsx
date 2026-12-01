@@ -1128,9 +1128,10 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
           )}
 
           {offer.bumps.length > 0 && (
-            <Fieldset legend="Add these too">
+            <Fieldset legend={offer.slug === "not-everyones-therapist-review" ? "Exclusive Checkout Offer" : "Add these too"}>
               <OrderBumps
                 bumps={offer.bumps}
+                exclusiveWorkbook={offer.slug === "not-everyones-therapist-review"}
                 selected={selectedBumps}
                 disabled={locked}
                 onToggle={toggleBump}

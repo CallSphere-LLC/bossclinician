@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { motion } from "motion/react";
 import { useEntranceMotion } from "@/hooks/useEntranceMotion";
 import { Seo } from "@/components/Seo";
@@ -81,11 +82,53 @@ const GRID =
  */
 const CTA_CLASS = "min-h-[44px] w-full px-5 py-3.5 text-center leading-[1.45] tracking-[0.1em]";
 
+const STAGES = [
+  { label: "All Products", slugs: [], style: "border-hairline text-ink" },
+  { label: "Build It", slugs: ["private-practice-starter-suite", "prepare-to-profit-journal", "credential-with-confidence", "private-practice-protection-pack", "not-everyones-therapist"], style: "border-emerald-600 bg-emerald-950 text-emerald-100" },
+  { label: "Sustain It", slugs: ["not-everyones-therapist", "from-profile-to-profit", "fully-booked-toolkit", "client-consultation-call-script", "marketing-mastery-for-therapists", "provider-partnership-guide", "ramp-up-rate-formula", "private-practice-protection-pack"], style: "border-violet-400 bg-violet-950 text-violet-100" },
+  { label: "Lead It", slugs: ["credentialing-success-formula", "provider-partnership-guide", "private-practice-protection-pack", "not-everyones-therapist"], style: "border-amber-400 bg-slate-950 text-amber-100" },
+  { label: "Continuing Education", slugs: ["profitable-private-practices-training", "audit-proof-your-practice-on-demand", "dos-and-donts-of-clinical-documentation-replay"], style: "border-hairline text-ink" },
+];
+
+function previewCourse(course: Course): Course {
+  if (course.slug === "therapist-niche-clarity-accelerator") {
+    return { ...course, slug: "not-everyones-therapist", url: "/not-everyones-therapist?preview=net",
+      title: "Not Everyone’s Therapist", image: "/images/november-resources/niche-thumbnail.webp",
+      subtitle: "Four-part training with two implementation workbooks",
+      description: "Stop marketing to everyone. Start attracting the clients you actually want to work with.",
+      priceText: "$67 planned retail" };
+  }
+  if (course.slug === "private-practice-protection-pack") {
+    return { ...course, url: "/courses/private-practice-protection-pack?preview=2027",
+      image: "/images/november-resources/protection-edition-product-mockup.webp",
+      subtitle: "2027 Expanded Edition",
+      description: "Editable clinical and administrative templates for private practice.",
+      priceText: "$197 introductory · $297 regular (planned)" };
+  }
+  return course;
+}
+
+function courseAction(slug: string) {
+  if (slug === "from-profile-to-profit") return "View Workbook";
+  if (["fully-booked-toolkit", "marketing-mastery-for-therapists"].includes(slug)) return "View Toolkit";
+  if (["credential-with-confidence", "credentialing-success-formula", "not-everyones-therapist", ...STAGES[4].slugs].includes(slug)) return "View Training";
+  return "View Product";
+}
+
 export default function Courses() {
   const { data: courses, loading } = useCollection(api.courses, fallbackCourses, ssrKeys.courses());
   const [search] = useSearchParams();
   const showProtectionPreview = search.get("preview") === "2027";
+  const [stage, setStage] = useState(0);
+  const [query, setQuery] = useState("");
   const published = courses.filter((c) => c.published && c.slug !== "rate-negotiation-letter-template" && c.slug !== "directory-makeover-audit").sort((a, b) => a.sort - b.sort);
+
+  const term = query.toLocaleLowerCase().trim();
+  const catalogue = showProtectionPreview
+    ? [...new Map(published.map(previewCourse).map((course) => [course.slug, course])).values()]
+        .filter((course) => stage === 0 || STAGES[stage].slugs.includes(course.slug))
+        .filter((course) => [course.title, course.subtitle, course.description].join(" ").toLocaleLowerCase().includes(term))
+    : published;
 
   return (
     <>
@@ -108,7 +151,7 @@ export default function Courses() {
         aside={<LibraryPlate />}
       />
 
-      <MissionBand />
+      {!showProtectionPreview && <MissionBand />}
 
       <Section
         id={LIBRARY_ID}
@@ -135,41 +178,45 @@ export default function Courses() {
         />
 
         {showProtectionPreview && (
-          <GlassCard interactive={false} className="mx-auto mt-10 grid max-w-3xl gap-5 p-6 sm:grid-cols-2">
-            <img
-              src="/images/november-resources/protection-edition-product-mockup.webp"
-              alt="2027 Expanded Edition digital resources"
-              className="w-full rounded-lg"
-            />
-            <div>
-              <p className="text-sm text-gold">Draft for owner review</p>
-              <h3 className="mt-2 font-display text-2xl text-ink">Private Practice Protection Pack</h3>
-              <p className="mt-1 text-orchid">2027 Expanded Edition</p>
-              <p className="mt-3 text-orchid">Editable clinical and administrative templates for private practice.</p>
-              <p className="mt-3 text-ink">$197 introductory · $297 regular</p>
-              <LuxeButton to="/courses/private-practice-protection-pack?preview=2027" variant="outline" className="mt-4">
-                Preview the expanded edition
-              </LuxeButton>
+          <div className="mt-8 space-y-5">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Practice stage">
+              {STAGES.map((entry, index) => (
+                <button key={entry.label} type="button" aria-pressed={stage === index} onClick={() => setStage(index)}
+                  className={cn("min-h-11 rounded-full border px-4 text-sm transition-shadow",
+                    entry.style, stage === index && "font-semibold ring-2 ring-gold ring-offset-2 ring-offset-night")}>
+                  {entry.label}
+                </button>
+              ))}
             </div>
-          </GlassCard>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <label className="block w-full max-w-md text-sm font-semibold text-ink">
+                Search the library
+                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+                  className="mt-2 block min-h-11 w-full rounded-lg border border-hairline bg-night px-3 text-ink"
+                  placeholder="Try credentialing or documentation" />
+              </label>
+              <LuxeButton variant="outline" to="/resource-hub?preview=hub">Browse free resources</LuxeButton>
+            </div>
+          </div>
         )}
 
         <div className="mt-10">
           {loading && published.length === 0 ? (
             <CatalogueSkeleton />
-          ) : published.length === 0 ? (
-            <EmptyLibrary />
+          ) : catalogue.length === 0 ? (
+            showProtectionPreview ? <p role="status" className="text-ink">No products match this search and stage.</p> : <EmptyLibrary />
           ) : (
             <RevealGroup as="ul" className={GRID}>
-              {published.map((course, i) => (
+              {catalogue.map((course, i) => (
                 <RevealItem key={course.id} as="li" className="h-full">
-                  <CourseCard course={course} accent={CARD_ACCENTS[i % CARD_ACCENTS.length]} />
+                  <CourseCard course={course} accent={CARD_ACCENTS[i % CARD_ACCENTS.length]} preview={showProtectionPreview} />
                 </RevealItem>
               ))}
             </RevealGroup>
           )}
         </div>
       </Section>
+      {showProtectionPreview && <MissionBand />}
     </>
   );
 }
@@ -322,7 +369,9 @@ function MissionPortrait() {
 
 /* ── Card ─────────────────────────────────────────────────────────────────── */
 
-function CourseCard({ course, accent }: { course: Course; accent: Accent }) {
+function CourseCard({ course, accent, preview }: { course: Course; accent: Accent; preview: boolean }) {
+  const href = course.slug === "dos-and-donts-of-clinical-documentation-replay" ? "/documentationondemand"
+    : preview && ["not-everyones-therapist", "private-practice-protection-pack"].includes(course.slug) ? course.url : `/courses/${course.slug}`;
   const meta = courseMeta[course.slug] ?? defaultCourseMeta;
   // `courses.features` is JSONB and the admin write schema types it as unknown,
   // so nothing in the contract promises a list. Read it the same way the
@@ -338,7 +387,7 @@ function CourseCard({ course, accent }: { course: Course; accent: Accent }) {
           washed out (QA sheet). The cover is what sells the course, so it now
           ends on a crisp edge: a hairline plus the foil rule. */}
       <Link
-        to={course.slug === "dos-and-donts-of-clinical-documentation-replay" ? "/documentationondemand" : `/courses/${course.slug}`}
+        to={href}
         aria-label={`View ${course.title}`}
         className="media-well relative block aspect-[16/10] w-full overflow-hidden border-b border-hairline bg-night-deep"
       >
@@ -357,7 +406,7 @@ function CourseCard({ course, accent }: { course: Course; accent: Accent }) {
 
       <div className="flex flex-1 flex-col px-6 pb-6 pt-5 sm:px-7 sm:pb-7">
         <h3 className="text-balance font-display text-[1.05rem] font-medium leading-[1.32] tracking-[0.04em] text-white sm:text-[1.12rem]">
-          <Link to={course.slug === "dos-and-donts-of-clinical-documentation-replay" ? "/documentationondemand" : `/courses/${course.slug}`} className="hover:text-gold focus-visible:underline">{course.title}</Link>
+          <Link to={href} className="hover:text-gold focus-visible:underline">{course.title}</Link>
         </h3>
 
         <p className="mt-2.5 text-pretty text-[0.98rem] font-semibold leading-snug text-lilac">
@@ -366,7 +415,7 @@ function CourseCard({ course, accent }: { course: Course; accent: Accent }) {
 
         <p className="copy-luxe mt-4 text-pretty text-[0.95rem] leading-[1.7]">{course.description}</p>
 
-        {features.length > 0 && (
+        {!preview && features.length > 0 && (
           <div className="mt-5">
             <p className="text-[0.95rem] font-semibold text-white/90">{meta.featuresLabel}</p>
 
@@ -400,8 +449,8 @@ function CourseCard({ course, accent }: { course: Course; accent: Accent }) {
           )}
 
           <div className="mt-5">
-            <LuxeButton variant="glass" size="sm" to={course.slug === "dos-and-donts-of-clinical-documentation-replay" ? "/documentationondemand" : `/courses/${course.slug}`} className={CTA_CLASS}>
-              View course
+            <LuxeButton variant="glass" size="sm" to={href} className={CTA_CLASS}>
+              {preview ? courseAction(course.slug) : "View course"}
             </LuxeButton>
           </div>
         </div>

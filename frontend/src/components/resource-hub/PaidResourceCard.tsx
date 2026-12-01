@@ -36,6 +36,7 @@ export function PaidResourceCard({ card }: { card: PaidResourceData }) {
             <h4 className="mt-2.5 text-balance font-display text-[1.1rem] font-medium leading-[1.25] text-white">
               {card.title}
             </h4>
+            {card.officialName && card.officialName !== card.title && <p className="mt-2 text-sm text-orchid">{card.officialName}</p>}
           </div>
         </div>
 

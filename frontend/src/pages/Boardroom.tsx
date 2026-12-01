@@ -164,7 +164,7 @@ export default function Boardroom() {
           controls
           playsInline
           preload="none"
-          poster="/uploads/boardroom-overview-20261130.webp"
+          poster="/images/november-resources/boardroom-sneak-peek.webp"
           src="/uploads/boardroom-overview-20261130.mp4"
           aria-label="Inside The Boardroom with Yvette Howard"
         />

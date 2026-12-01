@@ -7,6 +7,7 @@ interface OrderBumpsProps {
   selected: number[];
   onToggle: (productId: number) => void;
   disabled?: boolean;
+  exclusiveWorkbook?: boolean;
 }
 
 /**
@@ -17,12 +18,14 @@ interface OrderBumpsProps {
  * itself rather than only appearing in the summary: ticking a box that quietly
  * raises the total is the pattern refunds come from.
  */
-export function OrderBumps({ bumps, selected, onToggle, disabled = false }: OrderBumpsProps) {
+export function OrderBumps({ bumps, selected, onToggle, disabled = false, exclusiveWorkbook = false }: OrderBumpsProps) {
   if (bumps.length === 0) return null;
 
   return (
     <ul className="space-y-3">
       {bumps.map((bump) => {
+        const workbook = exclusiveWorkbook && bump.product.slug === "from-profile-to-profit"
+          && bump.amountCents === 2700;
         const checked = selected.includes(bump.productId);
         const descriptionId = `bump-${bump.id}-description`;
 
@@ -35,6 +38,7 @@ export function OrderBumps({ bumps, selected, onToggle, disabled = false }: Orde
                 checked
                   ? "border-gold/60 bg-gold/[0.08]"
                   : "border-white/20 bg-white/[0.02] hover:border-gold/40 hover:bg-white/[0.04]",
+                workbook && "border-gold/60 bg-gold/[0.06]",
                 disabled && "cursor-not-allowed opacity-60",
                 "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold",
               )}
@@ -44,7 +48,7 @@ export function OrderBumps({ bumps, selected, onToggle, disabled = false }: Orde
                 checked={checked}
                 disabled={disabled}
                 onChange={() => onToggle(bump.productId)}
-                aria-describedby={bump.description ? descriptionId : undefined}
+                aria-describedby={workbook || bump.description ? descriptionId : undefined}
                 className="sr-only"
               />
               <span
@@ -60,21 +64,45 @@ export function OrderBumps({ bumps, selected, onToggle, disabled = false }: Orde
               </span>
 
               <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <span className="text-[0.95rem] font-medium text-white [overflow-wrap:anywhere]">
-                    {bump.title}
-                  </span>
-                  <span className="text-[0.95rem] font-semibold text-gold">
-                    + {bump.formattedAmount}
-                  </span>
-                </span>
-                {bump.description && (
-                  <span
-                    id={descriptionId}
-                    className="mt-1.5 block text-sm font-light leading-relaxed text-orchid-dim"
-                  >
-                    {bump.description}
-                  </span>
+                {workbook ? (
+                  <>
+                    <span className="block text-base font-semibold text-ink">
+                      You’ve identified your ideal client. Now make sure your profile speaks to them.
+                    </span>
+                    <span id={descriptionId} className="mt-2 block text-sm leading-relaxed text-ink">
+                      Turn your niche clarity into a compelling therapist profile that speaks directly to the clients you want to attract.
+                    </span>
+                    <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">
+                      <del aria-label="Regular price 47 dollars">$47</del>
+                      <strong>{bump.formattedAmount}</strong>
+                      <span>Save $20</span>
+                    </span>
+                    <span className="mt-3 block text-sm font-semibold text-ink">
+                      Yes! Add From Profile to Profit to my order for {bump.formattedAmount}.
+                    </span>
+                    <span className="mt-2 block text-xs leading-relaxed text-ink">
+                      Instant access • Printable and fillable workbook • One-time purchase
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <span className="text-[0.95rem] font-medium text-white [overflow-wrap:anywhere]">
+                        {bump.title}
+                      </span>
+                      <span className="text-[0.95rem] font-semibold text-gold">
+                        + {bump.formattedAmount}
+                      </span>
+                    </span>
+                    {bump.description && (
+                      <span
+                        id={descriptionId}
+                        className="mt-1.5 block text-sm font-light leading-relaxed text-orchid-dim"
+                      >
+                        {bump.description}
+                      </span>
+                    )}
+                  </>
                 )}
               </span>
 
@@ -82,7 +110,8 @@ export function OrderBumps({ bumps, selected, onToggle, disabled = false }: Orde
                 <img
                   src={bump.product.thumbnailUrl}
                   alt=""
-                  className="hidden h-14 w-14 flex-none rounded-lg border border-white/10 object-cover sm:block"
+                  className={cn("flex-none rounded-lg border border-white/10",
+                    workbook ? "h-16 w-14 object-contain sm:h-24 sm:w-24" : "hidden h-14 w-14 object-cover sm:block")}
                 />
               )}
             </label>

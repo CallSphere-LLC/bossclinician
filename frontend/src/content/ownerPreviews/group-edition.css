@@ -5,3 +5,11 @@
 .group-edition-preview #license {
   scroll-margin-top: 6rem;
 }
+
+.group-edition-preview .member-link { display: block; margin: 2rem 0; padding: 1.2rem 1.5rem; background: #26334b; color: #fff; border-radius: .5rem; }
+.group-edition-preview .member-link strong { color: #f2d9a8; margin-right: .4rem; }
+.group-edition-preview .worksheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 1rem; }
+.group-edition-preview .worksheet-grid figure { margin: 0; padding: 1rem; border: 1px solid #dcd4cf; background: white; }
+.group-edition-preview .worksheet-grid figcaption { margin-top: .6rem; font-weight: 600; }
+.group-edition-preview .eyebrow { color: #69512e; }
+.group-edition-preview .hero .eyebrow, .group-edition-preview .final .eyebrow { color: #f2d9a8; }

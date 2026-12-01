@@ -149,12 +149,12 @@ function NetSalesPage() {
               height={netImages.hero.height}
               fetchPriority="high"
               decoding="async"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[26rem] w-full object-cover object-[center_30%] sm:h-[32rem] lg:inset-y-0 lg:left-auto lg:right-0 lg:h-full lg:w-[62%]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[18rem] w-full object-cover object-[center_30%] sm:h-[26rem] lg:inset-y-0 lg:left-auto lg:right-0 lg:h-full lg:w-[62%]"
             />
             {/* Phone: the photo fades down into the copy. Desktop: it fades left. */}
             <div
               aria-hidden
-              className="absolute inset-x-0 top-0 h-[26rem] bg-gradient-to-b from-transparent via-night-deep/40 to-night-deep sm:h-[32rem] lg:hidden"
+              className="absolute inset-x-0 top-0 h-[18rem] bg-gradient-to-b from-transparent via-night-deep/40 to-night-deep sm:h-[26rem] lg:hidden"
             />
             <div
               aria-hidden
@@ -164,9 +164,9 @@ function NetSalesPage() {
         }
       >
         <Container>
-          <div className="pb-14 pt-[20rem] sm:pt-[26rem] lg:max-w-[38rem] lg:py-28 xl:py-32">
+          <div className="pb-14 pt-[12rem] sm:pt-[19rem] lg:max-w-[38rem] lg:py-28 xl:py-32">
             <span className="eyebrow-luxe">{net.hero.eyebrow}</span>
-            <h1 className="text-balance font-display text-[2.6rem] font-medium leading-[1.06] text-white sm:text-6xl lg:text-[4.4rem]">
+            <h1 className="text-balance font-display text-[clamp(2.1rem,9vw,3.7rem)] font-medium leading-[1.06] text-white sm:text-6xl lg:text-[4.4rem]">
               {net.hero.titleLead} <em className="block font-normal text-gold">{net.hero.titleAccent}</em>
             </h1>
             <p className="mt-6 font-display text-2xl leading-snug text-white/90 sm:text-[1.75rem]">{net.hero.lead}</p>
@@ -182,6 +182,7 @@ function NetSalesPage() {
             )}
             <div className="mt-8">{buy(net.hero.cta, "w-full sm:w-auto")}</div>
             <p className="mt-4 text-sm text-white/70">{net.hero.note}</p>
+            <p className="mt-2 text-sm text-white/80">One-time purchase with continuing access.</p>
           </div>
         </Container>
       </Section>

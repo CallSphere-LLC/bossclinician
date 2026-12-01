@@ -29,6 +29,7 @@ export interface ResourceCardData {
   /** Featured cards get a 2px accent border instead of the 1px hairline. */
   featured?: boolean;
   title: string;
+  officialName?: string;
   description: string;
   /** A short line set under the description, e.g. what the training includes. */
   note?: string;
@@ -49,6 +50,7 @@ export interface PaidResourceData {
   /** Format label: Mini-course, Workbook, Guide, Pricing tool. */
   label: string;
   title: string;
+  officialName?: string;
   description?: string;
   /** Ordinary public price, e.g. "$47". */
   price: string;

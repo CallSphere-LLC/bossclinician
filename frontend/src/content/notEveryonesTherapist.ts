@@ -67,7 +67,7 @@ export const net = {
     eyebrow: "BOSS CLINICIAN PRESENTS",
     titleLead: "Not Everyone’s",
     titleAccent: "Therapist",
-    lead: "You don’t have to be everyone’s therapist to be someone’s first choice.",
+    lead: "Stop marketing to everyone. Start attracting the clients you actually want to work with.",
     body: [
       "You’re qualified to treat anxiety, depression, trauma and life transitions. So are dozens of other therapists in your directory. Give prospective clients a clearer reason to recognize your services as a potential fit.",
       "A self-paced niche and positioning mini-course for mental healthcare professionals who want to attract more of the clients they enjoy working with, without limiting their clinical scope or posting every day.",

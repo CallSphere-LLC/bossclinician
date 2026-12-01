@@ -119,8 +119,8 @@ export const FREEDOM_AUDIT = {
   seoTitle: "Practice Freedom Audit | Boss Clinician",
   seoDescription:
     "Eight questions on capacity, income, dependence and future fit. See where your private practice may need your attention first.",
-  title: "Practice Freedom Audit",
-  sub: "Eight questions about your capacity, income, dependence and future fit. Your results appear on this page right away. No email or purchase needed.",
+  title: "Is Your Practice Giving You Freedom or Another Job?",
+  sub: "Discover where your practice is costing you time, money and energy, and identify what needs your attention next.",
   stage: {
     heading: "Which describes your practice right now?",
     options: [

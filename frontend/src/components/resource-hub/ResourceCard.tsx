@@ -72,6 +72,7 @@ export function ResourceCard({ card, accent }: ResourceCardProps) {
         <h3 className="text-balance font-display text-[1.25rem] font-medium leading-[1.25] text-white">
           {card.title}
         </h3>
+        {card.officialName && card.officialName !== card.title && <p className="mt-2 text-sm text-orchid">{card.officialName}</p>}
 
         {/* flex-1 on the copy block is what bottom-aligns every CTA across
             cards of unequal copy length. */}

@@ -187,6 +187,7 @@ export default function PracticeFreedomAudit() {
             {A.title}
           </h1>
           <p className="copy-luxe mx-auto mt-4 max-w-[52ch] text-pretty">{A.sub}</p>
+          <p className="mt-3 text-sm text-orchid">Free interactive audit. See your results immediately on this page.</p>
         </header>
 
         <div ref={topRef} className="mt-9">
