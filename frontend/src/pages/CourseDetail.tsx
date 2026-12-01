@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { motion } from "motion/react";
 import { Check, Clock, Lock, PlayCircle, ShieldCheck } from "lucide-react";
 import { Seo } from "@/components/Seo";
@@ -29,6 +29,8 @@ import { OfferCountdown } from "@/components/countdown/OfferCountdown";
 import { afterClosePath, saleClosed, timedOffer } from "@/lib/countdown";
 import { NbccApproval } from "@/components/ce/NbccApproval";
 import { NBCC_COURSE_SLUGS } from "@/content/nbcc";
+import protectionPreview from "@/content/ownerPreviews/protection-edition.html?raw";
+import "@/content/ownerPreviews/protection-edition.css";
 
 /**
  * The sales page for one course.
@@ -59,6 +61,7 @@ function lessonCount(modules: CurriculumModule[]): number {
 export default function CourseDetail({ slugOverride }: { slugOverride?: string } = {}) {
   const { slug: routeSlug = "" } = useParams();
   const slug = slugOverride || routeSlug;
+  const [search] = useSearchParams();
   const { origin } = useHeadContext();
   const reduceMotion = useEntranceMotion();
 
@@ -69,6 +72,18 @@ export default function CourseDetail({ slugOverride }: { slugOverride?: string }
     () => api.courseDetail(slug) as Promise<CourseDetailResponse>,
     { revalidateForMembers: true },
   );
+
+  if (slug === "private-practice-protection-pack" && search.get("preview") === "2027") {
+    return (
+      <>
+        <Seo title="Private Practice Protection Pack: 2027 Expanded Edition" noindex />
+        <p role="status" className="bg-gold/10 px-5 py-3 text-center text-sm text-ink">
+          Draft for owner review. Proposed introductory price $197. Regular price $297. Checkout is closed.
+        </p>
+        <div className="protection-edition-preview" dangerouslySetInnerHTML={{ __html: protectionPreview }} />
+      </>
+    );
+  }
 
   if (request.status === "loading") {
     return (

@@ -137,6 +137,16 @@ export default function PracticeResetPlanner() {
       />
 
       <HeroBlock />
+      <div className="mx-auto max-w-sm px-6 py-6">
+        <img
+          src="/images/november-resources/freedom.webp"
+          alt="The Practice Freedom Workbook digital workbook"
+          width={1440}
+          height={1080}
+          loading="lazy"
+          className="w-full rounded-xl"
+        />
+      </div>
       <PathSection />
       <WhoSection />
       <OptInSection />

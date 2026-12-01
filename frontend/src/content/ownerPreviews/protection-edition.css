@@ -1,0 +1,60 @@
+@scope (.protection-edition-preview) {
+#bc-pack{--navy:#17243f;--gold:#d5b578;--lav:#e9e2f3;--ink:#25293a;--cream:#faf8f4;--white:#fff;font:16px/1.7 Arial,sans-serif;color:var(--ink);background:var(--white)}
+#bc-pack *{box-sizing:border-box}
+#bc-pack h1,#bc-pack h2,#bc-pack h3{font-family:Georgia,serif;line-height:1.14;margin:0 0 18px;color:inherit}
+#bc-pack h1{font-size:clamp(2.7rem,6vw,5.2rem);letter-spacing:-.045em}
+#bc-pack h2{font-size:clamp(2rem,4vw,3.3rem);letter-spacing:-.035em}
+#bc-pack h3{font-size:1.45rem}
+#bc-pack p{margin:0 0 18px}
+#bc-pack .wrap{max-width:1120px;margin:auto;padding:0 24px}
+#bc-pack section{padding:76px 0}
+#bc-pack .hero{background:var(--navy);color:white;padding:96px 0}
+#bc-pack .split{display:grid;grid-template-columns:1.2fr .8fr;gap:56px;align-items:center}
+#bc-pack .eyebrow{font-size:.76rem;letter-spacing:.2em;font-weight:bold;text-transform:uppercase;margin-bottom:18px}
+#bc-pack .gold{color:var(--gold)}
+#bc-pack .btn{display:inline-block;background:var(--gold);color:var(--navy);padding:17px 26px;text-decoration:none;font-weight:800;border-radius:5px;text-align:center;line-height:1.4}
+#bc-pack .btn:hover{background:#e5c995}
+#bc-pack .btn:focus-visible,#bc-pack summary:focus-visible{outline:3px solid #8a69ab;outline-offset:4px}
+#bc-pack .fine{font-size:.88rem;opacity:.85;margin-top:14px}
+#bc-pack .mock{background:var(--lav);color:var(--navy);padding:38px;box-shadow:14px 14px 0 #bfa16b;transform:rotate(2deg);border:1px solid #fff;max-width:380px;margin:18px auto}
+#bc-pack .mock h2{font-size:2.5rem}
+#bc-pack .mock hr{border:0;border-top:1px solid #a78d61;margin:25px 0}
+#bc-pack .strip{background:var(--gold);color:var(--navy);padding:16px;text-align:center;font-size:.78rem;letter-spacing:.13em;font-weight:bold}
+#bc-pack .cream{background:var(--cream)}
+#bc-pack .lav{background:var(--lav)}
+#bc-pack .center{text-align:center;max-width:800px;margin:auto}
+#bc-pack .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:35px}
+#bc-pack .tile{background:#fff;border:1px solid #e3dce7;padding:28px;border-radius:8px}
+#bc-pack .num{font-size:.8rem;color:#725986;font-weight:bold;letter-spacing:.12em;margin-bottom:14px}
+#bc-pack ul{padding-left:20px;margin:12px 0 0}
+#bc-pack li{margin:7px 0}
+#bc-pack .dark{background:var(--navy);color:white}
+#bc-pack .offer{max-width:690px;margin:auto;border:1px solid var(--gold);padding:40px;background:#fff;color:var(--navy);border-radius:8px;text-align:center}
+#bc-pack .price{font-family:Georgia,serif;font-size:4.5rem;line-height:1;margin:16px 0}
+#bc-pack .offer ul{text-align:left;max-width:440px;margin:20px auto}
+#bc-pack details{border-bottom:1px solid #d8d1df;padding:18px 0}
+#bc-pack summary{cursor:pointer;font-weight:700}
+#bc-pack details p{margin:12px 0 0}
+#bc-pack .faq{max-width:800px;margin:auto}
+#bc-pack footer{padding:28px 0;background:#111c32;color:#fff;font-size:.85rem}
+#bc-pack footer a{color:var(--gold)}@media(max-width:800px){#bc-pack .split{grid-template-columns:1fr;gap:30px}
+#bc-pack .grid{grid-template-columns:1fr 1fr}
+#bc-pack section{padding:52px 0}
+#bc-pack .hero{padding:62px 0}}@media(max-width:520px){#bc-pack .grid{grid-template-columns:1fr}
+#bc-pack .btn{display:block;width:100%}
+#bc-pack .offer{padding:25px}
+#bc-pack .mock{transform:none;box-shadow:7px 7px 0 #bfa16b}}
+
+#bc-pack .hero .split{grid-template-columns:1fr 1.1fr;gap:36px}
+#bc-pack .hero h1{font-size:clamp(2.35rem,4.5vw,4rem)}
+#bc-pack .product-visual{margin:0;min-width:0}
+#bc-pack .product-photo{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 18px 40px #080f2266}
+#bc-pack figcaption{font-size:.75rem;opacity:.75;text-align:center;margin-top:10px}
+#bc-pack .owner-story{grid-template-columns:.75fr 1.25fr;max-width:1000px}
+#bc-pack .founder-story{grid-template-columns:.85fr 1.15fr;max-width:1000px}
+#bc-pack .standing-photo,#bc-pack .founder-photo{display:block;width:100%;max-width:390px;margin:auto;height:auto;border-radius:12px}
+#bc-pack .standing-photo{max-height:500px;object-fit:contain;background:#f8f7f5}
+#bc-pack .founder-photo{max-height:520px;object-fit:cover;object-position:center 35%}@media(max-width:800px){#bc-pack .hero .split,#bc-pack .owner-story,#bc-pack .founder-story{grid-template-columns:1fr}
+#bc-pack .owner-story>div:first-child{order:2}
+#bc-pack .standing-photo,#bc-pack .founder-photo{max-width:310px}}
+}

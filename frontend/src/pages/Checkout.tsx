@@ -326,7 +326,12 @@ export default function Checkout() {
             <Notice tone="gold">{arrivalNotice}</Notice>
           </div>
         )}
-        <CheckoutExperience offer={offer} sale={sale} />
+        <CheckoutExperience
+          offer={offerSlug === "not-everyones-therapist-review"
+            ? { ...offer, initialCouponCode: new URLSearchParams(location.search).get("coupon")?.trim().slice(0, 80) }
+            : offer}
+          sale={sale}
+        />
       </CheckoutShell>
     </>
   );

@@ -1150,3 +1150,16 @@ html[data-site-theme] .theme-luxe .br-page .br-field::placeholder {
   color: #7a736b; /* 4.7:1 on the white field (was #948d84, 3.3:1) */
   opacity: 1;
 }
+
+.br-page .br-overview-title {
+  text-align: center;
+}
+
+.br-page .br-overview-video {
+  display: block;
+  width: min(100%, 60rem);
+  height: auto;
+  margin: 2rem auto 0;
+  border-radius: 1rem;
+  background: #111;
+}

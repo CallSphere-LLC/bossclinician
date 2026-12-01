@@ -66,16 +66,16 @@ function NetSalesPage() {
   );
   const course = request.status === "ready" ? request.data : undefined;
   const offer = course?.offers.find((o) => o.slug === NET_COURSE_SLUG) ?? course?.offers[0];
-  const price = offer ? priceLabel(offer) : "";
+  const price = NET_PUBLISHED ? (offer ? priceLabel(offer) : "") : "$67";
   const owned = Boolean(course?.owned);
-  const checkout = ctaTarget(offer);
+  const checkout = NET_PUBLISHED ? ctaTarget(offer) : null;
   const offerSlug = offer?.slug;
 
   // The add-on is described only while the checkout actually offers it: the
   // unchecked order bump on this offer (held until Yvette confirms it).
   const [addon, setAddon] = useState<{ bump: OfferBump; standalone: string } | null>(null);
   useEffect(() => {
-    if (!offerSlug || owned) return;
+    if (!NET_PUBLISHED || !offerSlug || owned) return;
     let live = true;
     void commerceApi
       .getOffer(offerSlug)
@@ -98,7 +98,11 @@ function NetSalesPage() {
   }, [offerSlug, owned]);
 
   const buy = (label: string, className?: string) =>
-    owned ? (
+    !NET_PUBLISHED ? (
+      <LuxeButton variant="foil" className={className} disabled>
+        {label}: {price}
+      </LuxeButton>
+    ) : owned ? (
       <LuxeButton to={`/library/${encodeURIComponent(NET_COURSE_SLUG)}`} variant="foil" className={className}>
         {net.ownedCta}
       </LuxeButton>
@@ -385,12 +389,23 @@ function NetSalesPage() {
           {price && !owned && (
             <p className="mt-4 text-5xl font-bold tabular-nums text-gold">{price}</p>
           )}
-          {offer?.checkoutHeadline && !owned && <p className="mt-2 text-sm text-orchid-dim">{offer.checkoutHeadline}</p>}
+          {NET_PUBLISHED && offer?.checkoutHeadline && !owned && <p className="mt-2 text-sm text-orchid-dim">{offer.checkoutHeadline}</p>}
           <p className="mx-auto mt-5 max-w-xl text-orchid">{net.offer.includes}</p>
           <GoldRule className="mx-auto mt-7" />
           <p className="mx-auto mt-7 max-w-xl font-display text-2xl leading-snug text-ink">{net.offer.tagline}</p>
           <div className="mt-8">{buy(net.offer.cta, "w-full sm:w-auto")}</div>
         </div>
+
+        {!NET_PUBLISHED && !owned && (
+          <GlassCard accent="plum" spotlight={false} interactive={false} className="mx-auto mt-12 max-w-2xl p-6 sm:p-8">
+            <h3 className="font-display text-2xl text-ink">Checkout preview</h3>
+            <p className="mt-3 text-orchid">Retail $67. Designated promotional offer $27.</p>
+            <label className="mt-4 flex items-center gap-3 text-ink">
+              <input type="checkbox" disabled /> Add From Profile to Profit: Individual Edition for $27
+            </label>
+            <p className="mt-3 text-sm text-orchid">Promotional total with the optional workbook is $54 before tax.</p>
+          </GlassCard>
+        )}
 
         {addon && offer && checkout && (
           <GlassCard accent="plum" spotlight={false} interactive={false} className="mx-auto mt-12 max-w-2xl p-6 sm:p-8">

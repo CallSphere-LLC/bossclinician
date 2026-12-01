@@ -40,13 +40,13 @@ export const netImages = {
   profile: { src: `${root}/profile.webp`, width: 1500, height: 1000, alt: "Professional smiling while working on a laptop" },
   group: { src: `${root}/group.webp`, width: 1122, height: 1402, alt: "Professional leading a discussion with colleagues" },
   bundle: {
-    src: `${root}/bundle.webp`,
+    src: `/images/november-resources/niche-bundle.webp`,
     width: 1448,
     height: 1086,
     alt: "Illustrative digital training and workbook mockup: Not Everyone’s Therapist, Ideal Client Identifier and ALIGN Workbook",
   },
   bundleOffer: {
-    src: `${root}/bundle.webp`,
+    src: `/images/november-resources/niche-bundle.webp`,
     width: 1448,
     height: 1086,
     alt: "Illustrative mockup of the course and two included workbooks",
@@ -74,7 +74,7 @@ export const net = {
     ],
     /** Her button read "Get Not Everyone’s Therapist — $27"; the price is the live one. */
     cta: "Get Not Everyone’s Therapist",
-    note: "Four focused lessons, market research bonus and two implementation workbooks.",
+    note: "Four focused lessons and two implementation workbooks.",
   },
   familiar: {
     eyebrow: "Does this sound familiar?",
@@ -134,7 +134,7 @@ export const net = {
   inside: {
     eyebrow: "What’s inside",
     title: "Everything waiting for you inside.",
-    body: "Four focused lessons, market research bonus and two implementation workbooks.",
+    body: "Four focused lessons and two implementation workbooks.",
     mockupNote:
       "Digital training and downloadable workbooks. Product mockup is illustrative; physical books and devices are not included.",
     lessons: [
@@ -157,11 +157,6 @@ export const net = {
         label: "Part 04",
         title: "One Practice. Multiple Passions.",
         body: "Organize related specialties under an umbrella niche and speak to specific needs without confusing your audience.",
-      },
-      {
-        label: "Bonus",
-        title: "Market Research Made Easy",
-        body: "Learn to explore public YouTube and Amazon content for recurring language and questions; avoid collecting identifiable client information.",
       },
     ],
     workbooks: [
@@ -237,7 +232,7 @@ export const net = {
       },
       {
         q: "How do I access it?",
-        a: "This is self-paced digital training with downloadable worksheets. Access duration and refund terms will be provided at checkout.",
+        a: "A one-time purchase includes continuing access to the self-paced training and downloadable workbooks. Refund terms are shown at checkout.",
       },
     ],
   },
@@ -245,7 +240,7 @@ export const net = {
     eyebrow: "Your next move",
     title: "You can keep rewriting the same generic bio. Or you can give yourself a clear message to work from.",
     product: "Not Everyone’s Therapist",
-    includes: "Includes four lessons, market research bonus, ALIGN Workbook and Ideal Client Identifier.",
+    includes: "Includes four lessons, the ALIGN Workbook and Ideal Client Identifier.",
     tagline: "You don’t have to be everyone’s therapist to be someone’s first choice.",
     cta: "Get Not Everyone’s Therapist",
   },

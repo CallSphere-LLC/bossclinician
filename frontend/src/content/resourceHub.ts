@@ -82,7 +82,7 @@ const NET_IMAGE = {
   alt: "Not Everyone’s Therapist mini-course shown on a desktop, tablet and phone with its niche worksheets",
 };
 const PROFILE_IMAGE = {
-  src: "/images/7d1cdf512574.webp",
+  src: "/images/november-resources/individual.webp",
   alt: "From Profile to Profit workbook cover and pages for writing a therapist directory profile",
 };
 const PROFILE_HREF = "/courses/from-profile-to-profit";
@@ -144,9 +144,8 @@ export const avatarSections: AvatarSectionData[] = [
       {
         id: "marketing-plan",
         tag: "Free Marketing Guide",
-        title: "5-Step Marketing Plan",
-        description:
-          "Why your marketing isn't working, and exactly what to do instead. A simple, sustainable system to attract aligned clients without posting every day or depending on platforms to send referrals.",
+        title: "You Opened Your Practice. Now What?",
+        description: "5 steps to get your practice noticed and start attracting aligned clients.",
         ctaLabel: "Get the Free 5-Step Marketing Plan",
         href: "/5-step-marketing",
       },
@@ -340,7 +339,6 @@ export const avatarSections: AvatarSectionData[] = [
         },
         {
           // Her 28 Nov note: $97 including the Clinician Implementation Pack.
-          // No cover yet (her mockups are not shared with us), so no image.
           id: "profile-to-profit-group-practice-edition",
           label: "Workbook",
           title: "From Profile to Profit: Group Practice Edition",
@@ -348,6 +346,7 @@ export const avatarSections: AvatarSectionData[] = [
           caption: "Including Clinician Implementation Pack",
           ctaLabel: "Get the Group Practice Edition",
           href: GROUP_EDITION_HREF,
+          image: { src: "/images/november-resources/gpe.webp", alt: "Group Practice Edition and Clinician Implementation Pack digital workbooks" },
           release: "groupEdition",
         },
         {

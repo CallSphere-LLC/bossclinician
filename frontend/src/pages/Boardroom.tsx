@@ -157,6 +157,19 @@ export default function Boardroom() {
         </div>
       </section>
 
+      <section className="br-section br-dark" aria-labelledby="br-overview-title">
+        <h2 id="br-overview-title" className="br-overview-title">Inside The Boardroom</h2>
+        <video
+          className="br-overview-video"
+          controls
+          playsInline
+          preload="none"
+          poster="/uploads/boardroom-overview-20261130.webp"
+          src="/uploads/boardroom-overview-20261130.mp4"
+          aria-label="Inside The Boardroom with Yvette Howard"
+        />
+      </section>
+
       <section className="br-statement br-section br-reveal">
         <p className="br-eyebrow br-gold">{b.statement.eyebrow}</p>
         <h2>

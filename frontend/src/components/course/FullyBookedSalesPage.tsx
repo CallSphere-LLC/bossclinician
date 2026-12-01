@@ -60,7 +60,7 @@ export default function FullyBookedSalesPage({course}:{course:CourseDetailRespon
             <p className="mt-6 text-lg leading-relaxed text-orchid">I created this toolkit to help you get visible, attract the right clients, and lead consultation calls with confidence without wasting time guessing what works.</p>
           </div>
           <GlassCard spotlight={false} interactive={false} className="p-6 lg:sticky lg:top-24">
-            <img src={`${root}/bundle.png`} alt="The Fully Booked Therapist Toolkit bundle" className="w-full rounded-xl" />
+            <img src="/images/november-resources/toolkit.webp" alt="The Fully Booked Therapist Toolkit bundle" className="w-full rounded-xl" />
             <h2 className="mt-5 font-display text-2xl text-ink">Get the complete toolkit</h2>
             <p className="mt-2 font-body text-4xl font-bold tabular-nums text-ink">{price}</p>
             <div className="mt-5">{buy()}</div>
@@ -81,7 +81,7 @@ export default function FullyBookedSalesPage({course}:{course:CourseDetailRespon
         <h2 className="text-center font-display text-3xl text-ink sm:text-4xl">What’s Inside The Proven Toolkit For a Fully Booked Practice</h2>
         <div className="mt-10 grid gap-8 md:grid-cols-2">
           <GlassCard spotlight={false} interactive={false} className="p-6 sm:p-8">
-            <img src={`${root}/profile.png`} alt="From Profile to Profit: Individual Edition workbook" className="aspect-[4/3] w-full rounded-xl object-contain" loading="lazy" />
+            <img src="/images/november-resources/individual.webp" alt="From Profile to Profit: Individual Edition workbook" className="aspect-[4/3] w-full rounded-xl object-contain" loading="lazy" />
             <h3 className="mt-6 font-display text-2xl text-ink">From Profile to Profit: Individual Edition</h3>
             <p className="mt-4 text-orchid">Get the secrets to a standout therapist profile today!</p>
             <p className="mt-3 text-orchid">Elevate your online presence, attract more clients, and watch your practice thrive.</p>
@@ -109,12 +109,12 @@ export default function FullyBookedSalesPage({course}:{course:CourseDetailRespon
     <Section className="pb-20">
       <Container className="max-w-4xl text-center">
         <h2 className="font-display text-3xl text-ink">The Fully Booked Therapist Toolkit</h2>
-        <img src={`${root}/bundle-offer.png`} alt="Everything included in the Fully Booked Therapist Toolkit" className="mx-auto mt-8 w-full max-w-lg" loading="lazy" />
+        <img src="/images/november-resources/toolkit.webp" alt="Everything included in the Fully Booked Therapist Toolkit" className="mx-auto mt-8 w-full max-w-lg" loading="lazy" />
         <p className="mt-6 text-2xl font-semibold text-ink">Get the toolkit {price}</p>
         <p className="mt-3 text-orchid">All sales are final as this is a digital product.</p>
         <div className="mt-6">{buy()}</div>
         <img src={`${root}/trust-badges.png`} alt="Secure checkout" className="mx-auto mt-6 w-full max-w-sm" loading="lazy" />
-        <div className="mt-8 grid grid-cols-2 gap-5"><img src={`${root}/profile-footer.png`} alt="From Profile to Profit resources" className="w-full" loading="lazy"/><img src={`${root}/consultation-footer.png`} alt="Consultation call resources" className="w-full" loading="lazy"/></div>
+        <div className="mt-8 grid grid-cols-2 gap-5"><img src="/images/november-resources/individual.webp" alt="From Profile to Profit resources" className="w-full" loading="lazy"/><img src={`${root}/consultation-footer.png`} alt="Consultation call resources" className="w-full" loading="lazy"/></div>
         <div className="mt-10 space-y-4 text-left text-xs leading-relaxed text-orchid-dim" aria-label="Results disclaimer">
           <p>Any case studies, examples, illustrations, or testimonials cannot guarantee that you will achieve similar results. Your results may vary significantly, and factors such as your personal effort and many other circumstances may and will cause results to vary.</p>
           <p>Any and all claims or representations as to income earnings on the site are not to be considered average earnings. There can be no assurance that any prior successes or past results can be used as an indication of your future success or results. Monetary and income results are based on many factors. We have no way of knowing how well you will do, your background, your work ethic, or your business skills or practices.</p>
