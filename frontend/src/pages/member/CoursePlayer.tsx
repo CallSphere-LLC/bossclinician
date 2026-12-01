@@ -371,7 +371,20 @@ export default function CoursePlayer(props: { productSlug?: string; lessonSlug?:
                 </div>
               </>
             ) : (
-              <CourseHome course={course} productSlug={productSlug} />
+              <>
+                <CourseHome course={course} productSlug={productSlug} />
+                {product?.kind === "course" && Boolean(product.previousFiles?.length) && (
+                  <details className="mt-6 rounded-xl border border-hairline p-5">
+                    <summary className="cursor-pointer font-semibold text-ink">Original edition downloads</summary>
+                    {product.previousInstructions && (
+                      <p className="mt-3 whitespace-pre-wrap break-words text-sm text-orchid">{product.previousInstructions}</p>
+                    )}
+                    <div className="mt-4">
+                      <Attachments files={product.previousFiles ?? []} kind="product" heading="Your original files" />
+                    </div>
+                  </details>
+                )}
+              </>
             )}
             <CourseAddons items={course.addOns} />
           </div>

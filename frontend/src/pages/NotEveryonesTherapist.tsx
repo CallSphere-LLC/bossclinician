@@ -138,7 +138,7 @@ function NetSalesPage() {
         seam={false}
         data-media-surface
         aria-label="Not Everyone’s Therapist"
-        className="!py-0"
+        className="net-photo-band !py-0"
         backdrop={
           <>
             <img
@@ -154,7 +154,7 @@ function NetSalesPage() {
             {/* Phone: the photo fades down into the copy. Desktop: it fades left. */}
             <div
               aria-hidden
-              className="absolute inset-x-0 top-0 h-[18rem] bg-gradient-to-b from-transparent via-night-deep/40 to-night-deep sm:h-[26rem] lg:hidden"
+              className="absolute inset-x-0 top-0 h-[18rem] bg-gradient-to-b from-transparent via-night-deep/70 via-55% to-night-deep to-[72%] sm:h-[26rem] lg:hidden"
             />
             <div
               aria-hidden
@@ -261,7 +261,7 @@ function NetSalesPage() {
             >
               <span
                 aria-hidden
-                className="grid size-12 place-items-center rounded-xl bg-plum font-display text-3xl text-white sm:size-16 sm:text-[2.6rem]"
+                className="net-contrast-label grid size-12 place-items-center rounded-xl bg-plum font-display text-3xl text-white sm:size-16 sm:text-[2.6rem]"
               >
                 {step.letter}
               </span>
@@ -329,7 +329,7 @@ function NetSalesPage() {
                 decoding="async"
                 className="aspect-[4/3] w-full object-cover md:aspect-[4/5]"
               />
-              <h3 className="px-6 py-4 font-display text-2xl text-white" style={{ backgroundColor: stage.tone }}>
+              <h3 className="net-contrast-label px-6 py-4 font-display text-2xl text-white" style={{ backgroundColor: stage.tone }}>
                 {stage.title}
               </h3>
               <p className="p-6 leading-relaxed text-orchid">{stage.body}</p>

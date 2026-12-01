@@ -200,7 +200,7 @@ interface ProductBase {
 }
 
 export type LibraryProduct =
-  | (ProductBase & { kind: "course"; course: CourseOutlineData })
+  | (ProductBase & { kind: "course"; course: CourseOutlineData; previousFiles?: ProductFile[]; previousInstructions?: string })
   | (ProductBase & { kind: "download"; instructions?: string; files: ProductFile[] })
   | (ProductBase & { kind: "bundle"; contents: BundleEntry[] })
   | (ProductBase & {

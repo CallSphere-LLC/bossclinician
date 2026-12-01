@@ -348,3 +348,11 @@ html[data-site-theme="light"] .theme-luxe [data-media-surface] .btn-gild:not(:ho
   border-color: rgb(201 164 106 / 0.75);
   color: #e8ce9a;
 }
+
+/* The NET photo fade and stage color bars are dark in either site theme. */
+html[data-site-theme] .theme-luxe .net-page .net-photo-band {
+  background-color: #06040b;
+}
+html[data-site-theme] .theme-luxe .net-page .net-contrast-label {
+  color: #fff;
+}

@@ -508,6 +508,18 @@ async function linkedCommunityFor(
   return { slug: community.slug, name: community.name };
 }
 
+function libraryCourseId(product: ProductRow): number | null {
+  switch (product.kind) {
+    case "course":
+    case "download":
+      return product.course_id;
+    case "coaching":
+      return product.content_course_id;
+    default:
+      return null;
+  }
+}
+
 /**
  * GET /api/member/library/:productSlug
  *
@@ -563,7 +575,21 @@ memberLibraryRouter.get(
     }
 
     if (product.kind === "download") {
-      res.json({ ...base, instructions: product.instructions, files: await loadProductFiles(product.id) });
+      const files = await loadProductFiles(product.id);
+      if (product.course_id !== null) {
+        const course = await loadCourseForMember(member.id, product.course_id);
+        if (course && course.modules.some((module) => module.lessons.length > 0)) {
+          res.json({
+            ...base,
+            kind: "course",
+            course: toOutlineJson(course, product.slug),
+            previousFiles: files,
+            previousInstructions: product.instructions,
+          });
+          return;
+        }
+      }
+      res.json({ ...base, instructions: product.instructions, files });
       return;
     }
 
@@ -591,8 +617,7 @@ memberLibraryRouter.get(
   asyncHandler(async (req, res) => {
     const member = currentMember(req);
     const product = await loadOwnedProduct(member.id, readProductSlug(req));
-    const courseId = product.kind === "course" ? product.course_id
-      : product.kind === "coaching" ? product.content_course_id : null;
+    const courseId = libraryCourseId(product);
     if (courseId === null) throw notFound(PRODUCT_MISSING);
     const course = await loadCourseForMember(member.id, courseId);
     if (!course) throw notFound(PRODUCT_MISSING);
@@ -655,10 +680,7 @@ memberLibraryRouter.get(
     const { productSlug, lessonSlug } = parsed.data;
 
     const product = await loadOwnedProduct(member.id, productSlug);
-    const lessonCourseId =
-      product.kind === "course" ? product.course_id
-        : product.kind === "coaching" ? product.content_course_id
-          : null;
+    const lessonCourseId = libraryCourseId(product);
     if (lessonCourseId === null) throw notFound(LESSON_MISSING);
 
     const course = await loadCourseForMember(member.id, lessonCourseId);
