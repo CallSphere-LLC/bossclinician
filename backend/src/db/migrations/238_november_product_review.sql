@@ -28,14 +28,14 @@ WHERE l.module_id = m.id AND c.slug = 'the-practice-elevation'
   AND l.id = 175 AND l.body_md NOT LIKE '%november-resources/individual.webp%';
 
 INSERT INTO courses(slug, title, subtitle, description, price_text, image, url, published, price_cents)
-VALUES ('not-everyones-therapist-review', 'Not Everyone?s Therapist',
+VALUES ('not-everyones-therapist-review', 'Not Everyone’s Therapist',
         'Updated training for owner review',
         'Four self-paced lessons with the ALIGN Workbook and Ideal Client Identifier.',
         '$67', '/images/november-resources/niche-thumbnail.webp', '/not-everyones-therapist?preview=net', false, 6700)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO course_modules(course_id, title, sort)
-SELECT c.id, 'Not Everyone?s Therapist', 0
+SELECT c.id, 'Not Everyone’s Therapist', 0
   FROM courses c
  WHERE c.slug = 'not-everyones-therapist-review'
    AND NOT EXISTS (SELECT 1 FROM course_modules m WHERE m.course_id = c.id);
@@ -48,7 +48,7 @@ FROM (VALUES
   ('boardroom-overview-20261130.mp4', 'Inside The Boardroom', '.mp4', 'video/mp4', 'video', 932892541),
   ('boardroom-overview-20261130.webp', 'Inside The Boardroom poster', '.webp', 'image/webp', 'image', 30608),
   ('bc-net-20261130-niche-1.mp4', 'The Generalist Trap', '.mp4', 'video/mp4', 'video', 150192252),
-  ('bc-net-20261130-niche-2.mp4', 'Inside Your Ideal Client?s Mind', '.mp4', 'video/mp4', 'video', 142274337),
+  ('bc-net-20261130-niche-2.mp4', 'Inside Your Ideal Client’s Mind', '.mp4', 'video/mp4', 'video', 142274337),
   ('bc-net-20261130-niche-3.mp4', 'Become the Go-To Therapist', '.mp4', 'video/mp4', 'video', 163420163),
   ('bc-net-20261130-niche-4.mp4', 'One Practice, Multiple Passions', '.mp4', 'video/mp4', 'video', 139429333),
   ('bc-net-20261130-align.pdf', 'ALIGN Workbook', '.pdf', 'application/pdf', 'document', 211742),
@@ -64,7 +64,7 @@ SELECT m.id, lesson.title, lesson.slug, lesson.position, 'video',
   FROM courses c JOIN course_modules m ON m.course_id = c.id
  CROSS JOIN (VALUES
    ('The Generalist Trap', 'the-generalist-trap', 1, 875),
-   ('Inside Your Ideal Client?s Mind', 'inside-your-ideal-clients-mind', 2, 836),
+   ('Inside Your Ideal Client’s Mind', 'inside-your-ideal-clients-mind', 2, 836),
    ('Become the Go-To Therapist', 'become-the-go-to-therapist', 3, 923),
    ('One Practice, Multiple Passions', 'one-practice-multiple-passions', 4, 846),
    ('Market Research Made Easy', 'market-research-made-easy', 5, 0)
@@ -82,7 +82,7 @@ SELECT l.id, a.id, a.title, a.url, a.original_name, a.mime, a.size_bytes,
    AND NOT EXISTS (SELECT 1 FROM lesson_files f WHERE f.lesson_id = l.id AND f.storage_path = a.url);
 
 INSERT INTO offers(slug,title,status,pricing_type,amount_cents,currency,checkout_headline,collect_tax,require_terms,terms_url)
-SELECT 'not-everyones-therapist-review', 'Not Everyone?s Therapist', 'draft',
+SELECT 'not-everyones-therapist-review', 'Not Everyone’s Therapist', 'draft',
        'one_time', 6700, live.currency, 'Four lessons and two downloadable workbooks',
        live.collect_tax, live.require_terms, live.terms_url
   FROM offers live WHERE live.slug = 'therapist-niche-clarity-accelerator'
@@ -100,9 +100,9 @@ SELECT o.id,p.id,'From Profile to Profit: Individual Edition','Printable and fil
 ON CONFLICT (offer_id,product_id) DO NOTHING;
 
 INSERT INTO coupons(code,name,amount_off_cents,scope,active)
-VALUES ('NET-AUDIT','Not Everyone?s Therapist / Practice Freedom Audit',4000,'offers',false),
-       ('NET-EMAIL','Not Everyone?s Therapist / Approved email campaign',4000,'offers',false),
-       ('NET-MANYCHAT','Not Everyone?s Therapist / NICHE ManyChat funnel',4000,'offers',false)
+VALUES ('NET-AUDIT','Not Everyone’s Therapist / Practice Freedom Audit',4000,'offers',false),
+       ('NET-EMAIL','Not Everyone’s Therapist / Approved email campaign',4000,'offers',false),
+       ('NET-MANYCHAT','Not Everyone’s Therapist / NICHE ManyChat funnel',4000,'offers',false)
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO coupon_offers(coupon_id,offer_id)

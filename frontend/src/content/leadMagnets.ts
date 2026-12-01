@@ -67,17 +67,17 @@ export const DIRECT_DOWNLOAD = {
 
 export const fiveStepMarketing = {
   seo: {
-    title: "5-Step Marketing Plan for Therapists in Private Practice | Boss Clinician",
+    title: "You Opened Your Practice. Now What? | Boss Clinician",
     description:
-      "A free 5-step marketing plan for therapists in private practice — simple, actionable, and built around your schedule. Get yours free.",
+      "5 steps to get your practice noticed and start attracting aligned clients.",
   },
   back: "← Back to Resource Hub",
   hero: {
     eyebrow: "Free Guide · Boss Clinician",
-    title: "5-Step Marketing Plan",
-    titleAccent: "For Therapists in Private Practice",
+    title: "You Opened Your Practice.",
+    titleAccent: "Now What?",
     lede:
-      "Stop guessing at your marketing. This free, fillable guide gives you a simple, actionable plan built specifically for therapists — so you can attract aligned clients without posting every day or depending on platforms to send referrals.",
+      "5 steps to get your practice noticed and start attracting aligned clients.",
     cta: "Get the Free Marketing Plan",
     meta: "Free · Fillable PDF · Instant access",
   },
@@ -143,12 +143,12 @@ export const fiveStepMarketing = {
 
 export const marketingStepForm = {
   seo: {
-    title: "Get the Free 5-Step Marketing Plan | Boss Clinician",
+    title: "You Opened Your Practice. Now What? · Free Guide | Boss Clinician",
     description:
       "Enter your name and email and we'll send the free fillable 5-Step Marketing Plan for therapists straight to your inbox.",
   },
   eyebrow: "Get the Free Guide",
-  title: "Your marketing plan — in 5 simple steps.",
+  title: "You Opened Your Practice. Now What?",
   body: "Enter your name and email and we'll send the free fillable PDF straight to your inbox.",
   fields: {
     firstName: "First Name",
@@ -167,7 +167,7 @@ export const marketingStepForm = {
    * confirmation), so the confirmation is the page's own promise, kept short.
    */
   success: {
-    title: "Your 5-Step Marketing Plan is on its way.",
+    title: "Your free marketing guide is on its way.",
     body: "Check your inbox — we've sent the free fillable PDF to the email you entered.",
   },
 } as const;

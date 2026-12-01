@@ -78,7 +78,7 @@ export interface AvatarSectionData {
 
 // One canonical entry per product; placements differ only in copy.
 const NET_IMAGE = {
-  src: "/images/792bcd2c2e26.png",
+  src: "/images/november-resources/niche-bundle.webp",
   alt: "Not Everyone’s Therapist mini-course shown on a desktop, tablet and phone with its niche worksheets",
 };
 const PROFILE_IMAGE = {

@@ -124,6 +124,12 @@ function NetSalesPage() {
         noindex={!NET_PUBLISHED}
       />
 
+      {!NET_PUBLISHED && (
+        <p role="status" className="bg-gold/10 px-5 py-3 text-center text-sm text-ink">
+          Draft for owner review. The updated training and its checkout are closed.
+        </p>
+      )}
+
       {/* ── Hero: her full-bleed photograph, copy over the veil ─────────── */}
       <Section
         surface="deep"

@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { useEntranceMotion } from "@/hooks/useEntranceMotion";
 import { Seo } from "@/components/Seo";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { GlassCard, type Accent } from "@/components/luxe/GlassCard";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { LuxePageHero } from "@/components/luxe/LuxePageHero";
@@ -83,12 +83,15 @@ const CTA_CLASS = "min-h-[44px] w-full px-5 py-3.5 text-center leading-[1.45] tr
 
 export default function Courses() {
   const { data: courses, loading } = useCollection(api.courses, fallbackCourses, ssrKeys.courses());
+  const [search] = useSearchParams();
+  const showProtectionPreview = search.get("preview") === "2027";
   const published = courses.filter((c) => c.published && c.slug !== "rate-negotiation-letter-template" && c.slug !== "directory-makeover-audit").sort((a, b) => a.sort - b.sort);
 
   return (
     <>
       <Seo
         title="Private Practice Courses for Therapists | Boss Clinician"
+        noindex={showProtectionPreview}
         description="Self-paced courses and tools for therapists starting a private practice, growing a caseload, setting rates, credentialing and running operations, plus continuing education trainings."
       />
 
@@ -130,6 +133,26 @@ export default function Courses() {
           }
           body={LIBRARY_BODY}
         />
+
+        {showProtectionPreview && (
+          <GlassCard interactive={false} className="mx-auto mt-10 grid max-w-3xl gap-5 p-6 sm:grid-cols-2">
+            <img
+              src="/images/november-resources/protection-edition-product-mockup.webp"
+              alt="2027 Expanded Edition digital resources"
+              className="w-full rounded-lg"
+            />
+            <div>
+              <p className="text-sm text-gold">Draft for owner review</p>
+              <h3 className="mt-2 font-display text-2xl text-ink">Private Practice Protection Pack</h3>
+              <p className="mt-1 text-orchid">2027 Expanded Edition</p>
+              <p className="mt-3 text-orchid">Editable clinical and administrative templates for private practice.</p>
+              <p className="mt-3 text-ink">$197 introductory · $297 regular</p>
+              <LuxeButton to="/courses/private-practice-protection-pack?preview=2027" variant="outline" className="mt-4">
+                Preview the expanded edition
+              </LuxeButton>
+            </div>
+          </GlassCard>
+        )}
 
         <div className="mt-10">
           {loading && published.length === 0 ? (
