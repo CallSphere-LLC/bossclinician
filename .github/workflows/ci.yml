@@ -510,6 +510,28 @@ jobs:
 
           test "$applied" -ge "$ondisk"
 
+      # The three steps below cover what the compose stack above does not: it
+      # serves through stock nginx with nginx/ mounted, while production runs the
+      # image built from k8s/gateway.Dockerfile, which rewrites the upstreams and
+      # the listen port and runs as an unprivileged user.
+      - name: Gateway image builds and nginx accepts its rewritten configuration
+        run: |
+          docker build -f k8s/gateway.Dockerfile -t bossclinician-ci-gateway:ci .
+          docker run --rm --network none --entrypoint nginx bossclinician-ci-gateway:ci -t
+      - name: Retired host answers 410, keeps signed callbacks and one redirect (real nginx, mock upstream)
+        env:
+          # The test bind-mounts a generated nginx.conf; the runner's temp
+          # directory is one the CI Docker daemon can see.
+          TMPDIR: ${{ runner.temp }}
+        run: python3 backend/scripts/test-retired-receipt-redirect.py
+      - name: SQL migration fixtures pass on an empty database
+        run: |
+          set -euo pipefail
+          docker compose cp backend/src/db db:/tmp/ci-db
+          for fixture in backend/src/db/tests/*.test.sql; do
+            echo "== $fixture"
+            docker compose exec -T db psql -U boss -d postgres -X -q -v ON_ERROR_STOP=1 -f "/tmp/ci-db/tests/$(basename "$fixture")"
+          done
       - name: Container state and logs
 
         if: failure()

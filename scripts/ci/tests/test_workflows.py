@@ -116,6 +116,32 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertEqual(job["env"]["APP_RELEASE"], "${{ inputs.ref || github.sha }}")
         self.assertTrue(any("/api/health" in s.get("run", "") for s in steps(job)))
 
+    def test_stack_job_tests_the_gateway_image_that_ships(self):
+        # Compose serves through stock nginx with nginx/ mounted. Production
+        # runs the image from k8s/gateway.Dockerfile, so that image is built and
+        # its own configuration is checked the way the central pipeline's
+        # runtime check would: no network, nginx as the entrypoint.
+        commands = "\n".join(s.get("run", "") for s in steps(self.ci["jobs"]["stack"]))
+        build = re.search(r"docker build -f k8s/gateway\.Dockerfile -t (\S+) \.", commands)
+        self.assertIsNotNone(build, "the stack job no longer builds the gateway image")
+        self.assertIn(f"docker run --rm --network none --entrypoint nginx {build.group(1)} -t", commands)
+
+    def test_stack_job_runs_the_nginx_and_sql_suites_kept_beside_the_code(self):
+        # Both existed in the repository without ever running in CI.
+        commands = "\n".join(s.get("run", "") for s in steps(self.ci["jobs"]["stack"]))
+        self.assertIn("python3 backend/scripts/test-retired-receipt-redirect.py", commands)
+        self.assertIn("backend/src/db/tests/*.test.sql", commands)
+        self.assertIn("ON_ERROR_STOP=1", commands)
+
+    def test_no_step_is_allowed_to_fail(self):
+        # A step that cannot fail does not gate the release.
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            for name, job in load(path).get("jobs", {}).items():
+                self.assertNotIn("continue-on-error", job, f"{path.name}: {name}")
+                for step in steps(job):
+                    self.assertNotIn("continue-on-error", step, f"{path.name}: {name}")
+                    self.assertNotRegex(step.get("run", ""), r"\|\|\s*(true|:)\s*(\n|$)", f"{path.name}: {name}")
+
     # --- Deploy ------------------------------------------------------------------
 
     def test_deploy_workflow_has_no_automatic_trigger(self):
