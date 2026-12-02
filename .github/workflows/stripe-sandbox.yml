@@ -87,7 +87,12 @@ jobs:
             redact < "$work/provision.log" | tail -20
             exit 1
           fi
-          test -s "$work/isolated.toml"
+          if ! grep -q 'test_mode_api_key' "$work/isolated.toml" 2>/dev/null; then
+            echo "::error::Stripe sandbox was not provisioned: the CLI wrote no test-mode key"
+            echo "--- stripe sandbox create said ---"
+            redact < "$work/provision.log" | tail -30
+            exit 1
+          fi
           key=$(python3 -c 'import re,sys; print(re.search(r"^\s*test_mode_api_key\s*=\s*[\x27\x22]([^\x27\x22]+)", open(sys.argv[1]).read(), re.M).group(1))' "$work/isolated.toml")
           echo "::add-mask::$key"
           case "$key" in
