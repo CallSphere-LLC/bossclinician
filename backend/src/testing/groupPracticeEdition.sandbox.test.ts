@@ -215,9 +215,11 @@ const FILES = [
         payment_method: "pm_card_visa",
         return_url: "https://example.com/stripe-testing",
       });
+      // Stripe's own answer: one $97 test-mode payment, nothing live.
       expect(result.livemode).toBe(false);
       expect(result.status).toBe("succeeded");
       expect(result.currency).toBe("usd");
+      expect(result.amount).toBe(9700);
       expect(result.amount_received).toBe(9700);
 
       // Stripe's own signed webhook, forwarded by `stripe listen`, settles it.
@@ -286,10 +288,6 @@ const FILES = [
       const lesson = await api(`/api/member/library/the-board-room/lessons/executive-resources`, { member: { id: boardroomId, email: boardroomEmail } });
       expect(lesson.status).toBe(200);
       expect(((await lesson.json()) as { lesson: { files: unknown[] } }).lesson.files).toHaveLength(4);
-
-      // And Stripe agrees: one $97 test-mode payment, nothing live.
-      const settled = await stripe().paymentIntents.retrieve(intentId);
-      expect(settled).toMatchObject({ livemode: false, status: "succeeded", amount: 9700, amount_received: 9700, currency: "usd" });
 
       console.log(
         "Group Practice Edition sandbox: $97.00 Stripe test payment succeeded (livemode false), signed webhook marked the order paid, " +

@@ -94,9 +94,10 @@ jobs:
             sk_test_*|rk_test_*|rkcs_test_*) ;;
             *) echo "::error::The sandbox key is not a test-mode key"; exit 1 ;;
           esac
-          livemode=$(cli get /v1/balance 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin).get("livemode"))')
-          echo "Stripe sandbox balance livemode: $livemode"
-          test "$livemode" = "False"
+          # The sandbox's restricted key may not read the balance (the 1 December
+          # run saw the same), so "not live" is proved where it matters: the key
+          # prefix above, and livemode on the PaymentIntent the test confirms.
+          echo "Stripe sandbox created; test-mode key in use."
 
           cli listen --events payment_intent.succeeded \
             --forward-to "http://127.0.0.1:${SANDBOX_APP_PORT}/api/stripe/webhook" > "$work/listen.log" 2>&1 &
