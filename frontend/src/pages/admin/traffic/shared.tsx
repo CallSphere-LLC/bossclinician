@@ -174,6 +174,15 @@ export function fmtDateTime(value: string | null | undefined): string {
   return formatSiteDateTime(value);
 }
 
+/**
+ * Count with the right noun: plural(1, "tracked conversion") → "1 tracked
+ * conversion", plural(3, "visit") → "3 visits". Pass `many` for irregular plurals.
+ */
+export function plural(count: number | null | undefined, one: string, many = `${one}s`): string {
+  const n = Number(count ?? 0);
+  return `${fmtNumber(n)} ${n === 1 ? one : many}`;
+}
+
 /** Delta between two figures as a ratio (0.25 = +25%), null when not comparable. */
 export function deltaRatio(current: number | null | undefined, previous: number | null | undefined): number | null {
   if (current == null || previous == null) return null;
@@ -222,6 +231,7 @@ export function KpiTile({
   delta,
   hint,
   invertDelta = false,
+  noDeltaReason,
   icon,
   className,
 }: {
@@ -230,9 +240,30 @@ export function KpiTile({
   delta?: number | null;
   hint?: ReactNode;
   invertDelta?: boolean;
+  /**
+   * When set, no change is shown; a "—" carries this text as its tooltip
+   * (e.g. "Not enough data in one of the periods").
+   */
+  noDeltaReason?: string | null;
   icon?: ReactNode;
   className?: string;
 }) {
+  if (noDeltaReason) {
+    return (
+      <KpiTile
+        label={label}
+        value={value}
+        icon={icon}
+        className={className}
+        hint={
+          <>
+            <NoDelta reason={noDeltaReason} />
+            {hint && <span className="text-ink-soft">{hint}</span>}
+          </>
+        }
+      />
+    );
+  }
   const hasDelta = delta !== undefined && delta !== null && Number.isFinite(delta);
   const up = hasDelta && (delta as number) > 0;
   const down = hasDelta && (delta as number) < 0;
@@ -267,33 +298,152 @@ export function KpiTile({
   );
 }
 
+/** "—" in place of a period-over-period change, with the reason as a tooltip. */
+export function NoDelta({ reason }: { reason: string }) {
+  return (
+    <span className="cursor-help font-semibold tabular-nums text-ink-soft" title={reason} aria-label={reason}>
+      —
+    </span>
+  );
+}
+
+/**
+ * Collapsed "Technical details" for the developer: env names, raw Google
+ * errors, job ids. The business owner never has to read these.
+ */
+export function TechnicalDetails({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <details className={cn("text-xs text-ink-soft", className)}>
+      <summary className="cursor-pointer select-none font-semibold text-ink-soft hover:text-ink">Technical details</summary>
+      <div className="mt-1.5 space-y-1 break-words">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * Short owner-facing sentence for a raw Google / job error (mirrors the
+ * server's services/traffic/syncHealth.ts). Null for no error.
+ */
+export function friendlyGoogleError(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  if (
+    /\b403\b|PERMISSION_DENIED|sufficient permission|not a verified|not verified|not have permission|access denied|forbidden|USER_PERMISSION|CUSTOMER_NOT_ENABLED|NOT_ADS_USER|\b404\b.*(site|property|sc-domain|customer)|(site|property|customer).*\b404\b/i.test(
+      raw,
+    )
+  ) {
+    return "Google hasn't granted access yet.";
+  }
+  if (/invalid_grant|\b401\b|UNAUTHENTICATED|invalid_client|unauthorized_client|token.*(expired|revoked)/i.test(raw)) {
+    return "Google didn't accept the saved sign-in. It needs to be reconnected.";
+  }
+  if (/\b429\b|RESOURCE_EXHAUSTED|quota|rate limit/i.test(raw)) return "Google's usage limit was reached. It will try again later.";
+  if (/timed? ?out|timeout|ETIMEDOUT|ECONNRESET|socket hang up/i.test(raw)) {
+    return "Google took too long to answer. It will try again later.";
+  }
+  return "Something went wrong talking to Google.";
+}
+
+/** A raw Google error as a short sentence, with the full text under "Technical details". */
+export function GoogleError({ raw, className }: { raw: string | null | undefined; className?: string }) {
+  if (!raw) return null;
+  return (
+    <div className={cn("space-y-1", className)}>
+      <p>{friendlyGoogleError(raw)}</p>
+      <TechnicalDetails>
+        <p>{raw}</p>
+      </TechnicalDetails>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------ connection health */
+
+/**
+ * How a Google service is doing, from the server (`health` on /overview,
+ * /status and /settings). Based on configuration AND the latest import run, so
+ * "Connected" only ever means an import has succeeded.
+ */
+export type ConnectionState = "not_connected" | "waiting" | "connected" | "needs_access" | "failing";
+
+export interface ConnectionHealth {
+  state: ConnectionState;
+  /** Short badge text: "Connected", "Needs access", … */
+  label: string;
+  /** One plain-English sentence for the business owner. */
+  message: string;
+  /** What to do next, in plain English, when there is something to do. */
+  action: string | null;
+  lastRunAt: string | null;
+  lastSuccessAt: string | null;
+  /** Raw error text, for the "Technical details" disclosure only. */
+  technical: string | null;
+  /** Server settings that are not set (names only), for "Technical details" only. */
+  missing: string[];
+}
+
+const CONNECTION_TONE: Record<ConnectionState, "green" | "slate" | "gold" | "red" | "blue"> = {
+  connected: "green",
+  not_connected: "slate",
+  waiting: "blue",
+  needs_access: "gold",
+  failing: "red",
+};
+
+export function connectionTone(state: ConnectionState | null | undefined): "green" | "slate" | "gold" | "red" | "blue" {
+  return state ? CONNECTION_TONE[state] : "slate";
+}
+
 /* -------------------------------------------------------------- NotConnected */
 
 /**
- * The honest empty state for a Google panel: what is missing and where to set
- * it. Never show made-up numbers in its place.
+ * The honest empty state for a Google panel: what is wrong in plain English,
+ * what to do, and — collapsed — the technical names for the developer. Never
+ * show made-up numbers in its place.
  */
 export function NotConnected({
   service,
   title,
+  message,
   missing,
   serviceAccountEmail,
+  health,
   help,
   settingsLink = true,
   className,
 }: {
-  /** e.g. "Google Ads", "Google Analytics 4", "Search Console". */
+  /** e.g. "Google Ads", "Google Analytics", "Search Console". */
   service: string;
   /** Optional heading override; defaults to "<service> is not connected". */
   title?: string;
-  /** Env var names (or setting names) that are not set. */
+  /** Plain-English explanation; defaults to a generic "ask your developer" line. */
+  message?: ReactNode;
+  /** Server setting names that are not set — shown only under "Technical details". */
   missing: string[];
   /** Service-account email the owner must grant access to, when known. */
   serviceAccountEmail?: string | null;
+  /** Latest connection health, when the page has it: drives title, message and action. */
+  health?: ConnectionHealth | null;
   help?: ReactNode;
   settingsLink?: boolean;
   className?: string;
 }) {
+  const needsAccess = health?.state === "needs_access" || health?.state === "failing";
+  const heading =
+    title ??
+    (health?.state === "needs_access"
+      ? `${service} needs access`
+      : health?.state === "failing"
+        ? `${service} import is failing`
+        : `${service} is not connected`);
+  const body =
+    message ??
+    (needsAccess && health
+      ? health.message
+      : `${service} isn't linked to Boss Clinician yet, so no ${service} numbers are shown. Nothing here is estimated. Ask your developer to connect it.`);
+  const technical = [
+    ...(missing.length > 0 ? [`Missing server settings: ${missing.join(", ")}`] : []),
+    ...(health?.technical ? [`Last error: ${health.technical}`] : []),
+  ];
   return (
     <Card className={cn("px-6 py-6", className)}>
       <div className="flex items-start gap-4">
@@ -301,33 +451,28 @@ export function NotConnected({
           <PlugZap className="size-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 space-y-2">
-          <h2 className="font-display text-lg text-ink">{title ?? `${service} is not connected`}</h2>
-          <p className="text-sm text-ink-soft">
-            No {service} numbers are shown until the connection is set up. Nothing here is estimated.
-          </p>
-          {missing.length > 0 && (
-            <div className="text-sm text-ink-soft">
-              <p className="font-semibold text-ink">Missing on the server:</p>
-              <ul className="mt-1 flex flex-wrap gap-1.5">
-                {missing.map((name) => (
-                  <li key={name}>
-                    <code className="rounded-md border border-hairline bg-white/[0.04] px-1.5 py-0.5 text-xs text-ink">
-                      {name}
-                    </code>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {serviceAccountEmail && (
-            <p className="text-sm text-ink-soft">
-              Grant access to{" "}
-              <code className="break-all rounded-md border border-hairline bg-white/[0.04] px-1.5 py-0.5 text-xs text-ink">
-                {serviceAccountEmail}
-              </code>
-            </p>
+          <h2 className="font-display text-lg text-ink">{heading}</h2>
+          <p className="text-sm text-ink-soft">{body}</p>
+          {health?.action ? (
+            <p className="text-sm font-semibold text-ink">{health.action}</p>
+          ) : (
+            serviceAccountEmail &&
+            needsAccess && (
+              <p className="text-sm text-ink-soft">
+                Give access to <span className="break-all font-semibold text-ink">{serviceAccountEmail}</span>.
+              </p>
+            )
           )}
           {help && <div className="text-sm text-ink-soft">{help}</div>}
+          {technical.length > 0 && (
+            <TechnicalDetails>
+              {technical.map((line) => (
+                <p key={line}>
+                  <code className="break-all">{line}</code>
+                </p>
+              ))}
+            </TechnicalDetails>
+          )}
           {settingsLink && (
             <p className="text-sm">
               <Link to="/admin/traffic/settings" className="font-semibold text-gold hover:underline">

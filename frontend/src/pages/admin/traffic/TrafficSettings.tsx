@@ -2,15 +2,27 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BarChart3, CheckCircle2, Lock, Megaphone, Play, RefreshCw, Search, XCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Badge, Button, Card, ErrorNotice, Field, Input, PageHeader, Skeleton, Textarea } from "@/pages/admin/ui/primitives";
-import { SectionCard, fmtDateTime, trafficPost, trafficPut, useTrafficApi } from "@/pages/admin/traffic/shared";
+import {
+  SectionCard,
+  TechnicalDetails,
+  connectionTone,
+  fmtDate,
+  fmtDateTime,
+  trafficPost,
+  trafficPut,
+  useTrafficApi,
+  type ConnectionHealth,
+} from "@/pages/admin/traffic/shared";
 
 /**
  * Website Traffic → Settings.
  *
  * Google connections are read-only here: credentials and account ids live in
  * the server's environment (k8s Secret), never in the database or this screen.
- * The page shows which env names are missing and the exact steps to fix them.
- * The switches below are stored in settings key `traffic`.
+ * Each card says in plain English whether the service works (from its latest
+ * import, not just whether settings exist) and what to do; the server setting
+ * names and setup steps for the developer sit in a collapsed "Technical
+ * details". The switches below are stored in settings key `traffic`.
  */
 
 interface ConnectionStatus {
@@ -39,10 +51,14 @@ interface SettingsData {
     serviceAccountEmail: string | null;
     siteVerification: boolean;
   };
+  health: { ga4: ConnectionHealth; gsc: ConnectionHealth; ads: ConnectionHealth };
   serviceAccountEmail: string | null;
   jobs: {
     name: string;
     kind: string;
+    /** Google service the job needs (null = none) and whether it is set up. */
+    service: "ga4" | "gsc" | "ads" | null;
+    serviceConnected: boolean;
     enabled: boolean;
     everyMinutes: number | null;
     dailyAtMinute: number | null;
@@ -52,6 +68,7 @@ interface SettingsData {
     lastStatus: string | null;
     lastFinishedAt: string | null;
     lastError: string | null;
+    lastErrorFriendly: string | null;
   }[];
 }
 
@@ -80,26 +97,62 @@ function draftFrom(s: SettingsData["settings"]): Draft {
 }
 
 const JOB_LABEL: Record<string, string> = {
-  "traffic.closeSessions": "Close idle visits",
-  "traffic.retention": "Delete old visit history",
-  "traffic.ga4Sync": "Google Analytics sync",
-  "googleAds.sync": "Google Ads sync",
-  "googleAds.uploadConversions": "Send conversions to Google Ads",
-  "googleAds.resolveKeywords": "Match ad clicks to keywords",
-  "seo.gscSync": "Search Console sync",
+  "traffic.ga4Sync": "Google Analytics daily import",
+  "seo.gscSync": "Search Console daily import",
   "seo.coverageCrawl": "Index coverage check",
-  "seo.aiCitations": "AI citations check",
+  "seo.aiCitations": "AI citation check",
+  "googleAds.sync": "Google Ads daily import",
+  "googleAds.uploadConversions": "Google Ads conversion upload",
+  "googleAds.resolveKeywords": "Google Ads keyword match",
+  "googleAds.agent": "Google Ads AI review",
+  "googleAds.agentRun": "Google Ads AI review",
+  "googleAds.recommend": "Google Ads AI review",
+  "traffic.closeSessions": "Close idle visits",
+  "traffic.retention": "Delete old visit records",
 };
 
 function jobLabel(kind: string): string {
-  return JOB_LABEL[kind] ?? kind;
+  return JOB_LABEL[kind] ?? "Background task";
+}
+
+const SERVICE_NAME: Record<string, string> = { ga4: "Google Analytics", gsc: "Search Console", ads: "Google Ads" };
+
+/** Owner-facing result of a job's last run. */
+function jobResult(j: SettingsData["jobs"][number]): {
+  label: string;
+  tone: "green" | "red" | "blue" | "slate";
+  note: string | null;
+} {
+  // A job for a service that isn't set up "succeeds" by skipping: it is waiting, not done.
+  if (!j.serviceConnected) {
+    const what = j.service ? `${SERVICE_NAME[j.service]} is connected` : "AI checks are switched on";
+    return { label: "Waiting for connection", tone: "slate", note: `Runs once ${what}.` };
+  }
+  switch (j.lastStatus) {
+    case null:
+      return { label: "Not run yet", tone: "slate", note: null };
+    case "succeeded":
+      return { label: "Done", tone: "green", note: null };
+    case "failed":
+    case "dead":
+      return { label: "Failed", tone: "red", note: j.lastErrorFriendly };
+    case "running":
+      return { label: "Running", tone: "blue", note: null };
+    case "queued":
+      return { label: "Waiting to run", tone: "blue", note: null };
+    case "cancelled":
+      return { label: "Cancelled", tone: "slate", note: null };
+    default:
+      return { label: "Unknown", tone: "slate", note: null };
+  }
 }
 
 function scheduleText(j: SettingsData["jobs"][number]): string {
   if (j.everyMinutes) {
-    if (j.everyMinutes % 1440 === 0) return `Every ${j.everyMinutes / 1440} day(s)`;
-    if (j.everyMinutes % 60 === 0) return `Every ${j.everyMinutes / 60} hour(s)`;
-    return `Every ${j.everyMinutes} min`;
+    const every = (n: number, unit: string) => (n === 1 ? `Every ${unit}` : `Every ${n} ${unit}s`);
+    if (j.everyMinutes % 1440 === 0) return every(j.everyMinutes / 1440, "day");
+    if (j.everyMinutes % 60 === 0) return every(j.everyMinutes / 60, "hour");
+    return every(j.everyMinutes, "minute");
   }
   if (j.dailyAtMinute !== null) {
     const h = Math.floor(j.dailyAtMinute / 60);
@@ -132,6 +185,7 @@ function ConnectionCard({
   title,
   icon,
   status,
+  health,
   detail,
   steps,
   envNames,
@@ -140,6 +194,7 @@ function ConnectionCard({
   title: string;
   icon: ReactNode;
   status: ConnectionStatus;
+  health: ConnectionHealth;
   detail: ReactNode;
   steps: ReactNode[];
   envNames: string[];
@@ -152,29 +207,39 @@ function ConnectionCard({
           <span className="text-ink-soft [&_svg]:size-4">{icon}</span>
           <h2 className="font-display text-base text-ink">{title}</h2>
         </div>
-        <Badge tone={status.connected ? "green" : "red"}>{status.connected ? "Connected" : "Not connected"}</Badge>
+        <Badge tone={connectionTone(health.state)} className="whitespace-nowrap">
+          {health.label}
+        </Badge>
       </div>
       <div className="space-y-3 px-5 py-4 text-sm text-ink-soft">
-        {detail}
-        {status.problem && <ErrorNotice message={status.problem} />}
-        <div>
-          <p className="mb-1.5 font-semibold text-ink">Server settings</p>
-          <div className="flex flex-wrap gap-1.5">
-            {envNames.map((n) => (
-              <EnvName key={n} name={n} set={env[n] ?? false} />
-            ))}
-          </div>
-        </div>
-        {!status.connected && (
-          <div>
-            <p className="mb-1.5 font-semibold text-ink">How to connect</p>
-            <ol className="list-decimal space-y-1.5 pl-5">
-              {steps.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ol>
-          </div>
+        <p>{health.message}</p>
+        {health.action && <p className="font-semibold text-ink">{health.action}</p>}
+        {health.lastSuccessAt && health.state !== "connected" && (
+          <p className="text-xs">Last successful import: {fmtDate(health.lastSuccessAt)}.</p>
         )}
+        {detail}
+        <TechnicalDetails>
+          {status.problem && <p className="text-red-300">{status.problem}</p>}
+          {health.technical && <p>Last error: {health.technical}</p>}
+          <div>
+            <p className="mb-1.5 font-semibold text-ink">Server settings</p>
+            <div className="flex flex-wrap gap-1.5">
+              {envNames.map((n) => (
+                <EnvName key={n} name={n} set={env[n] ?? false} />
+              ))}
+            </div>
+          </div>
+          {!status.connected && (
+            <div>
+              <p className="mb-1.5 font-semibold text-ink">How to connect</p>
+              <ol className="list-decimal space-y-1.5 pl-5">
+                {steps.map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </TechnicalDetails>
       </div>
     </Card>
   );
@@ -202,7 +267,7 @@ function SyncButton({
       setMessage(`${label} started. New figures appear when it finishes.`);
       onDone();
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Could not start the sync.");
+      setMessage(err instanceof Error ? err.message : "Could not start the import.");
     } finally {
       setBusy(false);
     }
@@ -211,7 +276,7 @@ function SyncButton({
     <div className="space-y-1.5">
       <Button variant="secondary" size="sm" onClick={run} disabled={busy}>
         <RefreshCw className={cn(busy && "animate-spin")} />
-        {busy ? "Starting…" : "Sync now"}
+        {busy ? "Starting…" : "Import now"}
       </Button>
       {message && <p className="text-xs text-ink-soft">{message}</p>}
     </div>
@@ -321,7 +386,7 @@ export default function TrafficSettings() {
       <PageHeader
         eyebrow="Website Traffic"
         title="Traffic Settings"
-        description="Google connections, visit tracking and background syncs."
+        description="Google connections, visit tracking and background tasks."
         actions={
           <Button variant="secondary" size="sm" onClick={reload} disabled={loading}>
             <RefreshCw className={cn(loading && "animate-spin")} />
@@ -345,19 +410,20 @@ export default function TrafficSettings() {
           <section className="space-y-3">
             <h2 className="font-display text-lg text-ink">Google connections</h2>
             <p className="max-w-3xl text-sm text-ink-soft">
-              Credentials and account ids are kept in the server's secret settings, never on this screen, so they can't be
-              pointed at another account from here. Ask your developer to set the missing names below.
+              Google sign-in details are kept safely on the server, never on this screen, so nobody can point them at
+              another account from here. A service shows Connected only after its latest import worked.
             </p>
             <div className="grid gap-4 lg:grid-cols-3">
               <ConnectionCard
-                title="Google Analytics 4"
+                title="Google Analytics"
                 icon={<BarChart3 />}
                 status={c.ga4}
+                health={data.health.ga4}
                 env={data.env}
                 envNames={["TRAFFIC_GA_SERVICE_ACCOUNT_JSON", "TRAFFIC_GA4_PROPERTY_ID"]}
                 detail={
                   c.ga4.connected ? (
-                    <SyncButton label="Google Analytics sync" path="/analytics/sync" body={{ days: 28 }} onDone={onSynced} />
+                    <SyncButton label="Google Analytics import" path="/analytics/sync" body={{ days: 28 }} onDone={onSynced} />
                   ) : null
                 }
                 steps={[
@@ -371,10 +437,11 @@ export default function TrafficSettings() {
                 title="Search Console"
                 icon={<Search />}
                 status={c.gsc}
+                health={data.health.gsc}
                 env={data.env}
                 envNames={["TRAFFIC_GA_SERVICE_ACCOUNT_JSON", "TRAFFIC_GSC_SITE_URL", "TRAFFIC_GOOGLE_SITE_VERIFICATION"]}
                 detail={
-                  c.gsc.connected ? <SyncButton label="Search Console sync" path="/seo/sync" onDone={onSynced} /> : null
+                  c.gsc.connected ? <SyncButton label="Search Console import" path="/seo/sync" onDone={onSynced} /> : null
                 }
                 steps={[
                   <>Enable the Search Console API on the same Google Cloud project as the service account.</>,
@@ -390,6 +457,7 @@ export default function TrafficSettings() {
                 title="Google Ads"
                 icon={<Megaphone />}
                 status={c.ads}
+                health={data.health.ads}
                 env={data.env}
                 envNames={[
                   "TRAFFIC_GOOGLE_ADS_CLIENT_ID",
@@ -400,7 +468,7 @@ export default function TrafficSettings() {
                   "TRAFFIC_GOOGLE_ADS_LOGIN_CUSTOMER_ID",
                 ]}
                 detail={
-                  c.ads.connected ? <SyncButton label="Google Ads sync" path="/google-ads/sync" onDone={onSynced} /> : null
+                  c.ads.connected ? <SyncButton label="Google Ads import" path="/google-ads/sync" onDone={onSynced} /> : null
                 }
                 steps={[
                   <>In Google Ads → Tools → API Center, get a developer token → <EnvName name="TRAFFIC_GOOGLE_ADS_DEVELOPER_TOKEN" />.</>,
@@ -513,48 +581,47 @@ export default function TrafficSettings() {
             </SectionCard>
           )}
 
-          <SectionCard title="Background syncs" subtitle={`Times shown in your site's time zone`}>
+          <SectionCard title="Background tasks" subtitle="Imports and clean-ups that run on their own. Times are in your site's time zone.">
             {runMessage && <p className="border-b border-hairline/60 px-5 py-2.5 text-sm text-ink">{runMessage}</p>}
             {data.jobs.length === 0 ? (
-              <p className="px-5 py-8 text-center text-sm text-ink-soft">No traffic syncs are scheduled yet.</p>
+              <p className="px-5 py-8 text-center text-sm text-ink-soft">No background tasks are scheduled yet.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-hairline/60 text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-soft">
-                      <th className="px-5 py-2.5 font-semibold">Job</th>
-                      <th className="px-3 py-2.5 font-semibold">Schedule</th>
-                      <th className="px-3 py-2.5 font-semibold">Last run</th>
-                      <th className="px-3 py-2.5 font-semibold">Result</th>
-                      <th className="px-3 py-2.5 font-semibold">Next run</th>
+                      <th className="whitespace-nowrap px-5 py-2.5 font-semibold">Task</th>
+                      <th className="whitespace-nowrap px-3 py-2.5 font-semibold">Schedule</th>
+                      <th className="whitespace-nowrap px-3 py-2.5 font-semibold">Last run</th>
+                      <th className="whitespace-nowrap px-3 py-2.5 font-semibold">Result</th>
+                      <th className="whitespace-nowrap px-3 py-2.5 font-semibold">Next run</th>
                       <th className="px-5 py-2.5" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-hairline/60">
                     {data.jobs.map((j) => {
                       const label = jobLabel(j.kind);
+                      const result = jobResult(j);
                       return (
                         <tr key={j.name}>
                           <td className="px-5 py-3">
                             <p className="font-semibold text-ink">{label}</p>
-                            <p className="text-xs text-ink-soft">{j.kind}</p>
                           </td>
                           <td className="px-3 py-3 text-ink-soft">
                             {j.enabled ? scheduleText(j) : <Badge tone="slate">Paused</Badge>}
                           </td>
                           <td className="px-3 py-3 tabular-nums text-ink-soft">{fmtDateTime(j.lastFinishedAt ?? j.lastRunAt)}</td>
                           <td className="px-3 py-3">
-                            {j.lastStatus ? (
-                              <Badge
-                                tone={j.lastStatus === "succeeded" ? "green" : j.lastStatus === "failed" || j.lastStatus === "dead" ? "red" : "blue"}
-                                title={j.lastError ?? undefined}
-                              >
-                                {j.lastStatus}
-                              </Badge>
-                            ) : (
-                              <span className="text-xs text-ink-soft">Not run yet</span>
+                            <Badge tone={result.tone} className="whitespace-nowrap">
+                              {result.label}
+                            </Badge>
+                            {result.note && <p className="mt-1 max-w-xs text-xs text-ink-soft">{result.note}</p>}
+                            {j.serviceConnected && j.lastError && (j.lastStatus === "failed" || j.lastStatus === "dead") && (
+                              <TechnicalDetails className="mt-1 max-w-xs">
+                                <p>Task: {j.kind}</p>
+                                <p>{j.lastError}</p>
+                              </TechnicalDetails>
                             )}
-                            {j.lastError && <p className="mt-1 max-w-xs truncate text-xs text-red-300">{j.lastError}</p>}
                           </td>
                           <td className="px-3 py-3 tabular-nums text-ink-soft">{fmtDateTime(j.nextRunAt)}</td>
                           <td className="px-5 py-3 text-right">

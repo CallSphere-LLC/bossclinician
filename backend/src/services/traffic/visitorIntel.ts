@@ -1040,7 +1040,7 @@ export async function loadOverview(rawDays: number): Promise<OverviewResponse> {
       title: "Organisations to verify",
       count: visitors.filter((r) => r.identityState === "company" && r.intent.band !== "cold").length,
       description: "Network-derived organisation matches with real engagement. Verify before any outreach.",
-      action: "Open Companies and research the account",
+      action: "Open Organisations and research the account",
       tab: "companies",
     },
   ];

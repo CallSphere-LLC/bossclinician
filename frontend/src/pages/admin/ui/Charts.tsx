@@ -99,6 +99,25 @@ function ChartTooltip({
   );
 }
 
+/**
+ * Evenly spaced whole-number ticks from 0 that cover `max`: steps of 1, 2, 5
+ * × 10^n, about `target` intervals. `unit` scales the step (100 for cents, so
+ * money ticks land on whole dollars). Avoids uneven axes like 0, 2, 4, 5.
+ */
+export function niceTicks(max: number, { target = 4, floor = 4, unit = 1 } = {}): number[] {
+  const top = Math.max(Number.isFinite(max) ? max : 0, floor * unit) / unit;
+  const raw = top / target;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = ([1, 2, 5, 10].find((m) => m * mag >= raw) ?? 10) * Math.max(1, mag);
+  const wholeStep = Math.max(1, Math.round(step));
+  const ticks: number[] = [];
+  for (let v = 0; v < top + wholeStep; v += wholeStep) {
+    ticks.push(v * unit);
+    if (v >= top) break;
+  }
+  return ticks;
+}
+
 /** Filled area trend — the dashboard's primary revenue/activity chart. */
 export function TrendAreaChart({
   data,
@@ -116,6 +135,9 @@ export function TrendAreaChart({
   const gradientId = useId();
 
   if (data.length === 0) return <ChartEmpty message={emptyMessage} height={height} />;
+
+  const dataMax = Math.max(0, ...data.flatMap((d) => series.map((s) => Number(d[s.key]) || 0)));
+  const ticks = niceTicks(dataMax, { unit: currency ? 100 : 1 });
 
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -138,10 +160,12 @@ export function TrendAreaChart({
           {...axisProps}
           width={54}
           allowDecimals={false}
-          // With an all-zero series Recharts emits five identical ticks ($0 $0
-          // $0…). Flooring the max keeps the scale readable before any revenue
-          // or signups exist.
-          domain={[0, (dataMax: number) => Math.max(dataMax, currency ? 400 : 4)]}
+          // Explicit evenly spaced whole-number ticks: Recharts' own picks can be
+          // uneven (0, 2, 4, 5), and an all-zero series would repeat $0. The
+          // floor keeps the scale readable before any revenue or signups exist.
+          domain={[0, ticks[ticks.length - 1]]}
+          ticks={ticks}
+          interval={0}
           tickFormatter={(v: number) => (currency ? `$${Math.round(v / 100)}` : String(v))}
         />
         <Tooltip content={<ChartTooltip currency={currency} />} />

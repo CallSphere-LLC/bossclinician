@@ -16,13 +16,16 @@ import {
   fmtPct,
   trafficPost,
   useTrafficApi,
+  GoogleError,
+  TechnicalDetails,
+  friendlyGoogleError,
 } from "./shared";
 import { AiCitationsTab, BacklinksTab } from "./SeoManage";
 
 /**
  * Website Traffic → Organic search (SEO).
  *
- * Search Console performance (stored daily by the `seo.gscSync` job, with a
+ * Search Console performance (stored daily by the Search Console import, with a
  * 16-month backfill on first run), queries / pages / countries / devices, CTR
  * opportunities, index coverage from the URL Inspection API, sitemaps with
  * resubmit, the backlink tracker and AI citations. Tabs are addressed with
@@ -299,10 +302,12 @@ function GscGate({ status, children }: { status: SeoStatus | null; children: Rea
         missing={sc.missing}
         serviceAccountEmail={sc.serviceAccountEmail}
         help={
-          <p>
-            Set the property (for example <code>sc-domain:yourdomain.com</code>) and the service-account JSON in the
-            backend Secret, then add the service account as a user of the property in Search Console.
-          </p>
+          <TechnicalDetails>
+            <p>
+              Set the property (for example sc-domain:yourdomain.com) and the service-account JSON in the backend Secret, then
+              add the service account as a user of the property in Search Console.
+            </p>
+          </TechnicalDetails>
         }
       />
     );
@@ -311,16 +316,24 @@ function GscGate({ status, children }: { status: SeoStatus | null; children: Rea
     return (
       <NotConnected
         service="Search Console"
-        title="Search Console access has not been granted"
+        title="Search Console needs access"
+        message="Google hasn't granted Boss Clinician access to Search Console yet, so nothing can be imported."
         missing={[]}
         serviceAccountEmail={sc.serviceAccountEmail}
         help={
           <div className="space-y-1">
-            <p>
-              In Search Console open <strong>{sc.siteUrl}</strong> → Settings → Users and permissions → Add user, and add
-              the address above. Choose <strong>Full</strong> so sitemaps can be resubmitted from here.
+            <p className="font-semibold text-ink">
+              Add {sc.serviceAccountEmail ?? "the Boss Clinician service account"} as a Full user in Search Console.
             </p>
-            {sc.access?.error && <p className="text-xs text-ink-soft/80">Google said: {sc.access.error}</p>}
+            <p>
+              In Search Console open <strong>{sc.siteUrl}</strong> → Settings → Users and permissions → Add user. Choose{" "}
+              <strong>Full</strong> so sitemaps can be resubmitted from here.
+            </p>
+            {sc.access?.error && (
+              <TechnicalDetails>
+                <p>{sc.access.error}</p>
+              </TechnicalDetails>
+            )}
           </div>
         }
       />
@@ -418,7 +431,7 @@ function SyncButton({ onDone }: { onDone?: () => void }) {
           setNote(null);
           try {
             const r = await trafficPost<{ queued: boolean; alreadyQueued: boolean }>("/seo/sync");
-            setNote(r.alreadyQueued ? "A sync is already queued." : "Sync queued — figures refresh in a few minutes.");
+            setNote(r.alreadyQueued ? "An import is already queued." : "Import queued — figures refresh in a few minutes.");
             onDone?.();
           } catch (err) {
             setNote(errorText(err));
@@ -427,7 +440,7 @@ function SyncButton({ onDone }: { onDone?: () => void }) {
           }
         }}
       >
-        <RefreshCw className={cn(busy && "animate-spin")} /> Sync now
+        <RefreshCw className={cn(busy && "animate-spin")} /> Import now
       </Button>
     </div>
   );
@@ -443,16 +456,22 @@ function PerformanceTab({ days }: { days: number }) {
   if (!s) return <Loading />;
   if (!s.connected) return <NotConnected service="Search Console" missing={s.missing} serviceAccountEmail={s.serviceAccountEmail} />;
 
+  const runLabel: Record<string, string> = { success: "Done", partial: "Partly done", failed: "Failed", running: "Running" };
   const syncLine = s.lastRun ? (
-    <span>
-      Last sync {fmtDateTime(s.lastRun.completedAt ?? s.lastRun.startedAt)} ·{" "}
-      <Badge tone={s.lastRun.status === "success" ? "green" : s.lastRun.status === "running" ? "blue" : "red"}>
-        {s.lastRun.status}
-      </Badge>
-      {s.lastRun.errorMessage && <span className="ml-2 text-red-300">{s.lastRun.errorMessage.slice(0, 160)}</span>}
-    </span>
+    <div className="space-y-1">
+      <span>
+        Last import {fmtDateTime(s.lastRun.completedAt ?? s.lastRun.startedAt)} ·{" "}
+        <Badge
+          tone={s.lastRun.status === "success" ? "green" : s.lastRun.status === "running" ? "blue" : "red"}
+          className="whitespace-nowrap"
+        >
+          {runLabel[s.lastRun.status] ?? s.lastRun.status}
+        </Badge>
+      </span>
+      {s.lastRun.errorMessage && <GoogleError raw={s.lastRun.errorMessage} className="text-red-300" />}
+    </div>
   ) : (
-    <span>No sync has run yet. The daily job runs at 5:30 AM Pacific; you can also sync now.</span>
+    <span>No import has run yet. It runs automatically every morning; you can also import now.</span>
   );
 
   const backfill = s.backfill;
@@ -480,7 +499,7 @@ function PerformanceTab({ days }: { days: number }) {
       {!s.hasData || !s.totals ? (
         <SectionCard title="No Search Console data yet">
           <p className="px-5 py-6 text-sm text-ink-soft">
-            The property is connected, but nothing has been stored yet. The first sync also loads up to 16 months of
+            The property is connected, but nothing has been stored yet. The first import also loads up to 16 months of
             history; figures appear here as soon as it writes its first day.
           </p>
         </SectionCard>
@@ -784,10 +803,17 @@ function CoverageTab() {
       </div>
 
       {lastCrawl?.stopReason && (
-        <p className="text-xs text-ink-soft">
-          Last run ({lastCrawl.status}): {lastCrawl.stopReason}
-          {lastCrawl.errorMessage && lastCrawl.errorMessage !== lastCrawl.stopReason ? ` — ${lastCrawl.errorMessage}` : ""}
-        </p>
+        <div className="space-y-1 text-xs text-ink-soft">
+          <p>
+            Last check: {lastCrawl.errorMessage ? friendlyGoogleError(lastCrawl.errorMessage) : "finished."}
+          </p>
+          <TechnicalDetails>
+            <p>
+              Status {lastCrawl.status}: {lastCrawl.stopReason}
+            </p>
+            {lastCrawl.errorMessage && lastCrawl.errorMessage !== lastCrawl.stopReason && <p>{lastCrawl.errorMessage}</p>}
+          </TechnicalDetails>
+        </div>
       )}
 
       {d.byState.length > 0 && (
@@ -874,7 +900,7 @@ function CoverageTab() {
                           Google chose another canonical: {pathOnly(r.googleCanonical)}
                         </p>
                       )}
-                      {r.error && <p className="mt-0.5 truncate text-xs text-red-300" title={r.error}>{r.error}</p>}
+                      {r.error && <p className="mt-0.5 truncate text-xs text-red-300" title={r.error}>{friendlyGoogleError(r.error)}</p>}
                     </td>
                     <td className="px-3 py-2.5">
                       <Badge tone={verdictTone(r.verdict)}>{r.verdict}</Badge>
@@ -950,7 +976,7 @@ function SitemapsTab() {
         <p className="max-w-3xl text-sm text-ink-soft">
           The site's sitemap is generated from what is published: <code className="text-xs text-ink">{d.defaultSitemap}</code>.
           Resubmitting asks Google to read it again — useful after publishing several pages at once. Resubmitting needs
-          the service account to have Full permission on the property.
+          Boss Clinician to be a Full user on the property in Search Console.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => act("refresh")}>

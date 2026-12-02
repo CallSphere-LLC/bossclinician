@@ -21,6 +21,10 @@ import { adminTrafficGoogleAdsRouter } from "./trafficGoogleAds";
 import { adminTrafficAnalyticsRouter } from "./trafficAnalytics";
 import { adminTrafficSeoRouter } from "./trafficSeo";
 import { adminTrafficAttributionRouter } from "./trafficAttribution";
+import { getSummary } from "../../services/traffic/attribution";
+import { friendlyGoogleError, jobService, trafficHealth } from "../../services/traffic/syncHealth";
+import { gaCoverage, type GaCoverage } from "../../services/traffic/gaCoverage";
+import { aiCitationsConfigured } from "../../services/traffic/citations";
 
 /**
  * Website Traffic hub — mounted at /api/admin/traffic behind
@@ -131,11 +135,20 @@ adminTrafficRouter.get(
     const connections = trafficConnections();
     const env = trafficEnv();
 
-    // Windows: [start, end) = last `days` days up to now; previous = the same
-    // length immediately before.
-    const windowParams = [days];
-    const cur = `now() - make_interval(days => $1::int)`;
-    const prev = `now() - make_interval(days => 2 * $1::int)`;
+    // Leads, customers, revenue and the visit -> lead rate come from the lead
+    // attribution funnel (services/traffic/attribution.ts) so this page and
+    // Lead Conversion always show the same figures for the same range.
+    const [summary, health] = await Promise.all([getSummary(days), trafficHealth(connections)]);
+    const funnel = summary.funnel;
+    const prevFunnel = summary.previous;
+
+    // Windows: the same calendar-day range the funnel uses (today included, site
+    // timezone): current = [start, now), previous = [previousStart, start).
+    const windowParams = [new Date(summary.range.start), new Date(summary.range.previousStart)];
+    const cur = `$1::timestamptz`;
+    const prev = `$2::timestamptz`;
+    // Queries that only read the current window bind just its start.
+    const currentOnly = [windowParams[0]];
 
     const [sessionsRow] =
       (await safeQuery<{ cur_sessions: string; prev_sessions: string; cur_visitors: string; prev_visitors: string; cur_pageviews: string; prev_pageviews: string; cur_duration: string; prev_duration: string }>(
@@ -150,36 +163,6 @@ adminTrafficRouter.get(
            COALESCE(AVG(s.duration_seconds) FILTER (WHERE s.started_at < ${cur} AND s.started_at >= ${prev}), 0) AS prev_duration
          FROM traffic_sessions s
          WHERE s.started_at >= ${prev} AND ${keep}`,
-        windowParams,
-      )) ?? [];
-
-    // Leads: the enquiries inbox (leads table) — the same rows the Leads screen lists.
-    const [leadsRow] =
-      (await safeQuery<{ cur: string; prev: string }>(
-        `SELECT COUNT(*) FILTER (WHERE created_at >= ${cur}) AS cur,
-                COUNT(*) FILTER (WHERE created_at < ${cur} AND created_at >= ${prev}) AS prev
-           FROM leads WHERE created_at >= ${prev}`,
-        windowParams,
-      )) ?? [];
-
-    // Customers + revenue: paid one-off orders (status paid/refunded), net of
-    // refunds, by order creation time. Internal contacts excluded when asked.
-    const internalOrders = settings.excludeInternalContacts
-      ? `AND NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id = o.contact_id AND COALESCE(c.is_internal, false) = true)`
-      : "";
-    const [ordersRow] =
-      (await safeQuery<{ cur_customers: string; prev_customers: string; cur_revenue: string; prev_revenue: string; cur_orders: string; prev_orders: string }>(
-        `SELECT
-           COUNT(DISTINCT lower(o.email)) FILTER (WHERE o.created_at >= ${cur}) AS cur_customers,
-           COUNT(DISTINCT lower(o.email)) FILTER (WHERE o.created_at < ${cur} AND o.created_at >= ${prev}) AS prev_customers,
-           COUNT(*) FILTER (WHERE o.created_at >= ${cur}) AS cur_orders,
-           COUNT(*) FILTER (WHERE o.created_at < ${cur} AND o.created_at >= ${prev}) AS prev_orders,
-           COALESCE(SUM(GREATEST(COALESCE(NULLIF(o.total_cents, 0), o.amount_cents) - COALESCE(o.refunded_cents, 0), 0))
-             FILTER (WHERE o.created_at >= ${cur}), 0) AS cur_revenue,
-           COALESCE(SUM(GREATEST(COALESCE(NULLIF(o.total_cents, 0), o.amount_cents) - COALESCE(o.refunded_cents, 0), 0))
-             FILTER (WHERE o.created_at < ${cur} AND o.created_at >= ${prev}), 0) AS prev_revenue
-         FROM orders o
-         WHERE o.status IN ('paid', 'refunded') AND o.created_at >= ${prev} ${internalOrders}`,
         windowParams,
       )) ?? [];
 
@@ -205,7 +188,7 @@ adminTrafficRouter.get(
            FROM traffic_sessions s
           WHERE s.started_at >= ${cur} AND ${keep}
           GROUP BY 1 ORDER BY 2 DESC`,
-        windowParams,
+        currentOnly,
       )) ?? [];
 
     const landingPages =
@@ -216,7 +199,7 @@ adminTrafficRouter.get(
            FROM traffic_sessions s
           WHERE s.started_at >= ${cur} AND ${keep}
           GROUP BY 1 ORDER BY 2 DESC LIMIT 10`,
-        windowParams,
+        currentOnly,
       )) ?? [];
 
     const topPages =
@@ -226,7 +209,7 @@ adminTrafficRouter.get(
            JOIN traffic_sessions s ON s.id = p.session_id
           WHERE p.occurred_at >= ${cur} AND ${keep}
           GROUP BY 1 ORDER BY 2 DESC LIMIT 10`,
-        windowParams,
+        currentOnly,
       )) ?? [];
 
     const topSources =
@@ -236,7 +219,7 @@ adminTrafficRouter.get(
            FROM traffic_sessions s
           WHERE s.started_at >= ${cur} AND ${keep}
           GROUP BY 1 ORDER BY 2 DESC LIMIT 10`,
-        windowParams,
+        currentOnly,
       )) ?? [];
 
     const daily =
@@ -246,7 +229,7 @@ adminTrafficRouter.get(
            FROM traffic_sessions s
           WHERE s.started_at >= ${cur} AND ${keep}
           GROUP BY 1 ORDER BY 1`,
-        [days, tz],
+        [windowParams[0], tz],
       )) ?? [];
 
     // Recently identified visitors: name/email only for contacts already in the CRM.
@@ -282,8 +265,9 @@ adminTrafficRouter.get(
     const datePrev = `((now() AT TIME ZONE $2)::date - (2 * $1::int - 1))`;
 
     let ga4: Record<string, Kpi> | null = null;
+    let ga4Coverage: (GaCoverage & { today: string }) | null = null;
     if (connections.ga4.connected && env.ga4PropertyId) {
-      const rows = await safeQuery<{ cur_users: string; prev_users: string; cur_sessions: string; prev_sessions: string; cur_views: string; prev_views: string; cur_conv: string; prev_conv: string; n: string }>(
+      const rows = await safeQuery<{ cur_users: string; prev_users: string; cur_sessions: string; prev_sessions: string; cur_views: string; prev_views: string; cur_conv: string; prev_conv: string; n: string; first_date: string | null; last_date: string | null; cur_start: string; today: string; prev_start: string; prev_end: string }>(
         `SELECT COALESCE(SUM(total_users) FILTER (WHERE date >= ${dateCur}), 0) AS cur_users,
                 COALESCE(SUM(total_users) FILTER (WHERE date < ${dateCur}), 0) AS prev_users,
                 COALESCE(SUM(sessions) FILTER (WHERE date >= ${dateCur}), 0) AS cur_sessions,
@@ -292,18 +276,46 @@ adminTrafficRouter.get(
                 COALESCE(SUM(screen_page_views) FILTER (WHERE date < ${dateCur}), 0) AS prev_views,
                 COALESCE(SUM(conversions) FILTER (WHERE date >= ${dateCur}), 0) AS cur_conv,
                 COALESCE(SUM(conversions) FILTER (WHERE date < ${dateCur}), 0) AS prev_conv,
-                COUNT(*) AS n
+                COUNT(*) AS n,
+                -- Synced span: GA stops at the last day the site sent anything,
+                -- which can be well before today.
+                (SELECT to_char(MIN(g.date), 'YYYY-MM-DD') FROM ga_daily_overview g WHERE g.property_id = $3) AS first_date,
+                (SELECT to_char(MAX(g.date), 'YYYY-MM-DD') FROM ga_daily_overview g WHERE g.property_id = $3) AS last_date,
+                to_char(${dateCur}, 'YYYY-MM-DD') AS cur_start,
+                to_char((now() AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS today,
+                to_char(${datePrev}, 'YYYY-MM-DD') AS prev_start,
+                to_char(${dateCur} - 1, 'YYYY-MM-DD') AS prev_end
            FROM ga_daily_overview
           WHERE property_id = $3 AND date >= ${datePrev}`,
         [days, tz, env.ga4PropertyId],
       );
       const r = rows?.[0];
+      // Coverage is reported even when the range has no GA rows at all (e.g. a
+      // 7-day range entirely after the last day GA has data for).
+      if (r && r.last_date) {
+        ga4Coverage = {
+          ...gaCoverage({
+            firstDate: r.first_date,
+            lastDate: r.last_date,
+            current: { startDate: r.cur_start, endDate: r.today },
+            previous: { startDate: r.prev_start, endDate: r.prev_end },
+          }),
+          today: r.today,
+        };
+      }
       if (r && num(r.n) > 0) {
+        const comparable = ga4Coverage?.comparable ?? false;
+        // Periods covered for different numbers of days (e.g. 4 vs 28) give a
+        // fake change: no delta then (the UI shows "—").
+        const k = (c: unknown, p: unknown): Kpi => {
+          const v = kpi(c, p);
+          return comparable ? v : { ...v, delta: null };
+        };
         ga4 = {
-          users: kpi(r.cur_users, r.prev_users),
-          sessions: kpi(r.cur_sessions, r.prev_sessions),
-          pageviews: kpi(r.cur_views, r.prev_views),
-          conversions: kpi(r.cur_conv, r.prev_conv),
+          users: k(r.cur_users, r.prev_users),
+          sessions: k(r.cur_sessions, r.prev_sessions),
+          pageviews: k(r.cur_views, r.prev_views),
+          conversions: k(r.cur_conv, r.prev_conv),
         };
       }
     }
@@ -379,9 +391,12 @@ adminTrafficRouter.get(
       timezone: tz,
       generatedAt: new Date().toISOString(),
       definitions: {
-        revenue: "Paid one-off orders (status paid or refunded) by order date, net of refunds.",
-        leads: "Rows in the enquiries inbox (leads).",
-        customers: "Distinct buyer emails on those orders.",
+        revenue:
+          "Paid orders by order date, net of refunds, including orders with no tracked visit (offline or before tracking). Same as Lead Conversion.",
+        leads:
+          "People who enquired, filled in a form, took a quiz, signed up or booked a call, counted once each, including people with no tracked visit. Same as Lead Conversion.",
+        customers: "People who paid for an order in the range. Same as Lead Conversion.",
+        conversionRate: "Leads with a tracked visit divided by tracked visitors. Never above 100%.",
         roas: "Tracked purchase value from visits with a Google ad click id, divided by Google Ads spend.",
         sessions: settings.botFiltering ? "First-party sessions, bots excluded." : "First-party sessions, bots included.",
       },
@@ -390,23 +405,32 @@ adminTrafficRouter.get(
         sessions: kpi(sessionsRow?.cur_sessions, sessionsRow?.prev_sessions),
         pageviews: kpi(sessionsRow?.cur_pageviews, sessionsRow?.prev_pageviews),
         avgSessionSeconds: kpi(sessionsRow?.cur_duration, sessionsRow?.prev_duration),
-        leads: kpi(leadsRow?.cur, leadsRow?.prev),
-        customers: kpi(ordersRow?.cur_customers, ordersRow?.prev_customers),
-        orders: kpi(ordersRow?.cur_orders, ordersRow?.prev_orders),
-        revenueCents: kpi(ordersRow?.cur_revenue, ordersRow?.prev_revenue),
+        leads: kpi(funnel.leads, prevFunnel.leads),
+        leadsTracked: funnel.tracking.leadsTracked,
+        customers: kpi(funnel.customers, prevFunnel.customers),
+        customersTracked: funnel.tracking.customersTracked,
+        orders: kpi(funnel.orders, prevFunnel.orders),
+        revenueCents: kpi(funnel.revenueCents, prevFunnel.revenueCents),
+        revenueTrackedCents: funnel.tracking.revenueTrackedCents,
+        offlineRevenueCents: funnel.offlineRevenueCents,
         conversions: kpi(convRow?.cur, convRow?.prev),
         trackedPurchaseValueCents: num(convRow?.cur_value),
         conversionsWithVisit: num(convRow?.cur_identified),
-        conversionRate: (() => {
-          const s = num(sessionsRow?.cur_sessions);
-          const ps = num(sessionsRow?.prev_sessions);
-          const c = s ? num(convRow?.cur) / s : 0;
-          const p = ps ? num(convRow?.prev) / ps : 0;
-          return { current: c, previous: p, delta: delta(c, p) };
-        })(),
+        // Tracked leads / tracked visitors (the funnel's visitor -> lead rate);
+        // null when there are no tracked visitors.
+        conversionRate: {
+          current: funnel.rates.visitorToLead,
+          previous: prevFunnel.rates.visitorToLead,
+          delta:
+            funnel.rates.visitorToLead === null || prevFunnel.rates.visitorToLead === null
+              ? null
+              : delta(funnel.rates.visitorToLead, prevFunnel.rates.visitorToLead),
+        },
+        trackedVisitors: funnel.visitors,
         trackingEnabled: settings.trackingEnabled,
       },
       ga4,
+      ga4Coverage,
       gsc,
       ads: ads
         ? {
@@ -453,6 +477,8 @@ adminTrafficRouter.get(
         gsc: connections.gsc.connected,
         ads: connections.ads.connected,
       },
+      // Truthful status from the latest import (see services/traffic/syncHealth.ts).
+      health,
     });
   }),
 );
@@ -463,7 +489,8 @@ adminTrafficRouter.get(
   "/status",
   asyncHandler(async (_req, res) => {
     const settings = await readTrafficSettings();
-    res.json({ connections: trafficConnections(), trackingEnabled: settings.trackingEnabled });
+    const connections = trafficConnections();
+    res.json({ connections, health: await trafficHealth(connections), trackingEnabled: settings.trackingEnabled });
   }),
 );
 
@@ -503,27 +530,43 @@ async function trafficJobs(): Promise<JobStatusRow[]> {
 }
 
 async function settingsPayload() {
-  const [settings, jobs] = await Promise.all([readTrafficSettings(), trafficJobs()]);
   const connections = trafficConnections();
+  const [settings, jobs, health] = await Promise.all([readTrafficSettings(), trafficJobs(), trafficHealth(connections)]);
   return {
     settings,
     env: trafficEnvPresence(),
     connections,
+    health,
     serviceAccountEmail: connections.serviceAccountEmail,
-    jobs: jobs.map((j) => ({
-      name: j.name,
-      kind: j.kind,
-      enabled: j.enabled,
-      everyMinutes: j.every_minutes,
-      dailyAtMinute: j.daily_at_minute,
-      timezone: j.timezone,
-      lastRunAt: j.last_run_at,
-      nextRunAt: j.next_run_at,
-      lastStatus: j.last_status,
-      lastFinishedAt: j.last_finished_at,
-      // First line only, capped: errors can be long and are for a human glance.
-      lastError: j.last_error ? String(j.last_error).split("\n")[0].slice(0, 300) : null,
-    })),
+    jobs: jobs.map((j) => {
+      const service = jobService(j.kind);
+      return {
+        name: j.name,
+        kind: j.kind,
+        // The Google service the job needs and whether it is set up: a job that
+        // "succeeded" only because it skipped is waiting, not done.
+        service,
+        // AI citation checks need the AI key, not a Google service.
+        serviceConnected:
+          j.kind === "seo.aiCitations"
+            ? aiCitationsConfigured().configured
+            : service === null
+              ? true
+              : connections[service].connected,
+        enabled: j.enabled,
+        everyMinutes: j.every_minutes,
+        dailyAtMinute: j.daily_at_minute,
+        timezone: j.timezone,
+        lastRunAt: j.last_run_at,
+        nextRunAt: j.next_run_at,
+        lastStatus: j.last_status,
+        lastFinishedAt: j.last_finished_at,
+        // Full text for the developer's "Technical details"; the owner sees
+        // the short friendly line.
+        lastError: j.last_error ? String(j.last_error).slice(0, 2000) : null,
+        lastErrorFriendly: friendlyGoogleError(j.last_error),
+      };
+    }),
   };
 }
 

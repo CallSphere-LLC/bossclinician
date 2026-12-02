@@ -13,6 +13,7 @@ import {
   trafficPost,
   trafficRequest,
   useTrafficApi,
+  plural,
 } from "./shared";
 import { useConfirm } from "@/pages/admin/ui/Dialog";
 import type { SeoStatus } from "./Seo";
@@ -283,7 +284,7 @@ export function BacklinksTab() {
         <KpiTile label="Referring sites (90 days)" value={d.referrals.available ? fmtNumber(d.referrals.rows.length) : "—"} hint={d.referrals.available ? "from visitor tracking" : "visitor tracking not installed yet"} />
       </div>
 
-      <SectionCard title="Outreach tracker" subtitle={`${fmtNumber(total)} targets`} action={<NewBacklinkForm onSaved={data.reload} />}>
+      <SectionCard title="Outreach tracker" subtitle={plural(total, "target")} action={<NewBacklinkForm onSaved={data.reload} />}>
         {d.rows.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-ink-soft">
             No targets yet. Add directories, podcasts, associations or partners you want a link from, then move each one
@@ -514,11 +515,11 @@ function AiCitationsPanel({ status }: { status: SeoStatus | null }) {
           title="AI citation checks are not set up"
           missing={d.missing}
           settingsLink={false}
-          help={<p>Prompts can be added now; they are checked once OpenAI is configured on the server.</p>}
+          message="AI citation checks aren't switched on yet. You can add prompts now; they are checked once your developer turns this on."
         />
       )}
       <p className="max-w-3xl text-sm text-ink-soft">
-        Each prompt is asked weekly to <code className="text-xs text-ink">{d.model}</code> with web search on. "Cited"
+        Each prompt is asked weekly to an AI assistant (<span className="text-ink">{d.model}</span>) with web search on. "Cited"
         means one of the sources the answer returned is on <strong>{d.host}</strong>; "named" means the answer text
         mentions the brand. Answers change from run to run, so read the trend, not one result.
       </p>

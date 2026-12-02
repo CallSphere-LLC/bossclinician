@@ -221,6 +221,14 @@ export function ratio(num: number, den: number): number | null {
   return den > 0 ? num / den : null;
 }
 
+/**
+ * A conversion rate: a share of people, so never above 100%. Null when there
+ * is nobody to divide by (the UI shows "—").
+ */
+export function rate(num: number, den: number): number | null {
+  return den > 0 ? Math.min(1, Math.max(0, num / den)) : null;
+}
+
 export function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -240,6 +248,11 @@ export interface FunnelCounts {
 }
 
 export interface Funnel extends FunnelCounts {
+  /**
+   * Rates over visitors use TRACKED conversions only (people with a recorded
+   * visit) ÷ tracked visitors, so untracked leads never inflate them; all
+   * rates are capped at 100%.
+   */
   rates: {
     engagedRate: number | null;
     visitorToLead: number | null;
@@ -287,12 +300,12 @@ export function buildFunnel(
     revenueCents,
     offlineRevenueCents,
     rates: {
-      engagedRate: ratio(engagedSessions, sessions),
-      visitorToLead: ratio(leads.size, visitors),
-      leadToCustomer: ratio(customers.size, leads.size),
-      visitorToCustomer: ratio(customers.size, visitors),
+      engagedRate: rate(engagedSessions, sessions),
+      visitorToLead: rate(leadsTracked, visitors),
+      leadToCustomer: rate(customers.size, leads.size),
+      visitorToCustomer: rate(customersTracked, visitors),
       revenuePerLeadCents: leads.size > 0 ? Math.round(revenueCents / leads.size) : null,
-      revenuePerVisitorCents: visitors > 0 ? Math.round(revenueCents / visitors) : null,
+      revenuePerVisitorCents: visitors > 0 ? Math.round(revenueTrackedCents / visitors) : null,
     },
     tracking: { leadsTracked, customersTracked, revenueTrackedCents },
   };
@@ -373,7 +386,7 @@ export function buildBreakdown(
   return [...map.values()]
     .map((r) => ({
       ...r,
-      conversionRate: ratio(r.leads, r.visitors),
+      conversionRate: rate(r.leads, r.visitors),
       revenuePerLeadCents: r.leads > 0 ? Math.round(r.revenueCents / r.leads) : null,
     }))
     .sort((a, b) => b.revenueCents - a.revenueCents || b.leads - a.leads || b.sessions - a.sessions || a.key.localeCompare(b.key));
@@ -430,7 +443,7 @@ export function buildLeadQuality(
       key,
       leads: e.leads,
       customers: e.customers,
-      leadToCustomer: ratio(e.customers, e.leads),
+      leadToCustomer: rate(e.customers, e.leads),
       revenueCents: e.revenueCents,
       revenuePerLeadCents: e.leads > 0 ? Math.round(e.revenueCents / e.leads) : null,
       medianDaysToPurchase: median(e.days),
@@ -851,7 +864,8 @@ export async function getSummary(days: number) {
   const ready = await trafficTablesReady();
   const [rows, prevRows, counts, prevCounts, byDay] = await Promise.all([
     fetchLedger({ leadStart: range.start, purchaseStart: range.start, end: range.end, withTraffic: ready }),
-    fetchLedger({ leadStart: range.prevStart, purchaseStart: range.prevStart, end: range.start, withTraffic: false }),
+    // With traffic too: the previous period's tracked rates need its touches.
+    fetchLedger({ leadStart: range.prevStart, purchaseStart: range.prevStart, end: range.start, withTraffic: ready }),
     sessionCounts(range.start, range.end, ready),
     sessionCounts(range.prevStart, range.start, ready),
     sessionsByDay(range, ready),

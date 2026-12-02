@@ -28,6 +28,7 @@ import {
   fmtMoney,
   fmtNumber,
   fmtPct,
+  plural,
   useTrafficApi,
 } from "@/pages/admin/traffic/shared";
 
@@ -41,7 +42,7 @@ import {
  *   Overview   KPIs, trend, funnel, whether intent predicts outcomes, the
  *              opportunities worth acting on, where valuable visitors cluster
  *   Companies  organisations identified from the network a visit came from
- *              (reverse DNS + public routing data); a lead, never a fact
+ *              (identified from the network the visit came from); a lead, never a fact
  *   People     engaged visitors, scored for intent, with identity where the
  *              visitor told us who they are
  *   Sessions   the raw visits
@@ -317,7 +318,7 @@ const ORG_TYPE_LABEL: Record<string, string> = {
   government: "Government",
   consumer_isp: "Home internet",
   mobile_carrier: "Mobile network",
-  hosting: "Hosting / datacenter",
+  hosting: "Hosting / data centre (often bots or VPNs)",
   vpn_proxy: "VPN / proxy",
   unknown: "Unknown",
 };
@@ -408,7 +409,7 @@ function Muted({ children }: { children: ReactNode }) {
 type Tab = "overview" | "companies" | "people" | "sessions";
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overview" },
-  { key: "companies", label: "Companies" },
+  { key: "companies", label: "Organisations" },
   { key: "people", label: "People" },
   { key: "sessions", label: "Sessions" },
 ];
@@ -431,7 +432,7 @@ export default function Visitors() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Visitors"
+        title="Visitor Intelligence"
         description="Who is on your website, how interested they look, and what they did — from this site's own measurement of visitors who allowed analytics. No Google account needed."
         actions={<RangePicker value={days} onChange={(d) => set({ days: String(d) })} />}
       />
@@ -499,9 +500,13 @@ function OverviewTab({ days, onTab }: { days: number; onTab: (t: Tab) => void })
         <KpiTile label="Visitors" value={fmtNumber(c.visitors)} delta={deltaRatio(c.visitors, data.previous.visitors)} hint={`${fmtNumber(c.newVisitors)} new`} />
         <KpiTile label="Sales-ready" value={fmtNumber(c.salesReadyVisitors)} hint="warm or hot intent" />
         <KpiTile label="Known people" value={fmtNumber(c.knownPeople)} hint={`${fmtPct(data.coverage.personIdRate, 1, false)} of visitors`} />
-        <KpiTile label="Companies" value={fmtNumber(c.identifiedCompanies)} hint="network matches" />
+        <KpiTile label="Organisations" value={fmtNumber(c.identifiedCompanies)} hint="identified from the network" />
         <KpiTile label="Conversions" value={fmtNumber(c.conversions)} delta={deltaRatio(c.conversions, data.previous.conversions)} hint={`${fmtNumber(c.attributedConversions)} linked to a visit`} />
-        <KpiTile label="Revenue" value={fmtMoney(c.revenueCents)} delta={deltaRatio(c.revenueCents, data.previous.revenueCents)} hint={`${fmtMoney(c.attributedRevenueCents)} from tracked visitors`} />
+        <KpiTile
+          label="Revenue from tracked visits"
+          value={fmtMoney(c.attributedRevenueCents)}
+          hint="Only purchases tied to a tracked visit. All revenue, including not tracked, is on the Overview."
+        />
       </div>
 
       <SectionCard title="Demand and conversions" subtitle={`Daily, in ${data.timeZone}`}>
@@ -690,8 +695,8 @@ function OverviewTab({ days, onTab }: { days: number; onTab: (t: Tab) => void })
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-4 text-sm">
             {[
               ["People identified", fmtPct(data.coverage.personIdRate, 1, false)],
-              ["Organisation matched", fmtPct(data.coverage.companyIdRate, 1, false)],
-              ["Network resolved", fmtPct(data.coverage.orgResolvedPct, 1, false)],
+              ["Visitors from a named organisation", fmtPct(data.coverage.companyIdRate, 0, false)],
+              ["Organisation identified for", `${fmtPct(data.coverage.orgResolvedPct, 0, false)} of visits`],
               ["Conversions linked to a visit", fmtPct(data.coverage.attributedConversionRate, 1, false)],
               ["Bounce rate", fmtPct(c.bounceRate, 1, false)],
               ["Average visit", fmtDuration(c.avgSessionSeconds)],
@@ -771,7 +776,7 @@ function CompaniesTab({ days }: { days: number }) {
       <Card className="flex gap-3 px-5 py-4 text-sm text-ink-soft">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <p>
-          Organisations are matched from the network a visit came from (reverse DNS and public routing records), and named only when the match is confident. Home internet, mobile and VPN networks are never named. Treat a match as a lead to verify, not as a fact about a person.
+          Organisations are identified from the network the visit came from, and named only when the match is confident. Home internet, mobile and VPN networks are never named. Treat a match as a lead to verify, not as a fact about a person.
         </p>
       </Card>
       <DataTable
@@ -894,7 +899,7 @@ function PeopleTab({
     <div className="space-y-6">
       {data && (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <KpiTile label="Visitors" value={fmtNumber(data.stats.visitors)} hint={`${fmtNumber(data.total)} engaged match these filters`} />
+          <KpiTile label="Visitors" value={fmtNumber(data.stats.visitors)} hint={`${fmtNumber(data.total)} engaged ${data.total === 1 ? "matches" : "match"} these filters`} />
           <KpiTile label="Hot right now" value={fmtNumber(data.stats.hotVisitors)} />
           <KpiTile label="Known people" value={fmtNumber(data.stats.knownPeople)} hint={`${fmtPct(data.stats.personIdRate, 1, false)} of visitors`} />
           <KpiTile label="Organisations" value={fmtNumber(data.stats.identifiedCompanies)} hint={`${fmtPct(data.stats.companyIdRate, 1, false)} of visitors`} />
@@ -970,7 +975,7 @@ function PeopleTab({
           itemNoun={{ one: "visitor", many: "visitors" }}
           minWidth="1040px"
           initialPageSize={25}
-          countLabel={data ? `${fmtNumber(data.total)} engaged visitors${data.total > data.rows.length ? ` · showing the top ${fmtNumber(data.rows.length)}` : ""}` : undefined}
+          countLabel={data ? `${plural(data.total, "engaged visitor")}${data.total > data.rows.length ? ` · showing the top ${fmtNumber(data.rows.length)}` : ""}` : undefined}
           emptyState={
             <EmptyState
               icon={<Users />}
@@ -1023,7 +1028,7 @@ function SessionsTab({ days }: { days: number }) {
       itemNoun={{ one: "visit", many: "visits" }}
       minWidth="980px"
       initialPageSize={25}
-      countLabel={`${fmtNumber(data.total)} visits${data.total > data.rows.length ? ` · showing the latest ${fmtNumber(data.rows.length)}` : ""}`}
+      countLabel={`${plural(data.total, "visit")}${data.total > data.rows.length ? ` · showing the latest ${fmtNumber(data.rows.length)}` : ""}`}
       emptyState={<EmptyState icon={<Compass />} title="No visits in this period" description="Visits from people who allowed analytics appear here as they happen." />}
     />
   );
@@ -1078,10 +1083,14 @@ export function VisitorJourneyPage() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <KpiTile label="Intent" value={<IntentBadge intent={d.intent} />} />
-        <KpiTile label="Visits" value={fmtNumber(d.sessions)} hint={`${fmtNumber(d.activeDays)} different days`} />
+        <KpiTile label="Visits" value={fmtNumber(d.sessions)} hint={`${plural(d.activeDays, "different day")}`} />
         <KpiTile label="Pages" value={fmtNumber(d.pageViews)} />
         <KpiTile label="Reading time" value={fmtDuration(d.engagedSeconds)} hint={`max scroll ${fmtNumber(d.maxScrollPct)}%`} />
-        <KpiTile label="Revenue" value={d.revenueCents > 0 ? fmtMoney(d.revenueCents) : "—"} hint={d.conversions ? `${fmtNumber(d.conversions)} conversions` : "no conversion yet"} />
+        <KpiTile
+          label="Revenue from tracked visits"
+          value={d.revenueCents > 0 ? fmtMoney(d.revenueCents) : "—"}
+          hint={d.conversions ? plural(d.conversions, "conversion") : "no conversion yet"}
+        />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">

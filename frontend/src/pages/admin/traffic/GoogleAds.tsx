@@ -25,6 +25,10 @@ import {
   fmtPct,
   trafficPost,
   useTrafficApi,
+  plural,
+  GoogleError,
+  TechnicalDetails,
+  friendlyGoogleError,
 } from "@/pages/admin/traffic/shared";
 import {
   Figure,
@@ -64,6 +68,8 @@ const TABS: { id: Tab; label: string }[] = [
 
 const ratio = (v: number | null) => (v == null ? "—" : `${v.toFixed(2)}×`);
 
+const IMPORT_STATUS: Record<string, string> = { success: "done", partial: "partly done", failed: "failed", running: "running" };
+
 export default function GoogleAds() {
   const [days, setDays] = useState(28);
   const [tab, setTab] = useState<Tab>("campaigns");
@@ -76,11 +82,11 @@ export default function GoogleAds() {
     setSyncing(true);
     try {
       const r = await trafficPost<{ status: string; rowsWritten: number; errors: string[] }>("/google-ads/sync", { lookbackDays: 30 });
-      if (r.status === "success") toast.success(`Synced ${fmtNumber(r.rowsWritten)} rows from Google Ads.`);
-      else toast.warning(`Sync ${r.status}: ${r.errors[0] ?? "see the sync log"}`);
+      if (r.status === "success") toast.success(`Imported ${plural(r.rowsWritten, "row")} from Google Ads.`);
+      else toast.warning(`The import didn't fully finish. ${friendlyGoogleError(r.errors[0]) ?? ""}`.trim());
       outcome.reload();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "The sync failed.");
+      toast.error(err instanceof Error ? err.message : "The import failed.");
     } finally {
       setSyncing(false);
     }
@@ -99,7 +105,7 @@ export default function GoogleAds() {
             <RangePicker value={days} onChange={setDays} />
             {configured && (
               <Button variant="secondary" size="sm" onClick={syncNow} disabled={syncing}>
-                {syncing ? <Loader2 className="animate-spin" /> : <RefreshCw />} Sync now
+                {syncing ? <Loader2 className="animate-spin" /> : <RefreshCw />} Import now
               </Button>
             )}
           </>
@@ -132,14 +138,18 @@ function NotConnectedView({ data }: { data: AdsOutcome }) {
     <>
       <NotConnected
         service="Google Ads"
-        missing={data.connection.missing}
+        message="There is no Google Ads account linked to Boss Clinician yet. When you start running ads, ask your developer to connect it."
+        missing={[]}
         help={
-          <>
-            Create an OAuth client and refresh token for the Google account that owns the ad account, a developer token from the
-            Ads API Center, and set the customer id (digits only). They go in the backend's server secret, not in this screen.
-            Optional: <code className="text-xs">TRAFFIC_GOOGLE_ADS_LOGIN_CUSTOMER_ID</code> (manager account) and{" "}
-            <code className="text-xs">TRAFFIC_GOOGLE_ADS_CONVERSION_ACTION_ID</code> (offline conversion upload).
-          </>
+          <TechnicalDetails>
+            {data.connection.missing.length > 0 && <p>Missing server settings: {data.connection.missing.join(", ")}</p>}
+            <p>
+              Needs an OAuth client and refresh token for the Google account that owns the ad account, a developer token from the
+              Ads API Center, and the customer id (digits only), all in the backend's server secret. Optional:
+              TRAFFIC_GOOGLE_ADS_LOGIN_CUSTOMER_ID (manager account) and TRAFFIC_GOOGLE_ADS_CONVERSION_ACTION_ID (offline
+              conversion upload).
+            </p>
+          </TechnicalDetails>
         }
       />
       <SectionCard title="Paid visits this site recorded" subtitle="First-party tracking works without any Google access">
@@ -186,26 +196,28 @@ function ConnectedView({
         <span aria-hidden>·</span>
         <span>
           {last
-            ? `Last sync ${last.status} ${fmtDateTime(last.completedAt ?? last.startedAt)}`
-            : "Never synced"}
+            ? `Last import ${IMPORT_STATUS[last.status] ?? "finished"} ${fmtDateTime(last.completedAt ?? last.startedAt)}`
+            : "Not imported yet"}
         </span>
       </div>
 
       {!data.connection.hasSyncedData && (
         <Banner tone="info" icon={<RefreshCw />}>
-          <b>No Google Ads data synced yet.</b> The nightly sync pulls the last 30 days; press <b>Sync now</b> to pull it
+          <b>No Google Ads data imported yet.</b> The nightly import pulls the last 30 days; press <b>Import now</b> to pull it
           immediately.
-          {last?.errorMessage && <> Last error: {last.errorMessage}</>}
+          {last?.errorMessage && <GoogleError raw={last.errorMessage} className="mt-1" />}
         </Banner>
       )}
       {last?.status === "failed" && data.connection.hasSyncedData && (
         <Banner tone="bad" icon={<AlertTriangle />}>
-          <b>The last sync failed</b> — figures below may be stale. {last.errorMessage}
+          <b>The last import failed</b> — figures below may be out of date.
+          <GoogleError raw={last.errorMessage} className="mt-1" />
         </Banner>
       )}
       {data.live.error && (
         <Banner tone="warn" icon={<AlertTriangle />}>
-          <b>Some live account details could not be read</b> (spend figures above are unaffected): {data.live.error}
+          <b>Some live account details could not be read</b> (spend figures above are unaffected).
+          <GoogleError raw={data.live.error} className="mt-1" />
         </Banner>
       )}
       {serving && serving.status !== "ENABLED" && (
@@ -245,7 +257,7 @@ function ConnectedView({
           label="Revenue from paid visits"
           value={fp.available ? fmtMoney(fp.revenueCents) : "—"}
           delta={fp.available ? deltaRatio(fp.revenueCents, p.revenueCents) : null}
-          hint={fp.available ? `${fmtNumber(fp.purchases)} purchases · ${fmtMoney(data.costPerPurchaseCents)} each` : undefined}
+          hint={fp.available ? `${plural(fp.purchases, "purchase")} · ${fmtMoney(data.costPerPurchaseCents)} each` : undefined}
         />
         <KpiTile label="Return on ad spend" value={ratio(data.roas)} hint="Paid-visit revenue ÷ spend" />
       </div>
@@ -555,8 +567,8 @@ function SearchTermsTable({ data, onProposed }: { data: AdsOutcome; onProposed: 
         campaignId: t.campaignId,
         params: { text: t.term, matchType: "EXACT" },
         rationale: t.junk
-          ? `Flagged as ${t.junkLabels.join(", ").toLowerCase()}: ${fmtMoney(t.costCents)} spent, ${fmtNumber(t.conversions)} conversions.`
-          : `${fmtMoney(t.costCents)} spent, ${fmtNumber(t.conversions)} conversions.`,
+          ? `Flagged as ${t.junkLabels.join(", ").toLowerCase()}: ${fmtMoney(t.costCents)} spent, ${plural(t.conversions, "conversion")}.`
+          : `${fmtMoney(t.costCents)} spent, ${plural(t.conversions, "conversion")}.`,
       });
       setProposed((s) => new Set(s).add(keyOf(t)));
       toast.success("Proposed. An owner or admin approves it under AI review & approvals.");
@@ -704,7 +716,7 @@ function Diagnostics({ data }: { data: AdsOutcome }) {
           </div>
         </SectionCard>
         <SectionCard title="Spend by click type">
-          <ShareBars rows={l.clickTypes.slice(0, 6).map((c) => ({ label: enumLabel(c.type), value: c.costCents, sub: `${fmtNumber(c.clicks)} clicks` }))} format={(v) => fmtMoney(v)} />
+          <ShareBars rows={l.clickTypes.slice(0, 6).map((c) => ({ label: enumLabel(c.type), value: c.costCents, sub: plural(c.clicks, "click") }))} format={(v) => fmtMoney(v)} />
         </SectionCard>
       </div>
 
@@ -754,13 +766,13 @@ function Diagnostics({ data }: { data: AdsOutcome }) {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <SectionCard title="Spend by device">
-          <ShareBars rows={l.devices.map((d) => ({ label: enumLabel(d.device), value: d.costCents, sub: `${fmtNumber(d.clicks)} clicks` }))} format={(v) => fmtMoney(v)} />
+          <ShareBars rows={l.devices.map((d) => ({ label: enumLabel(d.device), value: d.costCents, sub: plural(d.clicks, "click") }))} format={(v) => fmtMoney(v)} />
         </SectionCard>
         <SectionCard title="Spend by weekday">
-          <ShareBars rows={l.dayOfWeek.map((d) => ({ label: enumLabel(d.day), value: d.costCents, sub: `${fmtNumber(d.clicks)} clicks` }))} format={(v) => fmtMoney(v)} />
+          <ShareBars rows={l.dayOfWeek.map((d) => ({ label: enumLabel(d.day), value: d.costCents, sub: plural(d.clicks, "click") }))} format={(v) => fmtMoney(v)} />
         </SectionCard>
         <SectionCard title="Spend by ad group">
-          <ShareBars rows={l.adGroups.slice(0, 8).map((g) => ({ label: g.name, value: g.costCents, sub: `${fmtNumber(g.clicks)} clicks` }))} format={(v) => fmtMoney(v)} />
+          <ShareBars rows={l.adGroups.slice(0, 8).map((g) => ({ label: g.name, value: g.costCents, sub: plural(g.clicks, "click") }))} format={(v) => fmtMoney(v)} />
         </SectionCard>
       </div>
 
@@ -846,17 +858,22 @@ function ConversionCard({ status, onDone }: { status: ConversionImportStatus | n
         {!status.configured ? (
           <p className="text-sm text-ink-soft">Off — Google Ads is not connected.</p>
         ) : !status.actionConfigured ? (
-          <p className="text-sm text-ink-soft">
-            Off — set <code className="rounded-md border border-hairline bg-white/[0.04] px-1.5 py-0.5 text-xs text-ink">TRAFFIC_GOOGLE_ADS_CONVERSION_ACTION_ID</code>{" "}
-            to an "Import → clicks" conversion action created in Google Ads. Uploads run hourly once it is set.
-          </p>
+          <div className="space-y-1 text-sm text-ink-soft">
+            <p>Off — Google Ads hasn't been told where to record these sales yet. Ask your developer to finish this step.</p>
+            <TechnicalDetails>
+              <p>
+                Set TRAFFIC_GOOGLE_ADS_CONVERSION_ACTION_ID to an "Import → clicks" conversion action created in Google Ads.
+                Uploads run hourly once it is set.
+              </p>
+            </TechnicalDetails>
+          </div>
         ) : null}
         {!status.firstPartyAvailable && <p className="text-sm text-ink-soft">First-party conversion tracking is not installed yet.</p>}
         {status.lastError && (
-          <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-            Google rejected the last upload ({fmtDateTime(status.lastError.at)}): {status.lastError.message}. Rows stay pending and are
-            retried.
-          </p>
+          <div className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            <p>Google rejected the last upload ({fmtDateTime(status.lastError.at)}). Rows stay pending and are retried.</p>
+            <GoogleError raw={status.lastError.message} className="mt-1" />
+          </div>
         )}
         <div className="grid grid-cols-2 gap-5 md:grid-cols-5">
           <Figure label="Uploaded" value={fmtNumber(status.uploaded)} tone={status.uploaded > 0 ? "good" : undefined} />

@@ -125,7 +125,9 @@ export default function Conversions() {
           const k = KINDS.find((x) => x.key === row.original.kind);
           return (
             <span className="block min-w-0">
-              <Badge tone={k?.tone ?? "neutral"}>{k?.label ?? row.original.kind}</Badge>
+              <Badge tone={k?.tone ?? "neutral"} className="whitespace-nowrap">
+                {k?.label ?? row.original.kind}
+              </Badge>
               <span className="mt-1 block max-w-[14rem] truncate text-xs text-ink-soft" title={row.original.detail}>
                 {row.original.detail}
               </span>
@@ -141,15 +143,21 @@ export default function Conversions() {
           const c = row.original.contact;
           const label = c.name || c.email || "Unknown";
           return (
-            <span className="block min-w-0">
+            <span className="block min-w-0 max-w-[16rem]">
               {c.id !== null ? (
-                <Link to={`/admin/contacts/${c.id}`} className="block truncate font-semibold text-ink hover:text-gold">
+                <Link to={`/admin/contacts/${c.id}`} className="block truncate font-semibold text-ink hover:text-gold" title={label}>
                   {label}
                 </Link>
               ) : (
-                <span className="block truncate font-semibold text-ink">{label}</span>
+                <span className="block truncate font-semibold text-ink" title={label}>
+                  {label}
+                </span>
               )}
-              {c.name && c.email && <span className="block truncate text-xs text-ink-soft">{c.email}</span>}
+              {c.name && c.email && (
+                <span className="block truncate text-xs text-ink-soft" title={c.email}>
+                  {c.email}
+                </span>
+              )}
             </span>
           );
         },
@@ -190,7 +198,7 @@ export default function Conversions() {
               <code className="block max-w-[9rem] truncate font-semibold text-ink" title={row.original.gclid}>
                 {row.original.gclid.length > 14 ? `${row.original.gclid.slice(0, 14)}…` : row.original.gclid}
               </code>
-              <span className="block capitalize text-ink-soft" title={row.original.adsUploadedAt ? fmtDateTime(row.original.adsUploadedAt) : undefined}>
+              <span className="block whitespace-nowrap capitalize text-ink-soft" title={row.original.adsUploadedAt ? fmtDateTime(row.original.adsUploadedAt) : undefined}>
                 {uploadLabel(row.original.adsUploadStatus)}
               </span>
             </span>
@@ -204,9 +212,11 @@ export default function Conversions() {
         header: "Score",
         cell: ({ row }) =>
           row.original.score ? (
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-2 whitespace-nowrap">
               <Num>{row.original.score.tier === "customer" ? "—" : row.original.score.score}</Num>
-              <Badge tone={TIER_TONE[row.original.score.tier]}>{row.original.score.tier}</Badge>
+              <Badge tone={TIER_TONE[row.original.score.tier]} className="shrink-0 whitespace-nowrap">
+                {row.original.score.tier}
+              </Badge>
             </span>
           ) : (
             <span className="text-ink-soft">—</span>

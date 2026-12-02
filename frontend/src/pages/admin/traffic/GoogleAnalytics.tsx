@@ -21,6 +21,8 @@ import {
   NotConnected,
   RangePicker,
   SectionCard,
+  TechnicalDetails,
+  plural,
   fmtDateTime,
   fmtDuration,
   fmtMoney,
@@ -95,6 +97,15 @@ interface Dashboard {
   kpi: Kpis;
   previousKpi: Kpis;
   deltas: Record<keyof Kpis, number | null>;
+  /** How much of the range the imported GA data covers (see services/traffic/gaCoverage.ts). */
+  coverage?: {
+    latestDate: string | null;
+    rangeDays: number;
+    currentDays: number;
+    previousDays: number;
+    endsBeforeRange: boolean;
+    comparable: boolean;
+  };
   kpiSource: "live" | "tables";
   kpiError: { error: string; hint?: string } | null;
   synced: { firstDate: string | null; lastDate: string | null; lastRun: SyncRun | null };
@@ -182,6 +193,109 @@ function fmtDay(day: string | null | undefined): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
+const NO_DELTA_REASON = "Not enough data in one of the periods";
+
+/**
+ * A sync run's start/end as a calendar day. Runs store either YYYY-MM-DD or
+ * Google's relative form ("27daysAgo", "yesterday", "today"), which is
+ * resolved against the day the run started.
+ */
+export function runDay(value: string | null | undefined, startedAt: string): string {
+  if (!value) return "—";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return fmtDay(value);
+  const base = new Date(startedAt);
+  if (Number.isNaN(base.getTime())) return "—";
+  const back = value === "today" ? 0 : value === "yesterday" ? 1 : Number(/^(\d+)daysAgo$/.exec(value)?.[1] ?? NaN);
+  if (!Number.isFinite(back)) return "—";
+  base.setDate(base.getDate() - back);
+  return base.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+const RUN_STATUS: Record<SyncRun["status"], { label: string; tone: "green" | "blue" | "gold" | "red" }> = {
+  success: { label: "Done", tone: "green" },
+  running: { label: "Running", tone: "blue" },
+  partial: { label: "Partly done", tone: "gold" },
+  failed: { label: "Failed", tone: "red" },
+};
+
+function runTrigger(by: string | null | undefined): string {
+  if (by === "admin") return "Started by hand";
+  if (by === "backfill") return "History catch-up";
+  return by ? "Automatic (daily)" : "—";
+}
+
+/** Google's raw error → one short sentence for the business owner. */
+export function friendlyGaError(raw: string | null | undefined): string {
+  const m = raw ?? "";
+  // SERVICE_DISABLED arrives as a 403 too, so it is checked first.
+  if (/SERVICE_DISABLED|has not been used|is disabled/i.test(m)) return "The Google Analytics connection hasn't been switched on in Google yet.";
+  if (isAccessError(m)) return "Google hasn't granted access yet.";
+  if (/NOT_FOUND|not found|\b404\b/i.test(m)) return "Google couldn't find the Google Analytics property.";
+  if (/RESOURCE_EXHAUSTED|quota|\b429\b/i.test(m)) return "Google's usage limit was reached for now. It will try again later.";
+  if (/invalid_grant|token exchange failed|\b401\b/i.test(m)) return "Google refused the connection key.";
+  if (/timed? ?out|ETIMEDOUT|ECONNRESET|fetch failed/i.test(m)) return "Google Analytics didn't answer in time.";
+  return "Google Analytics didn't return the data.";
+}
+
+function isAccessError(raw: string | null | undefined): boolean {
+  const m = raw ?? "";
+  if (/SERVICE_DISABLED|has not been used|is disabled/i.test(m)) return false;
+  return /PERMISSION_DENIED|sufficient permission|\b403\b|not verified|forbidden/i.test(m);
+}
+
+/** "Add <email> as a Viewer…" — the email always comes from the API. */
+function GrantAccessLine({ email }: { email: string | null | undefined }) {
+  if (!email) return <p className="text-sm text-ink">Ask your developer to give the Boss Clinician connection Viewer access in Google Analytics.</p>;
+  return (
+    <p className="text-sm text-ink">
+      Add <span className="break-all font-semibold">{email}</span> as a <strong>Viewer</strong> in Google Analytics (Admin → Property
+      access management).
+    </p>
+  );
+}
+
+/** Friendly sentence, the access instruction when relevant, raw text collapsed. */
+function GaProblem({ raw, hint, email }: { raw: string; hint?: string | null; email?: string | null }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm text-ink">{friendlyGaError(raw)}</p>
+      {isAccessError(raw) && <GrantAccessLine email={email} />}
+      <TechnicalDetails>
+        <p>
+          <code className="break-all">{raw}</code>
+        </p>
+        {hint && <p>{hint}</p>}
+      </TechnicalDetails>
+    </div>
+  );
+}
+
+/** "Google Analytics data available through <date>" when the range runs past the imported data. */
+function CoverageNote({ through }: { through: string }) {
+  return (
+    <Card className="border-gold/40 px-5 py-3 text-sm text-ink">
+      Google Analytics data available through <strong>{fmtDay(through)}</strong>. Later days in this range have no data yet, so
+      changes against the previous period are not shown when the two periods hold a different number of days.
+    </Card>
+  );
+}
+
+/** Page titles of Google Analytics' error pages ("Not Found (404)" and the like). */
+export function isErrorPageTitle(title: string | null | undefined): boolean {
+  const t = (title ?? "").trim();
+  return /^not found/i.test(t) || t.includes("404");
+}
+
+function HideErrorPagesToggle({ checked, onChange, hidden }: { checked: boolean; onChange: (v: boolean) => void; hidden: number }) {
+  return (
+    <label className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-ink-soft">
+      <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      Hide error pages
+      {checked && hidden > 0 && <span className="font-normal">({fmtNumber(hidden)} hidden)</span>}
+    </label>
+  );
+}
+
 /** GA4 revenue is in currency units; shared fmtMoney takes cents. */
 const fmtRevenue = (units: number) => fmtMoney(Math.round(units * 100));
 
@@ -238,12 +352,13 @@ function SimpleTable({
 }) {
   if (rows.length === 0) return <p className="px-5 py-8 text-center text-sm text-ink-soft">{empty}</p>;
   return (
-    <div className="overflow-x-auto">
+    // Scrolls sideways inside its card rather than pushing columns off the edge.
+    <div className="max-w-full overflow-x-auto">
       <table className="w-full min-w-[28rem] text-sm">
         <thead>
           <tr className="border-b border-hairline/60 text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-soft">
             {head.map((h) => (
-              <th key={h.label} className={cn("px-5 py-2.5 font-semibold", h.align === "right" && "text-right")}>
+              <th key={h.label} className={cn("whitespace-nowrap px-5 py-2.5 font-semibold", h.align === "right" && "text-right")}>
                 {h.label}
               </th>
             ))}
@@ -255,7 +370,10 @@ function SimpleTable({
               {cells.map((c, j) => (
                 <td
                   key={j}
-                  className={cn("px-5 py-2.5 align-top text-ink", head[j]?.align === "right" && "text-right font-bold tabular-nums")}
+                  className={cn(
+                    "px-5 py-2.5 align-top text-ink",
+                    head[j]?.align === "right" && "whitespace-nowrap text-right font-sans font-bold tabular-nums",
+                  )}
                 >
                   {c}
                 </td>
@@ -270,7 +388,7 @@ function SimpleTable({
 
 function PathCell({ primary, secondary }: { primary: string; secondary?: string }) {
   return (
-    <div className="min-w-0 max-w-[28rem]">
+    <div className="min-w-0 max-w-[18rem]">
       <p className="truncate text-ink" title={primary}>
         {primary}
       </p>
@@ -286,37 +404,44 @@ function PathCell({ primary, secondary }: { primary: string; secondary?: string 
 function NotConnectedCard({ body }: { body: NotConnectedBody }) {
   return (
     <NotConnected
-      service="Google Analytics 4"
-      missing={body.missing}
-      serviceAccountEmail={body.serviceAccountEmail}
+      service="Google Analytics"
+      message="Boss Clinician isn't linked to a Google Analytics property yet, so no Google Analytics numbers are shown. Nothing here is estimated. Ask your developer to connect it."
+      missing={[]}
       help={
-        <ol className="list-decimal space-y-1 pl-5">
-          <li>Create a Google Cloud service account with a JSON key and enable the Google Analytics Data API in its project.</li>
-          <li>
-            Put the key in <code>TRAFFIC_GA_SERVICE_ACCOUNT_JSON</code> and the numeric GA4 property id in{" "}
-            <code>TRAFFIC_GA4_PROPERTY_ID</code> (server secret), then redeploy.
-          </li>
-          <li>
-            In GA4 → Admin → Property access management, add the service account email
-            {body.serviceAccountEmail ? " above" : ""} as a <strong>Viewer</strong>.
-          </li>
-        </ol>
+        <TechnicalDetails>
+          {body.missing.length > 0 && (
+            <p>
+              Missing server settings: <code className="break-all">{body.missing.join(", ")}</code>
+            </p>
+          )}
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>Create a Google Cloud service account with a JSON key and enable the Google Analytics Data API in its project.</li>
+            <li>
+              Put the key in <code>TRAFFIC_GA_SERVICE_ACCOUNT_JSON</code> and the numeric GA4 property id in{" "}
+              <code>TRAFFIC_GA4_PROPERTY_ID</code> (server secret), then redeploy.
+            </li>
+            <li>
+              In Google Analytics → Admin → Property access management, add the service account email
+              {body.serviceAccountEmail ? ` (${body.serviceAccountEmail})` : ""} as a Viewer.
+            </li>
+          </ol>
+        </TechnicalDetails>
       }
     />
   );
 }
 
-function SyncBanner({ run }: { run: SyncRun }) {
+function SyncBanner({ run, email }: { run: SyncRun; email?: string | null }) {
   const tone =
     run.status === "success" ? "border-green-bright/30 bg-green-bright/[0.06]" : run.status === "running" ? "border-hairline" : run.status === "partial" ? "border-gold/40 bg-gold/[0.06]" : "border-red-400/30 bg-red-500/10";
   const title =
     run.status === "running"
-      ? "Syncing Google Analytics…"
+      ? "Importing from Google Analytics…"
       : run.status === "success"
-        ? "Sync complete"
+        ? "Import complete"
         : run.status === "partial"
-          ? "Sync finished with warnings"
-          : "Sync failed";
+          ? "Import finished, but some reports didn't come through"
+          : "Import failed";
   return (
     <Card className={cn("px-5 py-4", tone)}>
       <p className="text-sm font-semibold text-ink">{title}</p>
@@ -325,20 +450,26 @@ function SyncBanner({ run }: { run: SyncRun }) {
           <>Started {fmtDateTime(run.startedAt)} — this page refreshes when it finishes.</>
         ) : (
           <>
-            <Num>{fmtNumber(run.rowsWritten)}</Num> rows written
+            {plural(run.rowsWritten, "row")} saved
             {run.durationMs != null && (
               <>
                 {" "}
-                in <Num>{(run.durationMs / 1000).toFixed(1)}</Num>s
+                in <Num>{(run.durationMs / 1000).toFixed(1)}</Num> seconds
               </>
-            )}
-            {run.reportCounts && (
-              <> · {Object.entries(run.reportCounts).map(([k, v]) => `${k} ${v}`).join(", ")}</>
             )}
           </>
         )}
       </p>
-      {run.errorMessage && <p className="mt-2 whitespace-pre-wrap text-xs text-red-200">{run.errorMessage}</p>}
+      {run.errorMessage && (
+        <div className="mt-2">
+          <GaProblem raw={run.errorMessage} email={email} />
+        </div>
+      )}
+      {!run.errorMessage && run.reportCounts && run.status !== "running" && (
+        <TechnicalDetails className="mt-2">
+          <p>{Object.entries(run.reportCounts).map(([k, v]) => `${k} ${v}`).join(", ")}</p>
+        </TechnicalDetails>
+      )}
     </Card>
   );
 }
@@ -358,6 +489,7 @@ function GoogleAnalyticsDashboard() {
   const { data, error, loading, reload } = useTrafficApi<Dashboard | NotConnectedBody>(`${BASE}?days=${days}&view=${view}`, []);
   const [actionError, setActionError] = useState<string | null>(null);
   const [lastSync, setLastSync] = useState<SyncRun | null>(null);
+  const [hideErrorPages, setHideErrorPages] = useState(true);
   const { syncingRunId, syncRun, startPolling } = useSyncPoller((run) => {
     setLastSync(run);
     reload();
@@ -371,7 +503,7 @@ function GoogleAnalyticsDashboard() {
       startPolling(r.runId);
     } catch (err) {
       const e = err as { status?: number; message?: string };
-      setActionError(e.message ?? "Could not start the sync.");
+      setActionError(e.message ?? "Could not start the import.");
     }
   };
 
@@ -393,7 +525,7 @@ function GoogleAnalyticsDashboard() {
     <PageHeader
       eyebrow="Website Traffic"
       title="Google Analytics"
-      description="Traffic, engagement and acquisition from Google Analytics 4, synced daily."
+      description="Traffic, engagement and acquisition from Google Analytics, imported once a day."
       actions={
         data?.connected ? (
           <>
@@ -406,7 +538,7 @@ function GoogleAnalyticsDashboard() {
               <RefreshCw className={cn(loading && "animate-spin")} /> Refresh
             </Button>
             <Button size="sm" onClick={syncNow} disabled={syncingRunId !== null}>
-              <Database /> {syncingRunId !== null ? "Syncing…" : "Sync now"}
+              <Database /> {syncingRunId !== null ? "Importing…" : "Import now"}
             </Button>
           </>
         ) : undefined
@@ -434,6 +566,12 @@ function GoogleAnalyticsDashboard() {
 
   const d = data;
   const hasData = Boolean(d.synced.lastDate);
+  const latest = d.coverage?.latestDate ?? d.synced.lastDate;
+  const showCoverageNote = Boolean(latest) && (d.coverage ? d.coverage.endsBeforeRange : latest! < d.range.endDate);
+  // Older servers send no coverage: fall back to the deltas as given.
+  const noDelta = d.coverage && !d.coverage.comparable ? NO_DELTA_REASON : null;
+  const topPages = hideErrorPages ? d.topPages.filter((p) => !isErrorPageTitle(p.title)) : d.topPages;
+  const hiddenTopPages = d.topPages.length - topPages.length;
 
   return (
     <div className="space-y-6">
@@ -442,7 +580,7 @@ function GoogleAnalyticsDashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <RangePicker value={days} onChange={setDays} />
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-          <Badge tone="blue">GA4</Badge>
+          <Badge tone="blue">Google Analytics</Badge>
           <span>
             {fmtDay(d.range.startDate)} – {fmtDay(d.range.endDate)} · compared with {fmtDay(d.previousRange.startDate)} –{" "}
             {fmtDay(d.previousRange.endDate)}
@@ -463,32 +601,44 @@ function GoogleAnalyticsDashboard() {
 
       {actionError && <ErrorNotice message={actionError} />}
       {error && <ErrorNotice message={error} />}
-      {syncRun && syncingRunId !== null && <SyncBanner run={syncRun} />}
-      {lastSync && syncingRunId === null && <SyncBanner run={lastSync} />}
+      {syncRun && syncingRunId !== null && <SyncBanner run={syncRun} email={d.serviceAccountEmail} />}
+      {lastSync && syncingRunId === null && <SyncBanner run={lastSync} email={d.serviceAccountEmail} />}
+
+      {showCoverageNote && latest && <CoverageNote through={latest} />}
 
       {d.kpiSource === "tables" && (
         <Card className="border-gold/40 px-5 py-4 text-sm text-ink-soft">
-          <p className="font-semibold text-ink">Live GA4 figures could not be loaded — showing totals from the last sync.</p>
-          <p className="mt-1">
-            Daily users are summed, so returning visitors may be counted more than once. {d.kpiError?.error}
+          <p className="font-semibold text-ink">
+            Google Analytics couldn't be reached just now — the figures below are totals from the last daily import.
           </p>
-          {d.kpiError?.hint && <p className="mt-1 text-ink">{d.kpiError.hint}</p>}
+          <p className="mt-1">Daily users are added up, so a returning visitor may be counted more than once.</p>
+          {d.kpiError && (
+            <div className="mt-2">
+              <GaProblem raw={d.kpiError.error} hint={d.kpiError.hint} email={d.serviceAccountEmail} />
+            </div>
+          )}
         </Card>
       )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiTile label="Active users" value={fmtNumber(d.kpi.activeUsers)} delta={d.deltas.activeUsers} />
-        <KpiTile label="New users" value={fmtNumber(d.kpi.newUsers)} delta={d.deltas.newUsers} />
-        <KpiTile label="Sessions" value={fmtNumber(d.kpi.sessions)} delta={d.deltas.sessions} />
-        <KpiTile label="Page views" value={fmtNumber(d.kpi.pageViews)} delta={d.deltas.pageViews} />
-        <KpiTile label="Avg. session" value={fmtDuration(d.kpi.avgSessionDurationSec)} delta={d.deltas.avgSessionDurationSec} />
-        <KpiTile label="Engagement rate" value={fmtPct(d.kpi.engagementRate)} delta={d.deltas.engagementRate} />
-        <KpiTile label="Bounce rate" value={fmtPct(d.kpi.bounceRate)} delta={d.deltas.bounceRate} invertDelta />
+        <KpiTile label="Active users" value={fmtNumber(d.kpi.activeUsers)} delta={d.deltas.activeUsers} noDeltaReason={noDelta} />
+        <KpiTile label="New users" value={fmtNumber(d.kpi.newUsers)} delta={d.deltas.newUsers} noDeltaReason={noDelta} />
+        <KpiTile label="Sessions" value={fmtNumber(d.kpi.sessions)} delta={d.deltas.sessions} noDeltaReason={noDelta} />
+        <KpiTile label="Page views" value={fmtNumber(d.kpi.pageViews)} delta={d.deltas.pageViews} noDeltaReason={noDelta} />
+        <KpiTile
+          label="Avg. session"
+          value={fmtDuration(d.kpi.avgSessionDurationSec)}
+          delta={d.deltas.avgSessionDurationSec}
+          noDeltaReason={noDelta}
+        />
+        <KpiTile label="Engagement rate" value={fmtPct(d.kpi.engagementRate)} delta={d.deltas.engagementRate} noDeltaReason={noDelta} />
+        <KpiTile label="Bounce rate" value={fmtPct(d.kpi.bounceRate)} delta={d.deltas.bounceRate} invertDelta noDeltaReason={noDelta} />
         <KpiTile
           label="Key events"
           value={fmtNumber(d.kpi.conversions)}
           delta={d.deltas.conversions}
-          hint={d.kpi.revenue > 0 ? `${fmtRevenue(d.kpi.revenue)} revenue` : `${fmtNumber(d.kpi.eventCount)} events`}
+          noDeltaReason={noDelta}
+          hint={d.kpi.revenue > 0 ? `${fmtRevenue(d.kpi.revenue)} revenue` : plural(d.kpi.eventCount, "event")}
         />
       </div>
 
@@ -498,11 +648,11 @@ function GoogleAnalyticsDashboard() {
         <Card>
           <EmptyState
             icon={<Database />}
-            title="Nothing synced yet"
-            description="The daily sync fills the charts and tables below (the first run backfills 90 days). Start it now if you don't want to wait for tonight's run."
+            title="Nothing imported yet"
+            description="The daily import fills the charts and tables below (the first one brings in the last 90 days). Start it now if you don't want to wait for tonight's import."
             action={
               <Button size="sm" onClick={syncNow} disabled={syncingRunId !== null}>
-                <Database /> Sync now
+                <Database /> Import now
               </Button>
             }
           />
@@ -511,7 +661,7 @@ function GoogleAnalyticsDashboard() {
         <>
           <SectionCard
             title="Traffic over time"
-            subtitle={`Synced through ${fmtDay(d.synced.lastDate)}${d.synced.lastRun?.completedAt ? ` · last sync ${fmtDateTime(d.synced.lastRun.completedAt)}` : ""}`}
+            subtitle={`Data through ${fmtDay(d.synced.lastDate)}${d.synced.lastRun?.completedAt ? ` · last import ${fmtDateTime(d.synced.lastRun.completedAt)}` : ""}`}
           >
             <div className="px-3 py-4">
               <TrendAreaChart
@@ -521,7 +671,7 @@ function GoogleAnalyticsDashboard() {
                   { key: "sessions", label: "Sessions", color: CHART_COLORS.lilac },
                   { key: "pageViews", label: "Page views", color: CHART_COLORS.green },
                 ]}
-                emptyMessage="No synced days in this range."
+                emptyMessage="No imported days in this range."
               />
             </div>
           </SectionCard>
@@ -531,20 +681,23 @@ function GoogleAnalyticsDashboard() {
               title="Top pages"
               subtitle="Time on page = engaged seconds per visitor"
               action={
-                <Link to="/admin/traffic/analytics/pages" className="text-xs font-semibold text-gold hover:underline">
-                  Page analytics <ArrowUpRight className="inline size-3.5" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <HideErrorPagesToggle checked={hideErrorPages} onChange={setHideErrorPages} hidden={hiddenTopPages} />
+                  <Link to="/admin/traffic/analytics/pages" className="whitespace-nowrap text-xs font-semibold text-gold hover:underline">
+                    Page analytics <ArrowUpRight className="inline size-3.5" />
+                  </Link>
+                </div>
               }
             >
               <SimpleTable
                 head={[{ label: "Page" }, { label: "Views", align: "right" }, { label: "Users", align: "right" }, { label: "Time on page", align: "right" }]}
-                rows={d.topPages.slice(0, 12).map((p) => [
+                rows={topPages.slice(0, 12).map((p) => [
                   <PathCell key="p" primary={p.title || p.path} secondary={p.title ? p.path : undefined} />,
                   fmtNumber(p.views),
                   fmtNumber(p.users),
                   fmtDuration(p.avgEngagementSec),
                 ])}
-                empty="No page data in this range."
+                empty={hiddenTopPages > 0 ? "Only error pages had views in this range." : "No page data in this range."}
               />
             </SectionCard>
 
@@ -561,14 +714,16 @@ function GoogleAnalyticsDashboard() {
               />
               {d.landingUnattributed > 0 && (
                 <p className="border-t border-hairline/40 px-5 py-3 text-xs text-ink-soft">
-                  <Num>{fmtNumber(d.landingUnattributed)}</Num> more sessions have no landing page in GA4 (&ldquo;not set&rdquo;):
+                  <Num>{fmtNumber(d.landingUnattributed)}</Num> more{" "}
+                  {d.landingUnattributed === 1 ? "session has" : "sessions have"} no landing page in
+                  Google Analytics (&ldquo;not set&rdquo;):
                   sessions whose first hit was not a page view — cookieless consent pings, bots, and the last ~48 hours still
                   processing. Not a page, so not ranked here.
                 </p>
               )}
             </SectionCard>
 
-            <SectionCard title="Channels" subtitle="GA4 default channel grouping">
+            <SectionCard title="Channels" subtitle="Google Analytics' standard channel grouping">
               <div className="grid gap-4 p-4 sm:grid-cols-[12rem_1fr]">
                 <DonutChart
                   height={180}
@@ -767,19 +922,31 @@ function SyncHistory() {
   const runs = data?.runs ?? [];
   if (runs.length === 0) return null;
   return (
-    <SectionCard title="Sync history" subtitle="Daily at 4:30 AM site time; the first run backfills 90 days">
+    <SectionCard title="Import history" subtitle="Imported automatically every day at 4:30 AM; the first import brings in the last 90 days">
       <SimpleTable
-        head={[{ label: "Started" }, { label: "Range" }, { label: "By" }, { label: "Status" }, { label: "Rows", align: "right" }]}
+        head={[{ label: "Started" }, { label: "Days imported" }, { label: "How" }, { label: "Result" }, { label: "Rows", align: "right" }]}
         rows={runs.slice(0, 8).map((r) => [
-          fmtDateTime(r.startedAt),
-          `${r.startDate ?? ""} → ${r.endDate ?? ""}`,
-          r.triggeredBy ?? "—",
-          <Badge key="s" tone={r.status === "success" ? "green" : r.status === "running" ? "blue" : r.status === "partial" ? "gold" : "red"}>
-            {r.status}
-          </Badge>,
+          <span key="t" className="whitespace-nowrap">{fmtDateTime(r.startedAt)}</span>,
+          <span key="r" className="whitespace-nowrap">
+            {runDay(r.startDate, r.startedAt)} – {runDay(r.endDate, r.startedAt)}
+          </span>,
+          runTrigger(r.triggeredBy),
+          <div key="s" className="space-y-1">
+            <Badge tone={RUN_STATUS[r.status]?.tone ?? "red"} className="whitespace-nowrap">
+              {RUN_STATUS[r.status]?.label ?? "Failed"}
+            </Badge>
+            {r.errorMessage && (
+              <>
+                <p className="text-xs text-ink-soft">{friendlyGaError(r.errorMessage)}</p>
+                <TechnicalDetails>
+                  <code className="break-all">{r.errorMessage}</code>
+                </TechnicalDetails>
+              </>
+            )}
+          </div>,
           fmtNumber(r.rowsWritten),
         ])}
-        empty="No syncs yet."
+        empty="No imports yet."
       />
     </SectionCard>
   );
@@ -837,7 +1004,7 @@ function InsightsSection({ days }: { days: number }) {
           <Sparkles className="size-4 text-gold" aria-hidden="true" /> AI growth analyst
         </span>
       }
-      subtitle="Recommendations grounded in the synced GA4 data — review before acting"
+      subtitle="Recommendations based on the imported Google Analytics data — review before acting"
       action={
         <div className="flex flex-wrap items-center gap-2">
           {runs.length > 1 && (
@@ -863,12 +1030,12 @@ function InsightsSection({ days }: { days: number }) {
     >
       <div className="space-y-5 p-5">
         {error && <ErrorNotice message={error} />}
-        {busy && <p className="text-sm text-ink-soft">Reading the last {days} days of synced data. This takes up to a minute.</p>}
+        {busy && <p className="text-sm text-ink-soft">Reading the last {days} days of imported data. This takes up to a minute.</p>}
         {!insights && !busy && (
           <EmptyState
             icon={<Lightbulb />}
             title="No insights generated yet"
-            description="Generate a data-backed list of site changes, campaign ideas and content ideas from your GA4 numbers."
+            description="Generate a data-backed list of site changes, campaign ideas and content ideas from your Google Analytics numbers."
           />
         )}
         {insights && (
@@ -1126,6 +1293,7 @@ export function GoogleAnalyticsPages() {
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [metric, setMetric] = useState<TrendMetric>("views");
+  const [hideErrorPages, setHideErrorPages] = useState(true);
 
   useEffect(() => {
     const t = window.setTimeout(() => setQ(qInput.trim()), 350);
@@ -1158,7 +1326,7 @@ export function GoogleAnalyticsPages() {
     <PageHeader
       eyebrow="Website Traffic · Google Analytics"
       title="Page analytics"
-      description="Which pages hold attention: views, engaged time per visitor, scroll and key events — live from GA4."
+      description="Which pages hold attention: views, engaged time per visitor, scroll and key events — fetched from Google Analytics when you open this page (kept for 2 minutes). Google Analytics only has data for days your site sent it."
       actions={
         <>
           <Link to="/admin/traffic/analytics">
@@ -1184,6 +1352,11 @@ export function GoogleAnalyticsPages() {
   }
 
   const d = data && data.connected ? data : null;
+  const pages = d ? (hideErrorPages ? d.pages.filter((p) => !isErrorPageTitle(p.title)) : d.pages) : [];
+  const hiddenPages = d ? d.pages.length - pages.length : 0;
+  // The trend axis is every day Google Analytics returned data for, so its
+  // last day is how far the data reaches.
+  const dataThrough = d && d.trendDates.length ? d.trendDates[d.trendDates.length - 1] : null;
 
   return (
     <div className="space-y-6">
@@ -1220,8 +1393,18 @@ export function GoogleAnalyticsPages() {
         </label>
       </div>
 
-      {error && <ErrorNotice message={error} />}
+      {error && (
+        <Card className="border-red-400/30 px-5 py-4">
+          <GaProblem raw={error} />
+        </Card>
+      )}
       {!d && loading && <Skeleton className="h-96" />}
+
+      {d && dataThrough && dataThrough < d.dateRange.endDate && (
+        <Card className="border-gold/40 px-5 py-3 text-sm text-ink">
+          Google Analytics data available through <strong>{fmtDay(dataThrough)}</strong>.
+        </Card>
+      )}
 
       {d && (
         <>
@@ -1251,6 +1434,7 @@ export function GoogleAnalyticsPages() {
           <SectionCard
             title="All pages"
             subtitle={`${fmtDay(d.dateRange.startDate)} – ${fmtDay(d.dateRange.endDate)} · time on page = engaged seconds per visitor (not session length)`}
+            action={<HideErrorPagesToggle checked={hideErrorPages} onChange={setHideErrorPages} hidden={hiddenPages} />}
           >
             <SimpleTable
               head={[
@@ -1266,7 +1450,7 @@ export function GoogleAnalyticsPages() {
                 { label: "Key events", align: "right" },
                 { label: "Revenue", align: "right" },
               ]}
-              rows={d.pages.map((p) => [
+              rows={pages.map((p) => [
                 <input
                   key="c"
                   type="checkbox"
@@ -1286,11 +1470,17 @@ export function GoogleAnalyticsPages() {
                 fmtNumber(p.keyEvents),
                 p.revenue > 0 ? fmtRevenue(p.revenue) : "—",
               ])}
-              empty={q ? `No pages match “${q}”.` : "No page views in this range."}
+              empty={
+                q
+                  ? `No pages match “${q}”.`
+                  : hiddenPages > 0
+                    ? "Only error pages had views in this range."
+                    : "No page views in this range."
+              }
             />
           </SectionCard>
           <p className="flex items-center gap-2 text-xs text-ink-soft">
-            <BarChart3 className="size-3.5" aria-hidden="true" /> Users are not totalled: GA4 counts a visitor once per page,
+            <BarChart3 className="size-3.5" aria-hidden="true" /> Users are not totalled: Google Analytics counts a visitor once per page,
             so a column sum would double-count.
           </p>
         </>

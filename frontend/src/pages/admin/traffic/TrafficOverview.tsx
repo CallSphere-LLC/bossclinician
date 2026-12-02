@@ -6,15 +6,21 @@ import { Badge, Button, Card, ErrorNotice, PageHeader, Skeleton } from "@/pages/
 import { MiniBarChart, TrendAreaChart, CHART_COLORS } from "@/pages/admin/ui/Charts";
 import {
   KpiTile,
+  NoDelta,
   RangePicker,
   SectionCard,
+  TechnicalDetails,
   channelLabel,
+  connectionTone,
+  fmtDate,
   fmtDateTime,
   fmtDuration,
   fmtMoney,
   fmtNumber,
   fmtPct,
+  plural,
   useTrafficApi,
+  type ConnectionHealth,
 } from "@/pages/admin/traffic/shared";
 
 /**
@@ -40,16 +46,30 @@ interface OverviewData {
     pageviews: Kpi;
     avgSessionSeconds: Kpi;
     leads: Kpi;
+    leadsTracked: number;
     customers: Kpi;
+    customersTracked: number;
     orders: Kpi;
     revenueCents: Kpi;
+    revenueTrackedCents: number;
+    offlineRevenueCents: number;
     conversions: Kpi;
-    conversionRate: Kpi;
+    /** Tracked leads / tracked visitors; null when there are no tracked visitors. */
+    conversionRate: { current: number | null; previous: number | null; delta: number | null };
+    trackedVisitors: number;
     trackedPurchaseValueCents: number;
     conversionsWithVisit: number;
     trackingEnabled: boolean;
   };
   ga4: { users: Kpi; sessions: Kpi; pageviews: Kpi; conversions: Kpi } | null;
+  ga4Coverage: {
+    latestDate: string | null;
+    endsBeforeRange: boolean;
+    today: string;
+    currentDays: number;
+    previousDays: number;
+    comparable: boolean;
+  } | null;
   gsc: { clicks: Kpi; impressions: Kpi; ctr: Kpi; position: Kpi } | null;
   ads: {
     costCents: Kpi;
@@ -86,7 +106,10 @@ interface OverviewData {
     channel: string | null;
   }[];
   connections: { ga4: boolean; gsc: boolean; ads: boolean };
+  health: { ga4: ConnectionHealth; gsc: ConnectionHealth; ads: ConnectionHealth };
 }
+
+const NOT_COMPARABLE = "Not enough data in one of the periods";
 
 const KIND_LABEL: Record<string, string> = {
   lead: "Enquiry",
@@ -132,13 +155,13 @@ function SourceCard({
   title,
   icon,
   to,
-  connected,
+  health,
   children,
 }: {
   title: string;
   icon: ReactNode;
   to: string;
-  connected: boolean;
+  health: ConnectionHealth;
   children: ReactNode;
 }) {
   return (
@@ -148,7 +171,9 @@ function SourceCard({
           <span className="text-ink-soft [&_svg]:size-4">{icon}</span>
           <h2 className="font-display text-base text-ink">{title}</h2>
         </div>
-        <Badge tone={connected ? "green" : "slate"}>{connected ? "Connected" : "Not connected"}</Badge>
+        <Badge tone={connectionTone(health.state)} className="whitespace-nowrap">
+          {health.label}
+        </Badge>
       </div>
       <div className="flex-1 px-5 py-4">{children}</div>
       <div className="border-t border-hairline/60 px-5 py-3">
@@ -161,8 +186,20 @@ function SourceCard({
   );
 }
 
-function MiniStat({ label, value, delta, invert = false }: { label: string; value: string; delta?: number | null; invert?: boolean }) {
-  const has = delta !== undefined && delta !== null && Number.isFinite(delta);
+function MiniStat({
+  label,
+  value,
+  delta,
+  invert = false,
+  noDeltaReason,
+}: {
+  label: string;
+  value: string;
+  delta?: number | null;
+  invert?: boolean;
+  noDeltaReason?: string | null;
+}) {
+  const has = !noDeltaReason && delta !== undefined && delta !== null && Number.isFinite(delta);
   const good = has && (invert ? (delta as number) < 0 : (delta as number) > 0);
   const bad = has && (invert ? (delta as number) > 0 : (delta as number) < 0);
   return (
@@ -174,29 +211,56 @@ function MiniStat({ label, value, delta, invert = false }: { label: string; valu
           {(delta as number) > 0 ? "▲" : (delta as number) < 0 ? "▼" : "•"} {fmtPct(Math.abs(delta as number), 0)}
         </p>
       )}
+      {noDeltaReason && (
+        <p className="text-xs">
+          <NoDelta reason={noDeltaReason} />
+        </p>
+      )}
     </div>
   );
 }
 
-function NotConnectedLine({ what }: { what: string }) {
+/**
+ * What a source card says when it has no figures, or above older figures when
+ * the latest import failed. Plain English; the raw error stays collapsed.
+ */
+function HealthNote({ health, hasData }: { health: ConnectionHealth; hasData: boolean }) {
+  if (health.state === "connected") {
+    return hasData ? null : <p className="text-sm text-ink-soft">Connected. Nothing has been imported for this range yet.</p>;
+  }
+  if (health.state === "waiting") {
+    return <p className="text-sm text-ink-soft">Set up. Figures appear after the first daily import.</p>;
+  }
+  const problem = health.state === "needs_access" || health.state === "failing";
   return (
-    <p className="text-sm text-ink-soft">
-      {what} is not connected, so no figures are shown.{" "}
-      <Link to="/admin/traffic/settings" className="font-semibold text-gold hover:underline">
-        See what's missing
-      </Link>
-    </p>
+    <div className={hasData ? "mb-4 space-y-1.5 rounded-xl border border-gold/30 px-3 py-2.5" : "space-y-1.5"}>
+      <p className="text-sm text-ink-soft">
+        {health.message}
+        {hasData && problem && health.lastSuccessAt
+          ? ` Figures below are from the last good import (${fmtDate(health.lastSuccessAt)}).`
+          : ""}
+      </p>
+      {health.action && <p className="text-sm font-semibold text-ink">{health.action}</p>}
+      {health.state === "not_connected" && (
+        <Link to="/admin/traffic/settings" className="text-sm font-semibold text-gold hover:underline">
+          Open Traffic Settings
+        </Link>
+      )}
+      {(health.technical || health.missing.length > 0) && (
+        <TechnicalDetails>
+          {health.missing.length > 0 && <p>Missing server settings: {health.missing.join(", ")}</p>}
+          {health.technical && <p>Last error: {health.technical}</p>}
+        </TechnicalDetails>
+      )}
+    </div>
   );
-}
-
-function NoSyncYet() {
-  return <p className="text-sm text-ink-soft">Connected — waiting for the first sync. Figures appear after it runs.</p>;
 }
 
 export default function TrafficOverview() {
   const [days, setDays] = useState(28);
   const { data, error, loading, reload } = useTrafficApi<OverviewData>(`/overview?days=${days}`, [days]);
   const fp = data?.firstParty;
+  const gaNoDelta = data?.ga4Coverage && !data.ga4Coverage.comparable ? NOT_COMPARABLE : null;
 
   return (
     <div className="space-y-6">
@@ -243,14 +307,33 @@ export default function TrafficOverview() {
             value={fmtDuration(fp.avgSessionSeconds.current)}
             delta={fp.avgSessionSeconds.delta}
           />
-          <KpiTile label="Leads" value={fmtNumber(fp.leads.current)} delta={fp.leads.delta} />
-          <KpiTile label="Customers" value={fmtNumber(fp.customers.current)} delta={fp.customers.delta} />
-          <KpiTile label="Revenue" value={fmtMoney(fp.revenueCents.current)} delta={fp.revenueCents.delta} />
           <KpiTile
-            label="Conversion rate"
+            label="All leads (incl. not tracked)"
+            value={fmtNumber(fp.leads.current)}
+            delta={fp.leads.delta}
+            hint={`${fmtNumber(fp.leadsTracked)} with a tracked visit`}
+          />
+          <KpiTile
+            label="All customers (incl. not tracked)"
+            value={fmtNumber(fp.customers.current)}
+            delta={fp.customers.delta}
+            hint={`${fmtNumber(fp.customersTracked)} with a tracked visit`}
+          />
+          <KpiTile
+            label="All revenue (incl. not tracked)"
+            value={fmtMoney(fp.revenueCents.current)}
+            delta={fp.revenueCents.delta}
+            hint={`${fmtMoney(fp.revenueTrackedCents)} from tracked visits`}
+          />
+          <KpiTile
+            label="Visitor to lead rate"
             value={fmtPct(fp.conversionRate.current)}
             delta={fp.conversionRate.delta}
-            hint={`${fmtNumber(fp.conversions.current)} tracked conversions`}
+            hint={
+              fp.trackedVisitors > 0
+                ? `${plural(fp.leadsTracked, "tracked lead")} from ${plural(fp.trackedVisitors, "tracked visitor")}`
+                : "No tracked visitors in this range"
+            }
           />
         </div>
       ) : null}
@@ -289,12 +372,9 @@ export default function TrafficOverview() {
       {/* Google sources */}
       {data && (
         <div className="grid gap-4 md:grid-cols-3">
-          <SourceCard title="Google Ads" icon={<Megaphone />} to="/admin/traffic/google-ads" connected={data.connections.ads}>
-            {!data.connections.ads ? (
-              <NotConnectedLine what="Google Ads" />
-            ) : !data.ads ? (
-              <NoSyncYet />
-            ) : (
+          <SourceCard title="Google Ads" icon={<Megaphone />} to="/admin/traffic/google-ads" health={data.health.ads}>
+            <HealthNote health={data.health.ads} hasData={!!data.ads} />
+            {data.ads && (
               <div className="grid grid-cols-2 gap-4">
                 <MiniStat label="Spend" value={fmtMoney(data.ads.costCents.current, data.ads.currency ?? "USD")} delta={data.ads.costCents.delta} invert />
                 <MiniStat label="Clicks" value={fmtNumber(data.ads.clicks.current)} delta={data.ads.clicks.delta} />
@@ -303,26 +383,31 @@ export default function TrafficOverview() {
               </div>
             )}
           </SourceCard>
-          <SourceCard title="Google Analytics" icon={<BarChart3 />} to="/admin/traffic/analytics" connected={data.connections.ga4}>
-            {!data.connections.ga4 ? (
-              <NotConnectedLine what="Google Analytics 4" />
-            ) : !data.ga4 ? (
-              <NoSyncYet />
+          <SourceCard title="Google Analytics" icon={<BarChart3 />} to="/admin/traffic/analytics" health={data.health.ga4}>
+            {data.ga4Coverage?.latestDate && data.ga4Coverage.endsBeforeRange ? (
+              <p className="mb-3 text-xs text-ink-soft">
+                Google Analytics data available through {fmtDate(data.ga4Coverage.latestDate)}.
+              </p>
             ) : (
-              <div className="grid grid-cols-2 gap-4">
-                <MiniStat label="Users" value={fmtNumber(data.ga4.users.current)} delta={data.ga4.users.delta} />
-                <MiniStat label="Sessions" value={fmtNumber(data.ga4.sessions.current)} delta={data.ga4.sessions.delta} />
-                <MiniStat label="Page views" value={fmtNumber(data.ga4.pageviews.current)} delta={data.ga4.pageviews.delta} />
-                <MiniStat label="Key events" value={fmtNumber(data.ga4.conversions.current)} delta={data.ga4.conversions.delta} />
-              </div>
+              <HealthNote health={data.health.ga4} hasData={!!data.ga4} />
+            )}
+            {data.ga4Coverage?.latestDate && data.ga4Coverage.endsBeforeRange && data.health.ga4.state !== "connected" && (
+              <HealthNote health={data.health.ga4} hasData={!!data.ga4} />
+            )}
+            {data.ga4 && (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <MiniStat label="Users" value={fmtNumber(data.ga4.users.current)} delta={data.ga4.users.delta} noDeltaReason={gaNoDelta} />
+                  <MiniStat label="Sessions" value={fmtNumber(data.ga4.sessions.current)} delta={data.ga4.sessions.delta} noDeltaReason={gaNoDelta} />
+                  <MiniStat label="Page views" value={fmtNumber(data.ga4.pageviews.current)} delta={data.ga4.pageviews.delta} noDeltaReason={gaNoDelta} />
+                  <MiniStat label="Key events" value={fmtNumber(data.ga4.conversions.current)} delta={data.ga4.conversions.delta} noDeltaReason={gaNoDelta} />
+                </div>
+              </>
             )}
           </SourceCard>
-          <SourceCard title="Organic Search" icon={<Search />} to="/admin/traffic/seo" connected={data.connections.gsc}>
-            {!data.connections.gsc ? (
-              <NotConnectedLine what="Search Console" />
-            ) : !data.gsc ? (
-              <NoSyncYet />
-            ) : (
+          <SourceCard title="Organic Search" icon={<Search />} to="/admin/traffic/seo" health={data.health.gsc}>
+            <HealthNote health={data.health.gsc} hasData={!!data.gsc} />
+            {data.gsc && (
               <div className="grid grid-cols-2 gap-4">
                 <MiniStat label="Clicks" value={fmtNumber(data.gsc.clicks.current)} delta={data.gsc.clicks.delta} />
                 <MiniStat label="Impressions" value={fmtNumber(data.gsc.impressions.current)} delta={data.gsc.impressions.delta} />
@@ -353,7 +438,7 @@ export default function TrafficOverview() {
                 key: p.path,
                 label: p.path,
                 value: p.sessions,
-                sub: p.conversions ? `${fmtNumber(p.conversions)} conv.` : undefined,
+                sub: p.conversions ? plural(p.conversions, "conversion") : undefined,
               }))}
               empty="No sessions in this range yet."
             />
@@ -391,7 +476,7 @@ export default function TrafficOverview() {
                       {v.email && v.name && <p className="truncate text-xs text-ink-soft">{v.email}</p>}
                     </div>
                     <div className="shrink-0 text-right text-xs text-ink-soft">
-                      <p className="font-bold tabular-nums text-ink">{fmtNumber(v.sessions)} visits</p>
+                      <p className="font-bold tabular-nums text-ink">{plural(v.sessions, "visit")}</p>
                       <p>{fmtDateTime(v.lastSeenAt)}</p>
                     </div>
                   </li>
@@ -443,7 +528,7 @@ export default function TrafficOverview() {
       {data && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { to: "/admin/traffic/visitors", label: "Visitor Intelligence", text: "Companies and people visiting your site.", icon: <Users /> },
+            { to: "/admin/traffic/visitors", label: "Visitor Intelligence", text: "Organisations and people visiting your site.", icon: <Users /> },
             { to: "/admin/traffic/attribution", label: "Lead Conversion", text: "Which channels bring leads and sales.", icon: <Globe /> },
             { to: "/admin/traffic/conversions", label: "Conversions", text: "Every tracked enquiry and sale.", icon: <ArrowUpRight /> },
             { to: "/admin/traffic/settings", label: "Traffic Settings", text: "Connections, tracking and syncs.", icon: <Settings2 /> },
@@ -463,7 +548,8 @@ export default function TrafficOverview() {
 
       {data && (
         <p className="text-xs text-ink-soft">
-          Last {data.days} days compared with the {data.days} days before. Revenue: {data.definitions.revenue}{" "}
+          Last {data.days} days compared with the {data.days} days before. Leads, customers and revenue match Lead
+          Conversion and include people with no tracked visit. Visitor to lead rate: {data.definitions.conversionRate}{" "}
           Updated {fmtDateTime(data.generatedAt)}.
         </p>
       )}

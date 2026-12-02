@@ -19,6 +19,7 @@ import {
   type RunReportResponse,
 } from "../../services/traffic/ga4";
 import { captureRealtime, startGaSync, SyncAlreadyRunningError } from "../../services/traffic/ga4Sync";
+import { gaCoverage } from "../../services/traffic/gaCoverage";
 import {
   generateInsights,
   getInsightsRun,
@@ -157,6 +158,12 @@ export function kpisFromReport(resp: RunReportResponse): Kpis {
 export function kpiDeltas(cur: Kpis, prev: Kpis): Record<keyof Kpis, number | null> {
   const out = {} as Record<keyof Kpis, number | null>;
   for (const k of Object.keys(cur) as (keyof Kpis)[]) out[k] = deltaOf(cur[k], prev[k]);
+  return out;
+}
+
+export function nullDeltas(cur: Kpis): Record<keyof Kpis, number | null> {
+  const out = {} as Record<keyof Kpis, number | null>;
+  for (const k of Object.keys(cur) as (keyof Kpis)[]) out[k] = null;
   return out;
 }
 
@@ -374,6 +381,13 @@ adminTrafficAnalyticsRouter.get(
 
     const n = (v: unknown) => Number(v) || 0;
     const run = lastRun[0];
+    const span = gaCoverage({
+      firstDate: coverage[0]?.first_date ?? null,
+      lastDate: coverage[0]?.last_date ?? null,
+      current,
+      previous,
+    });
+    const dataCoverage = { ...span, rangeDays: days };
     res.json({
       connected: true,
       propertyId,
@@ -386,7 +400,10 @@ adminTrafficAnalyticsRouter.get(
       viewAvailable: exclusions.length > 0,
       kpi,
       previousKpi,
-      deltas: kpiDeltas(kpi, previousKpi),
+      // No change is shown when one period has fewer days of data than the
+      // other: comparing 4 days against 28 would read as a fake collapse.
+      deltas: dataCoverage.comparable ? kpiDeltas(kpi, previousKpi) : nullDeltas(kpi),
+      coverage: dataCoverage,
       kpiSource,
       kpiError,
       synced: {
@@ -780,7 +797,7 @@ adminTrafficAnalyticsRouter.post(
   asyncHandler(async (req, res) => {
     const status = ga4Status();
     if (!status.connected) {
-      res.status(503).json({ error: `Google Analytics is not connected. Missing: ${status.missing.join(", ")}.` });
+      res.status(503).json({ error: "Google Analytics is not connected yet. Ask your developer to connect it." });
       return;
     }
     const days = clampDays((req.body as { days?: unknown } | undefined)?.days, 28);
@@ -841,7 +858,7 @@ adminTrafficAnalyticsRouter.post(
   asyncHandler(async (req, res) => {
     const status = ga4Status();
     if (!status.propertyId) {
-      res.status(503).json({ error: "Google Analytics is not connected (TRAFFIC_GA4_PROPERTY_ID is not set)." });
+      res.status(503).json({ error: "Google Analytics is not connected yet. Ask your developer to connect it." });
       return;
     }
     const days = clampDays((req.body as { days?: unknown } | undefined)?.days, 28);
@@ -851,7 +868,7 @@ adminTrafficAnalyticsRouter.post(
       res.json({ ok: true, insights });
     } catch (err) {
       if (err instanceof NoGaDataError) {
-        res.status(409).json({ error: err.message, hint: 'Click "Sync now" first, then generate insights.' });
+        res.status(409).json({ error: err.message, hint: 'Click "Import now" first, then generate insights.' });
         return;
       }
       if (err instanceof InsightsError) {

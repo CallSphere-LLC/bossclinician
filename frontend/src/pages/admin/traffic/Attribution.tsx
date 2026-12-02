@@ -14,6 +14,7 @@ import {
   fmtMoney,
   fmtNumber,
   fmtPct,
+  plural,
   useTrafficApi,
 } from "@/pages/admin/traffic/shared";
 
@@ -38,7 +39,7 @@ const DIMENSIONS: { key: Dimension; label: string }[] = [
   { key: "campaign", label: "Campaign" },
   { key: "landing", label: "Landing page" },
   { key: "referrer", label: "Referrer" },
-  { key: "company", label: "Company" },
+  { key: "company", label: "Organisation" },
 ];
 
 interface RangeJson {
@@ -206,7 +207,7 @@ export default function Attribution() {
       {
         id: "conversionRate",
         accessorFn: (r) => r.conversionRate ?? -1,
-        header: "Visitor → lead",
+        header: "Visitor → lead (tracked)",
         cell: ({ row }) => <Num muted>{fmtPct(row.original.conversionRate)}</Num>,
       },
       { accessorKey: "customers", header: "Customers", cell: ({ row }) => <Num>{fmtNumber(row.original.customers)}</Num> },
@@ -346,7 +347,7 @@ export default function Attribution() {
           Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-28" />)
         ) : (
           <>
-            <KpiTile label="Visitors" value={fmtNumber(f.visitors)} delta={deltaRatio(f.visitors, p.visitors)} hint={`${fmtNumber(f.sessions)} sessions`} />
+            <KpiTile label="Visitors" value={fmtNumber(f.visitors)} delta={deltaRatio(f.visitors, p.visitors)} hint={plural(f.sessions, "session")} />
             <KpiTile
               label="Engaged sessions"
               value={fmtNumber(f.engagedSessions)}
@@ -354,19 +355,23 @@ export default function Attribution() {
               hint={`${fmtPct(f.rates.engagedRate)} of sessions`}
             />
             <KpiTile
-              label="Leads"
+              label="All leads (incl. not tracked)"
               value={fmtNumber(f.leads)}
               delta={deltaRatio(f.leads, p.leads)}
-              hint={`${fmtPct(f.rates.visitorToLead)} of visitors`}
+              hint={
+                f.visitors > 0
+                  ? `${fmtPct(f.rates.visitorToLead)} of tracked visitors became a lead`
+                  : "Visitor to lead rate: — (no tracked visitors)"
+              }
             />
             <KpiTile
-              label="Customers"
+              label="All customers (incl. not tracked)"
               value={fmtNumber(f.customers)}
               delta={deltaRatio(f.customers, p.customers)}
-              hint={`${fmtNumber(f.orders)} orders`}
+              hint={plural(f.orders, "order")}
             />
             <KpiTile
-              label="Revenue"
+              label="All revenue (incl. not tracked)"
               value={fmtMoney(f.revenueCents)}
               delta={deltaRatio(f.revenueCents, p.revenueCents)}
               hint={`${fmtMoney(f.rates.revenuePerLeadCents)} per lead`}
@@ -507,7 +512,7 @@ export default function Attribution() {
                   <h3 className="text-sm font-semibold text-ink">{title}</h3>
                   {dist && (
                     <span className="text-xs text-ink-soft">
-                      <Num muted>{fmtNumber(dist.count)}</Num> people · typical <Num muted>{days(dist.medianDays)}</Num>
+                      <Num muted>{plural(dist.count, "person", "people")}</Num> · typical <Num muted>{days(dist.medianDays)}</Num>
                     </span>
                   )}
                 </div>

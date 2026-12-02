@@ -769,7 +769,7 @@ async function estimateCannibalization(terms: SearchTermOutcomeRow[], start: str
   if (terms.length === 0) return none("No paid search terms in range.");
   const site = trafficEnv().gscSiteUrl;
   if (!site || !serviceAccountConfigured()) {
-    return none("Search Console not connected (TRAFFIC_GSC_SITE_URL and TRAFFIC_GA_SERVICE_ACCOUNT_JSON).");
+    return none("Search Console isn't connected yet.");
   }
   try {
     const token = await getServiceAccountToken(["https://www.googleapis.com/auth/webmasters.readonly"]);

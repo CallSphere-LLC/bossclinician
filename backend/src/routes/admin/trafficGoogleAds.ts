@@ -70,7 +70,7 @@ function requireOwnerOrAdmin(req: Request, _res: Response, next: NextFunction): 
 
 function requireAdsConnected(): void {
   if (!adsConfigured()) {
-    throw serviceUnavailable(`Google Ads is not connected. Missing: ${missingAdsEnv().join(", ")}`);
+    throw serviceUnavailable("Google Ads is not connected yet. Ask your developer to connect it.");
   }
 }
 

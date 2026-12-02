@@ -142,10 +142,23 @@ describe("funnel and breakdown", () => {
     expect(f.orders).toBe(3);
     expect(f.revenueCents).toBe(80_000);
     expect(f.offlineRevenueCents).toBe(10_000);
-    expect(f.rates.visitorToLead).toBeCloseTo(0.02);
+    // Tracked leads only (1 of the 2) over tracked visitors.
+    expect(f.rates.visitorToLead).toBeCloseTo(0.01);
     expect(f.rates.leadToCustomer).toBe(1);
     expect(f.tracking.leadsTracked).toBe(1);
     expect(f.tracking.revenueTrackedCents).toBe(70_000);
+  });
+
+  it("never reports a rate above 100%, and none without tracked visitors", () => {
+    const few = buildFunnel(rows, start, end, { visitors: 0, sessions: 0, engagedSessions: 0 });
+    expect(few.rates.visitorToLead).toBeNull();
+    // Untracked leads can outnumber visitors; the rate still uses tracked ones and is capped.
+    const many = Array.from({ length: 14 }, (_, i) =>
+      row({ contactId: 100 + i, sourceId: String(100 + i), firstTouch: i < 3 ? touch() : null }),
+    );
+    const f = buildFunnel(many, start, end, { visitors: 2, sessions: 2, engagedSessions: 2 });
+    expect(f.leads).toBe(14);
+    expect(f.rates.visitorToLead).toBe(1);
   });
 
   it("first-touch breakdown sums back to the funnel", () => {

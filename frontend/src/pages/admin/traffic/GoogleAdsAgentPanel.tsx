@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { Badge, Button, Input } from "@/pages/admin/ui/primitives";
 import { useConfirm } from "@/pages/admin/ui/Dialog";
-import { SectionCard, fmtDateTime, trafficPost, useTrafficApi } from "@/pages/admin/traffic/shared";
+import { SectionCard, fmtDateTime, trafficPost, useTrafficApi, GoogleError } from "@/pages/admin/traffic/shared";
 import { ACTION_LABEL, type StoredAction, type StoredRecommendation } from "@/pages/admin/traffic/GoogleAdsShared";
 
 /**
@@ -86,12 +86,12 @@ export function ActionRow({
         <p className="text-sm text-ink">{describeAction(action)}</p>
         {action.rationale && <p className="text-sm text-ink-soft">{action.rationale}</p>}
         {action.estimatedImpact && <p className="text-xs text-ink-soft">Expected: {action.estimatedImpact}</p>}
-        {action.result && action.status !== "proposed" && (
-          <p className={action.status === "failed" ? "text-xs text-red-300" : "text-xs text-ink-soft"}>
-            {action.status === "failed" ? "Google said: " : "Result: "}
-            {action.result}
-          </p>
-        )}
+        {action.result && action.status !== "proposed" &&
+          (action.status === "failed" ? (
+            <GoogleError raw={action.result} className="text-xs text-red-300" />
+          ) : (
+            <p className="text-xs text-ink-soft">Result: {action.result}</p>
+          ))}
         {action.decidedBy && (
           <p className="text-xs text-ink-soft">
             {action.status === "dismissed" ? "Dismissed" : "Decided"} by {action.decidedBy} · {fmtDateTime(action.decidedAt)}
