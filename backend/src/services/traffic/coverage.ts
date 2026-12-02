@@ -85,8 +85,24 @@ export function pickNextChunk(
 
 /* ------------------------------------------------------------- sitemap */
 
+/**
+ * The pod cannot reach the site's own public address (cluster egress refuses the
+ * hairpin), and this process serves /sitemap.xml itself (routes/public/seo.ts),
+ * so a sitemap on the public origin is read over loopback. Anything else is
+ * fetched as given.
+ */
+function loopbackFor(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.origin !== new URL(env.publicSiteUrl).origin) return url;
+    return `http://127.0.0.1:${env.port}${u.pathname}${u.search}`;
+  } catch {
+    return url;
+  }
+}
+
 async function fetchXml(url: string): Promise<string> {
-  const res = await fetch(url, {
+  const res = await fetch(loopbackFor(url), {
     headers: { Accept: "application/xml,text/xml;q=0.9,*/*;q=0.5" },
     signal: AbortSignal.timeout(20_000),
   });
