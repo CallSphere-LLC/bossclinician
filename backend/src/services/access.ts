@@ -297,6 +297,21 @@ export async function hasProductAccess(memberId: number, productId: number): Pro
   return res.rows.length > 0;
 }
 
+// Used in product download queries where products and access grants are aliased as p and g.
+export const ORIGINAL_DOWNLOAD_ELIGIBILITY =
+  `(p.legacy_downloads_cutoff_at IS NULL OR g.granted_at < p.legacy_downloads_cutoff_at)`;
+
+export async function hasOriginalProductDownloadAccess(memberId: number, productId: number): Promise<boolean> {
+  const result = await pool.query(
+    `SELECT 1 FROM products p JOIN access_grants g ON g.product_id = p.id
+      WHERE p.id = $1 AND g.member_id = $2 AND g.status = 'active'
+        AND (g.expires_at IS NULL OR g.expires_at > now()) AND ${ORIGINAL_DOWNLOAD_ELIGIBILITY}
+      LIMIT 1`,
+    [productId, memberId]
+  );
+  return result.rows.length > 0;
+}
+
 /**
  * The course whose lessons a product (aliased `p`) opens, as SQL.
  *

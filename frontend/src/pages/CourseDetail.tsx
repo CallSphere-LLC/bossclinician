@@ -1,4 +1,4 @@
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { motion } from "motion/react";
 import { Check, Clock, Lock, PlayCircle, ShieldCheck } from "lucide-react";
 import { Seo } from "@/components/Seo";
@@ -61,7 +61,6 @@ function lessonCount(modules: CurriculumModule[]): number {
 export default function CourseDetail({ slugOverride }: { slugOverride?: string } = {}) {
   const { slug: routeSlug = "" } = useParams();
   const slug = slugOverride || routeSlug;
-  const [search] = useSearchParams();
   const { origin } = useHeadContext();
   const reduceMotion = useEntranceMotion();
 
@@ -73,14 +72,20 @@ export default function CourseDetail({ slugOverride }: { slugOverride?: string }
     { revalidateForMembers: true },
   );
 
-  if (slug === "private-practice-protection-pack" && search.get("preview") === "2027") {
+  if (slug === "private-practice-protection-pack" && request.status === "ready") {
+    const offer = request.data.offers.find((item) => item.slug === slug && item.available && !saleClosed(item.deadline));
+    const purchase = request.data.owned
+      ? '<a class="btn" href="/library/private-practice-protection-pack">Access your resources</a>'
+      : offer
+        ? '<a class="btn" href="/checkout/private-practice-protection-pack">Get the Practice Protection Pack</a>'
+        : '<p>Checkout is currently unavailable.</p>';
+    const asset = protectionPreview
+      .replace('<div class="price">$197</div>', offer ? `<div class="price">${priceLabel(offer)}</div>` : "")
+      .replace('<span class="btn" aria-disabled="true">Checkout opens after approval</span>', purchase);
     return (
       <>
-        <Seo title="Private Practice Protection Pack: 2027 Expanded Edition" noindex />
-        <p role="status" className="bg-gold/10 px-5 py-3 text-center text-sm text-ink">
-          Draft for owner review. Proposed introductory price $197. Regular price $297. Checkout is closed.
-        </p>
-        <div className="protection-edition-preview" dangerouslySetInnerHTML={{ __html: protectionPreview }} />
+        <Seo title="Private Practice Protection Pack: 2027 Expanded Edition" canonicalPath="/courses/private-practice-protection-pack" />
+        <div className="protection-edition-preview" dangerouslySetInnerHTML={{ __html: asset }} />
       </>
     );
   }

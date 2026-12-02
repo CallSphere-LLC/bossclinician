@@ -10,6 +10,7 @@ import type { AuthedMember } from "../../middleware/memberAuth";
 import {
   PRODUCT_CONTENT_COURSE_ID,
   hasProductAccess,
+  hasOriginalProductDownloadAccess,
   listMemberProducts,
   mayEnterCommunity,
 } from "../../services/access";
@@ -575,7 +576,8 @@ memberLibraryRouter.get(
     }
 
     if (product.kind === "download") {
-      const files = await loadProductFiles(product.id);
+      const files = await hasOriginalProductDownloadAccess(member.id, product.id)
+        ? await loadProductFiles(product.id) : [];
       if (product.course_id !== null) {
         const course = await loadCourseForMember(member.id, product.course_id);
         if (course && course.modules.some((module) => module.lessons.length > 0)) {

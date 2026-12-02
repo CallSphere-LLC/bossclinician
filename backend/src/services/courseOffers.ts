@@ -94,7 +94,7 @@ export async function loadPublicCourseOffers(courseId: number) {
        FROM offers o
        JOIN offer_products op ON op.offer_id = o.id
        JOIN products p ON p.id = op.product_id
-      WHERE COALESCE(p.course_id, p.legacy_course_id) = $1 AND o.status = 'published'
+      WHERE (p.course_id = $1 OR (p.legacy_course_id = $1 AND (p.course_id IS NULL OR p.kind = 'download'))) AND o.status = 'published'
       ORDER BY o.amount_cents`,
     [courseId],
   );

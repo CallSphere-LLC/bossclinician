@@ -5,7 +5,7 @@ import { pool } from "../../db/pool";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { notFound, unauthorized } from "../../utils/httpError";
 import { denyImpersonation, type AuthedMember } from "../../middleware/memberAuth";
-import { hasCourseAccess, hasProductAccess } from "../../services/access";
+import { hasCourseAccess, hasOriginalProductDownloadAccess, ORIGINAL_DOWNLOAD_ELIGIBILITY } from "../../services/access";
 import { loadLessonStatesForMember, loadMemberLesson } from "../../services/curriculum";
 import {
   DOWNLOAD_TTL_SECONDS,
@@ -214,7 +214,7 @@ export async function loadEntitledFile(
     );
     const row = found.rows[0];
     if (!row) throw notFound(NOT_FOUND);
-    if (!(await hasProductAccess(memberId, row.product_id))) throw notFound(NOT_FOUND);
+    if (!(await hasOriginalProductDownloadAccess(memberId, row.product_id))) throw notFound(NOT_FOUND);
     return toEntitledFile("product", row);
   }
 
@@ -410,7 +410,7 @@ memberDownloadsRouter.get(
            JOIN products p      ON p.id = pf.product_id
            JOIN access_grants g ON g.product_id = p.id AND g.member_id = $1
           WHERE g.status = 'active' AND (g.expires_at IS NULL OR g.expires_at > now())
-            AND p.status <> 'archived'
+            AND p.status <> 'archived' AND ${ORIGINAL_DOWNLOAD_ELIGIBILITY}
           ORDER BY p.title, pf.sort, pf.id`,
         [member.id]
       ),

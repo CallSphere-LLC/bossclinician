@@ -20,7 +20,7 @@
  * and nothing links here. Flip to true together with the data script's
  * `--publish-redirect` step (data/262-not-everyones-therapist.cjs).
  */
-export const NET_PUBLISHED = false;
+export const NET_PUBLISHED = true;
 export const NET_PREVIEW_PARAM = "net";
 
 /** The canonical address once published. */

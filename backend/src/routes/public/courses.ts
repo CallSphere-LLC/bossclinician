@@ -87,7 +87,7 @@ coursesRouter.get(
       const grant = await pool.query(
         `SELECT 1 FROM access_grants g
            JOIN products p ON p.id = g.product_id
-          WHERE g.member_id = $1 AND COALESCE(p.course_id, p.legacy_course_id) = $2 AND g.status = 'active'
+          WHERE g.member_id = $1 AND (p.course_id = $2 OR (p.legacy_course_id = $2 AND (p.course_id IS NULL OR p.kind = 'download'))) AND g.status = 'active'
             AND (g.expires_at IS NULL OR g.expires_at > now())
           LIMIT 1`,
         [req.member.id, course.id]

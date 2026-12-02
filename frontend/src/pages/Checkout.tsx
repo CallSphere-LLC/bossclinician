@@ -327,7 +327,7 @@ export default function Checkout() {
           </div>
         )}
         <CheckoutExperience
-          offer={offerSlug === "not-everyones-therapist-review"
+          offer={(offerSlug === "therapist-niche-clarity-accelerator" || offerSlug === "not-everyones-therapist-review")
             ? { ...offer, initialCouponCode: new URLSearchParams(location.search).get("coupon")?.trim().slice(0, 80) }
             : offer}
           sale={sale}
@@ -1128,10 +1128,10 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
           )}
 
           {offer.bumps.length > 0 && (
-            <Fieldset legend={offer.slug === "not-everyones-therapist-review" ? "Exclusive Checkout Offer" : "Add these too"}>
+            <Fieldset legend={(offer.slug === "therapist-niche-clarity-accelerator" || offer.slug === "not-everyones-therapist-review") ? "Exclusive Checkout Offer" : "Add these too"}>
               <OrderBumps
                 bumps={offer.bumps}
-                exclusiveWorkbook={offer.slug === "not-everyones-therapist-review"}
+                exclusiveWorkbook={(offer.slug === "therapist-niche-clarity-accelerator" || offer.slug === "not-everyones-therapist-review")}
                 selected={selectedBumps}
                 disabled={locked}
                 onToggle={toggleBump}
