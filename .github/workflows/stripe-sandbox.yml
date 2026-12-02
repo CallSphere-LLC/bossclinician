@@ -1,0 +1,124 @@
+name: Stripe sandbox checkout
+
+# One isolated Stripe test-mode purchase of the Group Practice Edition, end to
+# end, before the offer is switched on. This branch only: it is never merged.
+#
+# Nothing here holds a credential. The Stripe account is an unclaimed sandbox
+# the Stripe CLI creates for this run, its key is checked to be a test-mode key
+# before use, and the database is the job's own Postgres container.
+
+on:
+  push:
+    branches: ['gpe-activation-20261201-sandbox']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stripe-sandbox-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sandbox:
+    name: Group Practice Edition, $97 test-mode checkout
+    runs-on: [self-hosted, central-biggestserver, general-ci]
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: boss
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 127.0.0.1::5432
+        options: --health-cmd "pg_isready -U boss" --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Normalize tracked source permissions
+        if: runner.environment == 'self-hosted'
+        run: python3 /usr/local/lib/central-ci/normalize_checkout.py
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install (fails if package-lock.json is out of sync)
+        run: npm ci
+      - name: Stripe CLI, pinned (the build used for the 1 December Protection Pack run)
+        env:
+          STRIPE_CLI_URL: https://github.com/stripe/stripe-cli/releases/download/v1.55.17/stripe_1.55.17_linux_x86_64.tar.gz
+          STRIPE_CLI_SHA256: 70a049329a4e470948678403106b9dcef944702cb92dbe38ae3cda7d876c0bcd
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/stripe-sandbox"
+          cd "$RUNNER_TEMP/stripe-sandbox"
+          curl -fsSL --max-time 90 "$STRIPE_CLI_URL" -o stripe.tar.gz
+          echo "$STRIPE_CLI_SHA256  stripe.tar.gz" | sha256sum -c -
+          tar -xzf stripe.tar.gz stripe
+          ./stripe version
+      - name: Isolated sandbox, signed webhooks, one $97 test payment
+        env:
+          TEST_DATABASE_URL: postgres://boss:ci@localhost:${{ job.services.postgres.ports['5432'] }}/postgres
+          NODE_ENV: test
+          WORKER_ENABLED: 'false'
+          STRIPE_SANDBOX_RUN: '1'
+          SANDBOX_APP_PORT: '15510'
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/stripe-sandbox"
+          cli() { "$work/stripe" --config "$work/isolated.toml" --color off "$@"; }
+          redact() { sed -E 's/(sk|rk|rkcs|pk|whsec)_[A-Za-z0-9_]{8,}/[redacted]/g'; }
+          listener=""
+          cleanup() {
+            if [ -n "$listener" ]; then kill "$listener" 2>/dev/null || true; fi
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+
+          # An unclaimed sandbox account of its own: no key of ours is involved.
+          if ! timeout 60 "$work/stripe" --config "$work/isolated.toml" --color off \
+               sandbox create --email qa-bossclinician@example.com --non-interactive > "$work/provision.log" 2>&1; then
+            echo "::error::Stripe sandbox could not be created"
+            redact < "$work/provision.log" | tail -20
+            exit 1
+          fi
+          test -s "$work/isolated.toml"
+          key=$(python3 -c 'import re,sys; print(re.search(r"^\s*test_mode_api_key\s*=\s*[\x27\x22]([^\x27\x22]+)", open(sys.argv[1]).read(), re.M).group(1))' "$work/isolated.toml")
+          echo "::add-mask::$key"
+          case "$key" in
+            sk_test_*|rk_test_*|rkcs_test_*) ;;
+            *) echo "::error::The sandbox key is not a test-mode key"; exit 1 ;;
+          esac
+          livemode=$(cli get /v1/balance 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin).get("livemode"))')
+          echo "Stripe sandbox balance livemode: $livemode"
+          test "$livemode" = "False"
+
+          cli listen --events payment_intent.succeeded \
+            --forward-to "http://127.0.0.1:${SANDBOX_APP_PORT}/api/stripe/webhook" > "$work/listen.log" 2>&1 &
+          listener=$!
+          secret=""
+          for _ in $(seq 1 40); do
+            secret=$(grep -oE 'whsec_[A-Za-z0-9]+' "$work/listen.log" | head -1 || true)
+            [ -n "$secret" ] && break
+            sleep 1
+          done
+          if [ -z "$secret" ]; then
+            echo "::error::stripe listen did not report a signing secret"
+            redact < "$work/listen.log" | tail -20
+            exit 1
+          fi
+          echo "::add-mask::$secret"
+          echo "Sandbox webhook signing ready."
+
+          status=0
+          STRIPE_SECRET_KEY="$key" STRIPE_WEBHOOK_SECRET="$secret" \
+            npx vitest run src/testing/groupPracticeEdition.sandbox.test.ts > "$work/test.log" 2>&1 || status=$?
+          redact < "$work/test.log"
+          echo "--- webhook deliveries (stripe listen) ---"
+          grep -E 'payment_intent|POST|\[[0-9]{3}\]' "$work/listen.log" | redact | tail -20 || true
+          exit "$status"

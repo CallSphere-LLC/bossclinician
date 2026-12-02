@@ -26,7 +26,7 @@ on:
 
     # Dependabot branches already run CI through their pull requests.
 
-    branches-ignore: ['dependabot/**']
+    branches-ignore: ['dependabot/**', 'gpe-activation-20261201-sandbox']
 
   workflow_call:
 
