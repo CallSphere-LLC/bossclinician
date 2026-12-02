@@ -108,8 +108,8 @@ export const PUBLIC_ROUTES: readonly { path: string; Component: RouteComponent }
   // NET_PUBLISHED (content/notEveryonesTherapist.ts); the old address is the
   // course page until then and a redirect after.
   { path: "/not-everyones-therapist", Component: lazyRoute(() => import("@/pages/NotEveryonesTherapist")) },
-  // Row 266: Profile to Profit Group Practice Edition, a draft held behind
-  // ?preview=gpe until GPE_PUBLISHED (pages/ProfileToProfitGroupEdition.tsx).
+  // Row 266: Profile to Profit Group Practice Edition, published 1 Dec 2026
+  // (GPE_PUBLISHED in pages/ProfileToProfitGroupEdition.tsx).
   { path: "/profile-to-profit-group-practice-edition", Component: lazyRoute(() => import("@/pages/ProfileToProfitGroupEdition")) },
   {
     path: "/courses/therapist-niche-clarity-accelerator",

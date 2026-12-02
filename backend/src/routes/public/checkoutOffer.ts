@@ -18,7 +18,8 @@ import {
   refuseRequirementsInCart,
 } from "../../services/checkoutRequirements";
 import { asyncHandler } from "../../utils/asyncHandler";
-import { badRequest, forbidden, notFound, serviceUnavailable } from "../../utils/httpError";
+import { badRequest, conflict, forbidden, notFound, serviceUnavailable } from "../../utils/httpError";
+import { purchaseBlockFor } from "../../services/singlePurchase";
 import { stripe } from "../../stripe/client";
 import { env, stripeEnabled, stripeTestMode } from "../../config/env";
 import { optionalMember } from "../../middleware/memberAuth";
@@ -846,6 +847,23 @@ checkoutOfferRouter.post(
     if (body.giftRecipientEmail) {
       const giftValidation = await validateCollectedEmail(body.giftRecipientEmail);
       if (!giftValidation.accepted) throw badRequest(giftValidation.reason || "Please check the gift recipient email address.");
+    }
+    // Row 266: an offer that is held once is not sold twice. Asked of whoever
+    // would receive the access (the gift's recipient, else the buyer), before
+    // anything is recorded or charged. No query for any other offer.
+    const purchaseBlock = await purchaseBlockFor(
+      baseOffer,
+      body.giftRecipientEmail ? { email: body.giftRecipientEmail } : { memberId, email },
+    );
+    if (purchaseBlock) {
+      throw conflict(
+        body.giftRecipientEmail
+          ? `The person you are buying this for already has access to ${baseOffer.title}.`
+          : req.member
+            ? purchaseBlock.message
+            : `${purchaseBlock.message} Sign in to open it from your library.`,
+        { code: "already_has_access", href: purchaseBlock.href, linkLabel: purchaseBlock.linkLabel },
+      );
     }
     // QA rows 202-203: boxes, agreements and invitations the owner switched on.
     // Checked before any order or charge exists; null when none are on.
