@@ -11,8 +11,11 @@ import ProfileToProfitGroupEdition, {
   GPE_PATH,
   GPE_PUBLISHED,
   gpePageHtml,
+  gpePurchaseAfterError,
   gpePurchaseFor,
 } from "./ProfileToProfitGroupEdition";
+import { OfferClosedError } from "@/lib/commerceApi";
+import { MemberApiError } from "@/lib/memberApi";
 import { SsrProvider } from "@/ssr/context";
 import type { HeadDescriptor } from "@/seo/types";
 
@@ -124,10 +127,20 @@ describe("who is offered the checkout", () => {
     expect(page).not.toContain(GPE_CHECKOUT_PATH);
   });
 
-  it("says so, with no checkout link, when the checkout cannot be opened", () => {
+  it("says so, with no checkout link, when the checkout is shut", () => {
     const page = gpePageHtml({ kind: "unavailable" });
     expect(page).toContain("Checkout is currently unavailable.");
     expect(page).not.toContain(GPE_CHECKOUT_PATH);
+    for (const status of [404, 410, 503]) {
+      expect(gpePurchaseAfterError(new MemberApiError("closed", status)), String(status)).toEqual({ kind: "unavailable" });
+    }
+    expect(gpePurchaseAfterError(new OfferClosedError("This offer has ended.", "/courses"))).toEqual({ kind: "unavailable" });
+  });
+
+  it("keeps the buy button through a passing network or server error", () => {
+    expect(gpePurchaseAfterError(new TypeError("Failed to fetch"))).toEqual({ kind: "checkout" });
+    expect(gpePurchaseAfterError(new MemberApiError("Something went wrong", 500))).toEqual({ kind: "checkout" });
+    expect(gpePurchaseAfterError(new MemberApiError("Too many requests", 429))).toEqual({ kind: "checkout" });
   });
 });
 

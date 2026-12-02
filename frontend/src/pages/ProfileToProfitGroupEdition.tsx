@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { Seo } from "@/components/Seo";
 import { useHashScroll } from "@/hooks/useHashScroll";
-import { commerceApi, type PublicOffer } from "@/lib/commerceApi";
+import { OfferClosedError, commerceApi, type PublicOffer } from "@/lib/commerceApi";
+import { MemberApiError } from "@/lib/memberApi";
 import source from "@/content/ownerPreviews/group-edition.html?raw";
 import "@/content/ownerPreviews/group-edition.css";
 
@@ -39,6 +40,17 @@ export function gpePurchaseFor(offer: Pick<PublicOffer, "slug" | "alreadyOwned" 
   return { kind: "checkout" };
 }
 
+/**
+ * When the offer cannot be read. Only an answer that says the checkout is shut
+ * (not published, sale closed, files not deliverable) takes the button away; a
+ * dropped connection or a server hiccup leaves it, and the checkout page then
+ * speaks for itself.
+ */
+export function gpePurchaseAfterError(err: unknown): GpePurchase {
+  const status = err instanceof OfferClosedError ? 410 : err instanceof MemberApiError ? err.status : null;
+  return status === 404 || status === 410 || status === 503 ? { kind: "unavailable" } : { kind: "checkout" };
+}
+
 /** Her page with the offer box's button set for this visitor. Every other link is hers. */
 export function gpePageHtml(purchase: GpePurchase): string {
   if (purchase.kind === "checkout") return source;
@@ -57,7 +69,7 @@ export default function ProfileToProfitGroupEdition() {
 
   // The server render and the first paint link to the checkout, which is right
   // for nearly everyone and works with no script. Signed-in members are then
-  // asked about, and a checkout that cannot be opened says so.
+  // asked about, and a checkout that is shut says so.
   const [purchase, setPurchase] = useState<GpePurchase>({ kind: "checkout" });
   useEffect(() => {
     if (!GPE_PUBLISHED) return;
@@ -67,8 +79,8 @@ export default function ProfileToProfitGroupEdition() {
       .then((offer) => {
         if (live) setPurchase(gpePurchaseFor(offer));
       })
-      .catch(() => {
-        if (live) setPurchase({ kind: "unavailable" });
+      .catch((err: unknown) => {
+        if (live) setPurchase(gpePurchaseAfterError(err));
       });
     return () => {
       live = false;
