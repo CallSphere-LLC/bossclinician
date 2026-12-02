@@ -81,8 +81,10 @@ jobs:
           trap cleanup EXIT
 
           # An unclaimed sandbox account of its own: no key of ours is involved.
+          # One placeholder address per run: after the first run the CLI could no
+          # longer provision one for the address used on 1 December.
           if ! timeout 60 "$work/stripe" --config "$work/isolated.toml" --color off \
-               sandbox create --email qa-bossclinician@example.com --non-interactive > "$work/provision.log" 2>&1; then
+               sandbox create --email "qa-bossclinician-${GITHUB_RUN_ID}@example.com" --non-interactive > "$work/provision.log" 2>&1; then
             echo "::error::Stripe sandbox could not be created"
             redact < "$work/provision.log" | tail -20
             exit 1

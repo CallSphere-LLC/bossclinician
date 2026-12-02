@@ -230,7 +230,7 @@ const FILES = [
         `SELECT id, member_id, total_cents, checkout_acknowledgments FROM orders WHERE stripe_payment_intent_id = $1`,
         [intentId],
       );
-      expect(paid.total_cents).toBe(9700);
+      expect(Number(paid.total_cents)).toBe(9700);
 
       // The accepted license version and the time it was accepted, on the order.
       const license = paid.checkout_acknowledgments.find((item) => item.key === LICENSE_BOX.key);
@@ -244,8 +244,8 @@ const FILES = [
         (await one<{ n: number }>(`SELECT count(*)::int AS n FROM access_grants WHERE product_id = $1 AND status = 'active'`, [productId])).n === 1,
       );
       const grant = await one<{ member_id: number; order_id: number }>(`SELECT member_id, order_id FROM access_grants WHERE product_id = $1`, [productId]);
-      expect(grant.order_id).toBe(paid.id);
-      const buyer = { id: grant.member_id, email: buyerEmail };
+      expect(Number(grant.order_id)).toBe(Number(paid.id));
+      const buyer = { id: Number(grant.member_id), email: buyerEmail };
       expect((await one<{ email: string }>(`SELECT email::text AS email FROM members WHERE id = $1`, [buyer.id])).email).toBe(buyerEmail);
 
       // Receipt: generated. Every email is captured by the mock above, so none
