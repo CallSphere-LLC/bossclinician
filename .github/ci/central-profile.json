@@ -43,7 +43,7 @@
   ],
   "deployment": {
     "app": "bossclinician",
-    "host": "ci-server-64gbRam"
+    "host": "ci-biggestServer"
   },
   "named_contexts": {
     "aws_identity_helper": {
