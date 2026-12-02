@@ -79,8 +79,12 @@ export async function createTestDatabase(label: string): Promise<{
       await cleanup.connect();
       // Terminate stragglers first: DROP DATABASE fails while any connection
       // remains, and a failed cleanup leaves a database behind on every run.
+      // Client connections only. An autovacuum worker that happens to be in the
+      // scratch database cannot be signalled by a plain owner role (PostgreSQL
+      // answers 42501), and DROP DATABASE stops such workers itself.
       await cleanup.query(
-        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1`,
+        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+          WHERE datname = $1 AND backend_type = 'client backend'`,
         [dbName]
       );
       await cleanup.query(`DROP DATABASE IF EXISTS ${dbName}`);
