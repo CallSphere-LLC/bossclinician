@@ -1136,6 +1136,10 @@ export const MERGEABLE_TABLES = [
   "club_bonus_windows",
   "retreat_feedback",
   "retreat_interest",
+  // Dec 2026 (migration 244): the person's tracked visits and the conversions
+  // credited to them follow the survivor (neither is unique on contact_id).
+  "traffic_visitors",
+  "traffic_conversions",
 ] as const;
 
 const mergeSchema = z.object({
