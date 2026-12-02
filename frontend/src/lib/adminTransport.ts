@@ -1,4 +1,5 @@
 /** Admin credentials exist only in server-issued HttpOnly cookies. */
+import { withVisitorHeader } from "@/lib/trafficTracker";
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api";
 let refreshInFlight: Promise<boolean> | null = null;
 
@@ -19,7 +20,8 @@ export function refreshAdminSession(): Promise<boolean> {
 export async function sessionFetch(input: RequestInfo | URL, options: RequestInit = {}, useAdminSession = false): Promise<Response> {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   const adminRequest = useAdminSession || /\/admin(?:\/|\?|$)/.test(url);
-  if (!adminRequest) return fetch(input, options);
+  // Public POSTs carry the analytics visitor key (consent-gated) so a booking, form or quiz links to its visit.
+  if (!adminRequest) return fetch(input, url.startsWith("/") ? withVisitorHeader(options) : options);
   const init = { ...options, credentials: "include" as const };
   const response = await fetch(input, init);
   const authAction = /\/admin\/(login|logout|refresh)(?:\?|$)/.test(url);

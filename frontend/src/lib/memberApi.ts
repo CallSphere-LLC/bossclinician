@@ -20,6 +20,7 @@ import {
   noteSignOutReason,
   type SessionPolicyPayload,
 } from "@/lib/memberSessionPolicy";
+import { visitorHeaders } from "@/lib/trafficTracker";
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api";
 
@@ -225,6 +226,10 @@ async function authedFetch(path: string, options: RequestOptions = {}): Promise<
       headers.set("Content-Type", "application/json");
     }
     if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    // Checkout links the order to the visit behind it (analytics consent only).
+    if (path.startsWith("/checkout/")) {
+      for (const [name, value] of Object.entries(visitorHeaders(init.method))) if (!headers.has(name)) headers.set(name, value);
+    }
     return fetch(`${API_BASE}${path}`, { ...init, headers, credentials: "include" });
   };
 

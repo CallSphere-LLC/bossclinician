@@ -39,6 +39,7 @@ describe("the sidebar's shape", () => {
       "Marketing",
       "Contacts",
       "Analytics",
+      "Website Traffic",
       "Settings",
     ]);
   });
@@ -104,6 +105,15 @@ describe("the sidebar's shape", () => {
       "/admin/analytics/reports",
       // Added since (row 171), not moved: the Engagement report.
       "/admin/analytics/engagement",
+      // Added since (Dec 2026), not moved: the Website Traffic group.
+      "/admin/traffic",
+      "/admin/traffic/visitors",
+      "/admin/traffic/attribution",
+      "/admin/traffic/conversions",
+      "/admin/traffic/google-ads",
+      "/admin/traffic/analytics",
+      "/admin/traffic/seo",
+      "/admin/traffic/settings",
       "/admin/settings",
     ];
     expect([...sidebarTargets()].sort()).toEqual([...before].sort());

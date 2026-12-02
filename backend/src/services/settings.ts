@@ -124,6 +124,11 @@ export const SETTING_GROUPS: SettingGroupDefinition[] = [
     label: "Connected services",
     description: "Tracking and the other tools you plug in.",
   },
+  {
+    key: "traffic",
+    label: "Website traffic",
+    description: "Visitor tracking on your site, and what is synced with Google.",
+  },
 ];
 
 /* ------------------------------------------------------------- definitions */
@@ -760,6 +765,78 @@ export const SETTING_DEFINITIONS: SettingDefinition[] = [
       },
       { name: "metaPixelId", label: "Facebook pixel ID", type: "text" },
       { name: "metaAccessToken", label: "Facebook access token", type: "secret" },
+    ],
+  },
+  {
+    // Website Traffic section (services/traffic/settings.ts reads it). The
+    // Google account ids are NOT here on purpose: they come from env only, so a
+    // shared token can never be pointed at another account from this screen.
+    // IP truncation is not a switch either — it is always on.
+    key: "traffic",
+    group: "traffic",
+    label: "Website traffic",
+    description: "First-party visitor tracking (only for visitors who accept analytics cookies).",
+    defaults: {
+      trackingEnabled: true,
+      botFiltering: true,
+      excludeInternalContacts: true,
+      adsAutoUploadConversions: false,
+      aiAgentAutoRun: false,
+      retentionMonths: 13,
+      excludedIps: "",
+      excludedPaths: "",
+    },
+    fields: [
+      {
+        name: "trackingEnabled",
+        label: "Track website visits",
+        help: "Off stops recording new visits. Nothing already recorded is deleted.",
+        type: "boolean",
+      },
+      {
+        name: "botFiltering",
+        label: "Leave out bots and crawlers",
+        help: "Search engine crawlers and automated traffic are kept out of every figure.",
+        type: "boolean",
+      },
+      {
+        name: "excludeInternalContacts",
+        label: "Leave out your own team",
+        help: "Visits by contacts marked internal are not counted.",
+        type: "boolean",
+      },
+      {
+        name: "adsAutoUploadConversions",
+        label: "Send sales and leads back to Google Ads automatically",
+        help: "Only for visits that came from a Google ad. Off means nothing is sent to Google Ads.",
+        type: "boolean",
+      },
+      {
+        name: "aiAgentAutoRun",
+        label: "Let the ads assistant review your campaigns on its own",
+        help: "It only suggests changes; nothing changes in Google Ads until you approve it.",
+        type: "boolean",
+      },
+      {
+        name: "retentionMonths",
+        label: "Keep visit history for",
+        type: "number",
+        min: 1,
+        max: 25,
+        unit: "months",
+      },
+      {
+        name: "excludedIps",
+        label: "Don't track these addresses",
+        help: "One per line. A full address or the start of one (e.g. 203.0.113.).",
+        type: "longtext",
+      },
+      {
+        name: "excludedPaths",
+        label: "Don't track these pages",
+        help: "One per line, starting with / — a page and everything under it.",
+        type: "longtext",
+      },
     ],
   },
 ];

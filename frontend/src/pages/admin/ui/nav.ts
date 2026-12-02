@@ -6,6 +6,7 @@ import {
   Megaphone,
   Package,
   Settings,
+  TrendingUp,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -196,6 +197,24 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/admin/analytics/reports", label: "Reports", ready: true },
       // Row 171: who watched which lesson video, who came to which live session.
       { to: "/admin/analytics/engagement", label: "Engagement", ready: true },
+    ],
+  },
+  {
+    // Website Traffic: first-party visitor tracking plus Google Ads, Analytics
+    // and Search Console, ported from the CallSphere console. Not a Kajabi
+    // group, so it sits after Kajabi's own Analytics.
+    id: "traffic",
+    label: "Website Traffic",
+    icon: TrendingUp,
+    children: [
+      { to: "/admin/traffic", label: "Overview", ready: true },
+      { to: "/admin/traffic/visitors", label: "Visitor Intelligence", ready: true },
+      { to: "/admin/traffic/attribution", label: "Lead Conversion", ready: true },
+      { to: "/admin/traffic/conversions", label: "Conversions", ready: true },
+      { to: "/admin/traffic/google-ads", label: "Google Ads", ready: true },
+      { to: "/admin/traffic/analytics", label: "Google Analytics", ready: true },
+      { to: "/admin/traffic/seo", label: "Organic Search (SEO)", ready: true },
+      { to: "/admin/traffic/settings", label: "Traffic Settings", ready: true },
     ],
   },
   {

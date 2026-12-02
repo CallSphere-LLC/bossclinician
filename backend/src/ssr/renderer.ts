@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pool } from "../db/pool";
 import { env } from "../config/env";
+import { siteVerificationMetaTag } from "../services/traffic/searchConsole";
 
 /**
  * Server-side rendering for the public marketing pages.
@@ -170,7 +171,7 @@ export async function renderPage(
   if (!shell) return null;
 
   const ssr = loadBundle();
-  if (!ssr) return { html: shell, status: 200 };
+  if (!ssr) return { html: shell.replace(HEAD_MARKER, () => siteVerificationMetaTag()), status: 200 };
 
   try {
     const payload: SsrPayload = {
@@ -186,7 +187,7 @@ export async function renderPage(
     const result = await ssr.render(url, payload);
 
     return {
-      html: composeDocument(shell, `${result.head}\n    ${result.bootstrap}`, result.html),
+      html: composeDocument(shell, `${siteVerificationMetaTag()}${result.head}\n    ${result.bootstrap}`, result.html),
       status: result.status,
     };
   } catch (err) {
@@ -194,6 +195,6 @@ export async function renderPage(
     // `%o` in a path would swallow the stack trace), and JSON-quoted so it cannot
     // end the line and start a forged one.
     console.error("[ssr] %s fell back to the client:", JSON.stringify(url), (err as Error).stack);
-    return { html: shell, status: 200 };
+    return { html: shell.replace(HEAD_MARKER, () => siteVerificationMetaTag()), status: 200 };
   }
 }

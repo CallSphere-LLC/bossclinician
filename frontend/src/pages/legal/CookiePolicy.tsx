@@ -17,7 +17,7 @@ import { cn } from "@/lib/cn";
  * of those should be reflected here.
  */
 
-const UPDATED = "October 17, 2026";
+const UPDATED = "December 2, 2026";
 const EMAIL = "yvette@bossclinician.com";
 
 const LINK = cn(
@@ -80,9 +80,15 @@ const OPTIONAL: Row[] = [
     lasts: "Set by each provider",
   },
   {
-    name: "Analytics and marketing",
+    name: "Analytics: bc_vid, bc_sid (browser storage)",
     purpose:
-      "Measurement and advertising tools such as Google Analytics or the Meta pixel. We do not run any of these today. If we add them, they will stay off unless you allow this category.",
+      "Our own website analytics. bc_vid is a random code that recognises your browser when you come back; bc_sid groups the pages of one visit. Nothing is shared with another company. Removed as soon as you withdraw analytics consent.",
+    lasts: "bc_vid until you clear it or withdraw consent; bc_sid until the tab closes or after 30 minutes without activity",
+  },
+  {
+    name: "Third-party analytics and advertising tags",
+    purpose:
+      "Tools such as the Google Analytics tag or the Meta pixel. We do not run any of these on the site today. If we add them, they will stay off unless you allow analytics.",
     lasts: "—",
   },
 ];
@@ -175,6 +181,25 @@ export default function CookiePolicy() {
           <Heading>Optional cookies</Heading>
           <P>Used only if you allow them in the cookie banner or in Cookie preferences.</P>
           <CookieTable rows={OPTIONAL} caption="Optional cookie categories" />
+
+          <Heading>Our own website analytics</Heading>
+          <P>
+            If you allow analytics, this site measures how it is used, on our own servers only. For
+            each visit we record the pages you view (without anything after the “?” in the address),
+            how long you spend and how far you scroll, the site or campaign that sent you (including
+            advertising click codes such as gclid), clicks on buttons such as “Book a call”, your
+            browser and device type, and an approximate location. We do not store your full IP
+            address: it is shortened to the network it belongs to, and the network’s registered owner
+            (for example a company or university) may be looked up from public internet records.
+          </P>
+          <P>
+            If you later send an enquiry, book a call, submit a form or quiz, join the mailing list
+            or buy, that visit history is linked to your contact record so we can see what was
+            useful to you. We do not measure the admin site, your member account, the library or
+            course pages, or checkout confirmation pages, and we never sell this information. Raw
+            visit records are deleted after 13 months. Without analytics consent none of this is
+            collected.
+          </P>
 
           <Heading>Other services this site uses</Heading>
           <P>

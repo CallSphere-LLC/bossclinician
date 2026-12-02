@@ -68,6 +68,7 @@ import {
   type OfferRow,
 } from "./offers";
 import { reserveLoungeSeat } from "../../services/loungeSeats";
+import { recordCheckoutStart, visitorKeyOf } from "../../services/traffic/tracking";
 
 /**
  * Offer checkout — orders, PaymentIntents and the post-purchase upsell.
@@ -907,6 +908,7 @@ checkoutOfferRouter.post(
       source: "checkout",
       visitorToken: visitorToken(req),
     });
+    void recordCheckoutStart(visitorKeyOf(req), orderId, `/checkout/${offer.slug}`);
 
     if (acceptedRequirements) {
       try {

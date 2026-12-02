@@ -8,9 +8,11 @@
  *   media      embedded content from other companies — the Instagram feed
  *              (LightWidget) on the home page, and video players hosted by
  *              YouTube, Vimeo, Loom or Wistia when a page uses one
- *   analytics  measurement and advertising tags (Google Analytics, the Meta
- *              pixel). None are loaded today; anything added later must check
- *              `hasConsent("analytics")` first.
+ *   analytics  the site's own first-party analytics (lib/trafficTracker.ts:
+ *              bc_vid / bc_sid, beacons to this site only), plus any
+ *              third-party measurement or advertising tag (Google Analytics,
+ *              the Meta pixel — none loaded today). Anything added later must
+ *              check `hasConsent("analytics")` first.
  *
  * The choice is kept in localStorage — this browser only, never sent to the
  * server — with a version, so changing the categories can ask again. Pages
@@ -28,7 +30,9 @@ export interface ConsentState {
 }
 
 /** Bump when the categories change, so every visitor is asked again. */
-const CONSENT_VERSION = 1;
+// 2 (Dec 2026): "Analytics" now runs Google Analytics 4 and first-party visit
+// measurement, so a yes given when it ran nothing is not carried over.
+const CONSENT_VERSION = 2;
 const STORAGE_KEY = "bc_cookie_consent";
 
 export const CONSENT_EVENT = "bossclinician-consent";

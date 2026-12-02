@@ -1,5 +1,6 @@
 import { API_BASE, ApiError } from "@/lib/api";
 import type { HoneypotPayload } from "@/components/forms/useHoneypot";
+import { withVisitorHeader } from "@/lib/trafficTracker";
 
 /**
  * Sends a public form reply that carries files.
@@ -27,10 +28,10 @@ export async function submitFormWithFiles(
   );
   for (const [key, file] of Object.entries(files)) body.append(key, file, file.name);
 
-  const res = await fetch(`${API_BASE}/forms/${encodeURIComponent(slug)}/submit`, {
-    method: "POST",
-    body,
-  });
+  const res = await fetch(
+    `${API_BASE}/forms/${encodeURIComponent(slug)}/submit`,
+    withVisitorHeader({ method: "POST", body }),
+  );
 
   if (!res.ok) {
     let message = "Something went wrong. Please try again in a moment.";

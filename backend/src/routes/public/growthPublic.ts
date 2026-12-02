@@ -38,6 +38,7 @@ import { adminRepliesUrl, replyRecipients, wantsReplyEmail } from "../../service
 import { sendMail } from "../../email/mailer";
 import { validateCollectedEmail } from "../../email/sesValidation";
 import { formConfirmationEmail } from "../../email/formConfirmation";
+import { recordConversion, visitorKeyOf } from "../../services/traffic/tracking";
 import { generateToken, hashToken } from "../../auth/tokens";
 import { renderMarkdown } from "../../email/provider";
 import { formSubmissionNotification, type FormAnswerRow } from "../../email/templates";
@@ -1162,6 +1163,7 @@ growthPublicRouter.post(
 
     if (contactId !== null) await afterSubmission(`quiz followup routing for ${submissionId}`, () =>
       routeQuizFollowup(contactId, form.slug, { ...data, ...(hasExplicitHiringConsent(form.slug, typed) ? { marketing_consent: typed.marketing_consent } : {}) }));
+    void recordConversion({ visitorKey: visitorKeyOf(req), contactId, kind: "form", sourceTable: "form_submissions", sourceId: submissionId });
 
     res.status(201).json({
       ok: true,

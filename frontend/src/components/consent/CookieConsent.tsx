@@ -20,7 +20,7 @@ const CATEGORIES: { key: ConsentCategory; title: string; body: string }[] = [
   {
     key: "analytics",
     title: "Analytics and marketing",
-    body: "Measurement and advertising tools such as Google Analytics or the Meta pixel. We do not run any today; if we add them, they stay off unless you allow them here.",
+    body: "Google Analytics and our own visit measurement (pages viewed, how you found us). Off unless you allow them here; you can change this any time.",
   },
 ];
 

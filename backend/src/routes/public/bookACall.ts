@@ -25,6 +25,7 @@ import { notificationRecipients } from "../../services/notificationRecipients";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { badRequest, notFound, HttpError, serviceUnavailable } from "../../utils/httpError";
 import { tidyCalEnabled, tidyCalBookingType, tidyCalSlots, createTidyCalBooking, cancelTidyCalBooking, TidyCalError } from "../../services/tidyCal";
+import { recordConversion, visitorKeyOf } from "../../services/traffic/tracking";
 
 /**
  * `/api/book-a-call` — Yvette's public calls, booked on this site.
@@ -953,6 +954,7 @@ bookACallRouter.post(
 
     fireAndLog("guest confirmation", mailGuest(booking, "booked"));
     fireAndLog("owner notice", mailOwner(booking, "booked"));
+    void recordConversion({ visitorKey: visitorKeyOf(req), contactId, kind: "booking", sourceTable: "coaching_sessions", sourceId: sessionId });
 
     res.status(201).json({
       booking: bookingJson(booking),

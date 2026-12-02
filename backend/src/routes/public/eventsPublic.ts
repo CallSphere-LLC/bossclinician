@@ -25,6 +25,7 @@ import { HttpError, badRequest, forbidden, notFound } from "../../utils/httpErro
 import { publishDomainEvent } from "../../services/domainEvents";
 import { reminderPromise, requestReminderTick } from "../../services/eventReminders";
 import { notifyOwnerOfOptIn } from "../../services/ownerOptInNotification";
+import { recordConversion, visitorKeyOf } from "../../services/traffic/tracking";
 
 /**
  * Public events: the registration page, the room, and the calendar file.
@@ -372,6 +373,8 @@ eventsPublicRouter.post(
         details: [{ label: "Session", value: describeSession(confirmedAt, event.timezone) }],
       });
     }
+
+    void recordConversion({ visitorKey: visitorKeyOf(req), contactId, kind: "signup", sourceTable: "event_registrations", sourceId: registrationId });
 
     const token = signRegistration(registrationId);
     res.status(201).json({

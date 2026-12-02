@@ -6,6 +6,7 @@ import { Footer } from "./Footer";
 import { FloatingCall } from "@/components/community/FloatingCall";
 import { CookieConsent } from "@/components/consent/CookieConsent";
 import { cn } from "@/lib/cn";
+import { GtagLoader } from "@/lib/gtag";
 
 /**
  * Every public route now renders in the Obsidian Luxe dark theme.
@@ -59,6 +60,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Cookie banner and preferences (lib/consent.ts). On every public page,
           the chromeless link hub included: it is still this site. */}
       <CookieConsent />
+      <GtagLoader />
       {/* A community call in progress follows the member onto the public pages too. */}
       <FloatingCall />
     </div>

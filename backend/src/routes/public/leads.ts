@@ -13,6 +13,7 @@ import { linkContact, recordActivity, upsertContactWithStatus } from "../../serv
 import { publishDomainEvent } from "../../services/domainEvents";
 import { notificationRecipients } from "../../services/notificationRecipients";
 import { CAPTCHA_FAILED_BODY, passesLeadCaptcha } from "../../services/turnstile";
+import { recordConversion, visitorKeyOf } from "../../services/traffic/tracking";
 
 export const leadsRouter = Router();
 
@@ -137,6 +138,7 @@ leadsRouter.post(
     // Detached on purpose: automation latency must not delay the response,
     // and a failing automation must not fail lead capture.
     fireTriggerAsync("lead_created", { email, name, source });
+    void recordConversion({ visitorKey: visitorKeyOf(req), contactId, kind: "lead", sourceTable: "leads", sourceId: id });
 
     res.status(201).json({ ok: true, id });
   })

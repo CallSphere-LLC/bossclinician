@@ -10,6 +10,7 @@ import { assignOfferContractsSafely, emailContractsAssigned } from "./offerContr
 import { emailSignedAgreementCopies, settleCheckoutAgreementsSafely } from "./checkoutAgreementRecords";
 import { claimLoungeSeatSafely } from "./loungeSeats";
 import { applyClubBonusSafely } from "./clubBonus";
+import { recordConversion } from "./traffic/tracking";
 
 /**
  * Turning a successful payment into everything the customer bought.
@@ -373,6 +374,8 @@ export async function fulfillPayment(input: FulfillPaymentInput): Promise<Fulfil
     }
 
     await client.query("COMMIT");
+    // After COMMIT and detached: attribution must never hold up or roll back fulfilment.
+    void recordConversion({ contactId, kind: "purchase", sourceTable: "orders", sourceId: order.id, valueCents: input.amountCents, currency });
 
     if (accessMemberId !== null && assignedContracts.length > 0) {
       void emailContractsAssigned({ memberId: accessMemberId, contracts: assignedContracts, fromPurchase: true });

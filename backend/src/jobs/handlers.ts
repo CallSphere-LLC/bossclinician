@@ -14,6 +14,10 @@ import { registerCoachingJobs } from "./coachingJobs";
 import { registerBillingJobs } from "./billingJobs";
 import { registerCommunityJobs } from "./communityJobs";
 import { registerNewsletterJobs } from "./newsletterJobs";
+import { ga4SyncJob } from "./ga4Jobs";
+import { googleAdsSyncJob, googleAdsUploadConversionsJob, googleAdsResolveKeywordsJob, googleAdsAgentJob } from "./googleAdsJobs";
+import { seoGscSync, seoCoverageCrawl, seoAiCitations } from "./seoJobs";
+import { trafficCloseSessions, trafficRetention } from "./trafficJobs";
 import { registerEngagementJobs } from "./engagementJobs";
 import {
   dispatchDomainEvent,
@@ -216,6 +220,18 @@ export function registerCoreHandlers(): void {
   registerHandler("domainEvents.dispatch", (payload) => dispatchDomainEvent(payload));
   registerHandler("domainEvents.sweep", () => sweepDomainEvents());
   registerHandler("domainEvents.anniversaries", () => publishContactAnniversaries());
+  // Website Traffic (admin → Website Traffic). Each returns quietly while its
+  // Google connection is not configured.
+  registerHandler("traffic.closeSessions", (p) => trafficCloseSessions(p));
+  registerHandler("traffic.retention", (p) => trafficRetention(p));
+  registerHandler("traffic.ga4Sync", (p) => ga4SyncJob(p));
+  registerHandler("googleAds.sync", (p) => googleAdsSyncJob(p));
+  registerHandler("googleAds.uploadConversions", (p) => googleAdsUploadConversionsJob(p));
+  registerHandler("googleAds.resolveKeywords", (p) => googleAdsResolveKeywordsJob(p));
+  registerHandler("googleAds.agent", (p) => googleAdsAgentJob(p));
+  registerHandler("seo.gscSync", (p) => seoGscSync(p));
+  registerHandler("seo.coverageCrawl", (p) => seoCoverageCrawl(p));
+  registerHandler("seo.aiCitations", (p) => seoAiCitations(p));
 
   // Feature modules register their own handlers. Imported and called here so a
   // handler cannot be missing merely because nothing happened to reference its

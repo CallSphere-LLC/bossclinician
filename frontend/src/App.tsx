@@ -8,6 +8,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { MemberAuthProvider, RequireMember } from "@/hooks/useMember";
 import { lazyRoute, type RouteComponent } from "@/ssr/lazyRoute";
 import { MemberVoiceMount, PublicVoiceMount } from "@/voice/surfaces/mount";
+import { TrafficTrackerMount } from "@/lib/trafficTracker";
 
 import NotFound from "@/pages/NotFound";
 // Every page Kajabi published, rebuilt at its own address (2026-10-01): opt-ins
@@ -417,6 +418,8 @@ export default function App() {
           nothing on the portal's and the admin's own addresses, which mount
           their own. */}
       <PublicVoiceMount />
+      {/* First-party analytics: consent-gated, public pages only (lib/trafficTracker.ts). */}
+      <TrafficTrackerMount />
     </MemberAuthProvider>
     </MemberPreviewBridge>
     </AdminOriginBoundary>

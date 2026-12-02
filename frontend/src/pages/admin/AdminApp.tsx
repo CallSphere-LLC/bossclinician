@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
@@ -88,6 +88,41 @@ const CoursePreview = lazy(() => import("@/pages/admin/CoursePreview"));
 const RetreatPreview = lazy(() => import("@/pages/admin/retreats/RetreatPreview"));
 // Checkout preview for an offer (any status): outside AdminLayout, it checks sign-in itself.
 const CheckoutPreview = lazy(() => import("@/pages/admin/CheckoutPreview"));
+
+// Website Traffic section: lazy so the charts and tables for Google Ads, GA4 and
+// Search Console load only when one of these screens is opened.
+const TrafficOverview = lazy(() => import("@/pages/admin/traffic/TrafficOverview"));
+const TrafficSettings = lazy(() => import("@/pages/admin/traffic/TrafficSettings"));
+const TrafficVisitors = lazy(() => import("@/pages/admin/traffic/Visitors"));
+const TrafficVisitorJourney = lazy(() =>
+  import("@/pages/admin/traffic/Visitors").then((m) => ({ default: m.VisitorJourneyPage })),
+);
+const TrafficGoogleAds = lazy(() => import("@/pages/admin/traffic/GoogleAds"));
+const TrafficAnalytics = lazy(() => import("@/pages/admin/traffic/GoogleAnalytics"));
+const TrafficAnalyticsPages = lazy(() =>
+  import("@/pages/admin/traffic/GoogleAnalytics").then((m) => ({ default: m.GoogleAnalyticsPages })),
+);
+const TrafficSeo = lazy(() => import("@/pages/admin/traffic/Seo"));
+const TrafficAttribution = lazy(() => import("@/pages/admin/traffic/Attribution"));
+const TrafficConversions = lazy(() => import("@/pages/admin/traffic/Conversions"));
+
+/** In-layout loading state for the lazy console screens (keeps the sidebar). */
+function ScreenLoading() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <div className="h-10 w-64 animate-pulse rounded-xl bg-white/[0.06]" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-28 animate-pulse rounded-2xl bg-white/[0.06]" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LazyScreen({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<ScreenLoading />}>{children}</Suspense>;
+}
 
 function LoadingScreen() {
   return (
@@ -194,6 +229,21 @@ function ProtectedRoutes() {
         {/* The previous four-report screen, kept reachable rather than deleted:
             it still works, and nothing is lost if the new hub has a gap. */}
         <Route path="/analytics/reports-legacy" element={<Reports />} />
+
+        {/* Website Traffic */}
+        <Route path="/traffic" element={<LazyScreen><TrafficOverview /></LazyScreen>} />
+        <Route path="/traffic/visitors" element={<LazyScreen><TrafficVisitors /></LazyScreen>} />
+        <Route path="/traffic/visitors/:visitorId" element={<LazyScreen><TrafficVisitorJourney /></LazyScreen>} />
+        <Route path="/traffic/attribution" element={<LazyScreen><TrafficAttribution /></LazyScreen>} />
+        <Route path="/traffic/conversions" element={<LazyScreen><TrafficConversions /></LazyScreen>} />
+        <Route path="/traffic/google-ads" element={<LazyScreen><TrafficGoogleAds /></LazyScreen>} />
+        <Route path="/traffic/analytics" element={<LazyScreen><TrafficAnalytics /></LazyScreen>} />
+        <Route path="/traffic/analytics/pages" element={<LazyScreen><TrafficAnalyticsPages /></LazyScreen>} />
+        <Route path="/traffic/seo" element={<LazyScreen><TrafficSeo /></LazyScreen>} />
+        <Route path="/traffic/seo/coverage" element={<LazyScreen><TrafficSeo /></LazyScreen>} />
+        <Route path="/traffic/seo/backlinks" element={<LazyScreen><TrafficSeo /></LazyScreen>} />
+        <Route path="/traffic/seo/citations" element={<LazyScreen><TrafficSeo /></LazyScreen>} />
+        <Route path="/traffic/settings" element={<LazyScreen><TrafficSettings /></LazyScreen>} />
 
         <Route path="/settings" element={<SettingsHub />} />
         <Route path="/settings/team" element={<AdminUsers />} />

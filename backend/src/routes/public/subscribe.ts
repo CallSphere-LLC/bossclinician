@@ -18,6 +18,7 @@ import { publishDomainEvent } from "../../services/domainEvents";
 import { notifyOwnerOfOptIn } from "../../services/ownerOptInNotification";
 import { enrollContact } from "../../services/sequences";
 import { saveAcceptedSubscription } from "../../services/funnelSubscriptions";
+import { recordConversion, visitorKeyOf } from "../../services/traffic/tracking";
 
 export const subscribeRouter = Router();
 
@@ -138,6 +139,7 @@ subscribeRouter.post(
     }
 
     fireTriggerAsync("subscriber_created", { email, source });
+    void recordConversion({ visitorKey: visitorKeyOf(req), contactId, kind: "signup", sourceTable: "subscribers", sourceId: subscriber.id });
 
     res.status(201).json({ ok: true });
   })

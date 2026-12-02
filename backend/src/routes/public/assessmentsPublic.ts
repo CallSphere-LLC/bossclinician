@@ -22,6 +22,7 @@ import { publishDomainEvent } from "../../services/domainEvents";
 import { notifyOwnerOfOptIn } from "../../services/ownerOptInNotification";
 import { optionalMember } from "../../middleware/memberAuth";
 import { forbidden } from "../../utils/httpError";
+import { recordConversion, visitorKeyOf } from "../../services/traffic/tracking";
 
 /**
  * The public quiz.
@@ -310,6 +311,8 @@ assessmentsPublicRouter.post(
           facts: eventFacts,
         });
       }
+      // Coursework (a lesson's test) is not a website conversion.
+      if (assessment.lesson_id === null) void recordConversion({ visitorKey: visitorKeyOf(req), contactId, kind: "quiz", sourceTable: "assessment_attempts", sourceId: attemptId });
     }
 
     res.status(201).json({

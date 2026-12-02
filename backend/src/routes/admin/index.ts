@@ -59,6 +59,7 @@ import { adminVoiceSessionsRouter, adminVoiceRecordingRouter } from "./voiceSess
 import { adminEngagementRouter } from "./engagement";
 import { adminRetreatsRouter } from "./retreats";
 import { adminRetreatMediaRouter } from "../public/retreatMedia";
+import { adminTrafficRouter } from "./traffic";
 
 export const adminRouter = Router();
 adminRouter.use(adminCsrf);
@@ -249,6 +250,10 @@ adminRouter.use("/marketing-overview", requireAuth, requirePermission("marketing
 // marketing.view, saving it is marketing.manage, as for every marketing screen.
 // Its body can exceed the site-wide 2 MB JSON cap, so app.ts parses this path first.
 adminRouter.use("/marketing-studio", requireAuth, moduleGate("marketing"), adminMarketingStudioRouter);
+// Website Traffic (visitors, Google Ads, GA4, Search Console, attribution).
+// Reading is reports.view; every write (settings, sync now, Ads approvals) is
+// reports.manage — owner and admin only.
+adminRouter.use("/traffic", requireAuth, moduleGate("reports"), adminTrafficRouter);
 // Accepting an invite happens BEFORE the invitee has an account, so this one
 // router deliberately sits outside requireAuth. Its own token is the credential.
 adminRouter.use("/", adminInviteRouter);

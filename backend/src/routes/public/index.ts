@@ -33,10 +33,13 @@ import { clubBonusRouter } from "./clubBonus";
 import { retreatsPublicRouter } from "./retreatsPublic";
 import { countdownRouter } from "./countdown";
 import { practiceFreedomAuditRouter } from "./practiceFreedomAudit";
+import { trafficBeaconRouter } from "./trafficBeacon";
 
 export const publicRouter = Router();
 
 publicRouter.use(healthRouter);
+// First-party analytics beacon (consent-gated in the browser; see services/traffic/tracking.ts).
+publicRouter.use(trafficBeaconRouter);
 publicRouter.use(pagesRouter);
 publicRouter.use(blogRouter);
 publicRouter.use(coursesRouter);

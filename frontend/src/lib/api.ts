@@ -1,4 +1,5 @@
 import { sessionFetch } from "@/lib/adminTransport";
+import { visitorHeaders } from "@/lib/trafficTracker";
 import type { HoneypotPayload } from "@/components/forms/useHoneypot";
 import type {
   AdminStats,
@@ -120,6 +121,10 @@ async function request<T>(
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
+  }
+  // Links a lead or sign-up to the visit behind it; empty without analytics consent.
+  for (const [name, value] of Object.entries(visitorHeaders(options.method))) {
+    if (!headers.has(name)) headers.set(name, value);
   }
 
   const res = await sessionFetch(`${API_BASE}${path}`, { ...options, headers });
