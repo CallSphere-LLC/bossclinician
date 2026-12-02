@@ -183,6 +183,26 @@ def main():
     print(json.dumps(receipt), flush=True)
 
 
+def release_command(changed, capability):
+    """Which gate command releases these changed paths: 'deploy', or 'deploy-migrate' when the schema changed
+    and the gate's preflight says this application accepts migration-aware releases (the gate then backs the
+    database up before the rollout). Deployment manifests are never released by the pipeline."""
+    manifest_directories = {'deploy', 'k8s', 'infra'}
+    schema_directories = {'db', 'migrations', 'prisma'}
+    manifests = [name for name in changed if manifest_directories.intersection(Path(name).parts)]
+    schema = [name for name in changed
+              if schema_directories.intersection(Path(name).parts) or name.startswith('scripts/migrate')]
+    migration_aware = (isinstance(capability, dict) and capability.get('enabled') is True
+                       and capability.get('command') == 'deploy-migrate')
+    if not migration_aware:
+        if manifests or schema:
+            raise ValueError('Schema or deployment configuration changed; a migration-aware release is required')
+        return 'deploy'
+    if manifests:
+        raise ValueError('Deployment configuration changed; an operator release is required: '+', '.join(manifests[:5]))
+    return 'deploy-migrate' if schema else 'deploy'
+
+
 def deploy(profile, root, revision):
     safe_name(profile['app'])
     if not re.fullmatch('[0-9a-f]{40}', revision):
@@ -208,14 +228,11 @@ def deploy(profile, root, revision):
         raise ValueError('No verified baseline revision is configured')
     subprocess.run(['git', 'merge-base', '--is-ancestor', baseline, revision], cwd=root, check=True)
     changed = subprocess.check_output(['git', 'diff', '--name-only', baseline, revision], cwd=root, text=True).splitlines()
-    protected_directories = {'db', 'migrations', 'prisma', 'deploy', 'k8s', 'infra'}
-    if any(protected_directories.intersection(Path(name).parts)
-           or name.startswith('scripts/migrate') for name in changed):
-        raise ValueError('Schema or deployment configuration changed; a migration-aware release is required')
+    command = release_command(changed, state.get('migration_release'))
     images = [f"central-ci/{profile['app']}-{build['name']}:{revision}" for build in profile['builds']]
     producer = subprocess.Popen(['docker', 'save', *images], stdout=subprocess.PIPE)
     try:
-        consumer = subprocess.run([*ssh, 'deploy', target['app'], revision], stdin=producer.stdout)
+        consumer = subprocess.run([*ssh, command, target['app'], revision], stdin=producer.stdout)
     finally:
         producer.stdout.close()
     produced = producer.wait()

@@ -4,8 +4,20 @@ GitHub Actions builds and tests changes. On `main`, the `central-deploy` job
 deploys the tested images when automatic deployment is enabled and no protected
 schema or deployment paths changed since the verified production baseline.
 
+Releases that change the schema (`db/`, `migrations/`, `prisma/`,
+`scripts/migrate*`) also go through `central-deploy` when the production gate
+offers migration-aware releases for this app (its `preflight` answer carries
+`migration_release.enabled: true`). The pipeline then sends `deploy-migrate`
+instead of `deploy`. Before it touches any workload the gate checks that WAL
+archiving is healthy, takes a verified `pg_dump` of the database, creates a
+named restore point, and only then rolls the images out; the backend applies
+its pending migrations at boot. If the rollout fails the gate puts the previous
+images back and reports the backup file and the restore point. It never
+restores the database. Changes under `deploy/`, `k8s/` or `infra/` are still
+refused: the gate changes images only.
+
 Use the [direct K3s procedure](../DEPLOY.md#current-production-direct-k3s-releases-2026-09-19)
-when the gate requires a migration-aware release. After an operator release,
+when the gate does not offer that, or for manifest changes. After an operator release,
 verify the public health revision, workload images, release source manifest,
 and applied migrations against the exact commit. Then reconcile only the
 Boss Clinician baseline in the production host's `/etc/central-ci/apps.json`

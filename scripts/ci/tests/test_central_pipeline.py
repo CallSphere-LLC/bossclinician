@@ -399,7 +399,7 @@ class DeployTests(unittest.TestCase):
 
     def assert_nothing_was_sent(self, calls):
         self.assertEqual(calls["save"], [])
-        self.assertFalse([command for command in calls["ssh"] if "deploy" in command])
+        self.assertFalse([command for command in calls["ssh"] if "deploy" in command or "deploy-migrate" in command])
 
     # --- the happy path ---------------------------------------------------
 
@@ -477,6 +477,7 @@ class DeployTests(unittest.TestCase):
         self.assert_nothing_was_sent(calls)
 
     def test_schema_and_deployment_changes_need_a_migration_aware_release(self):
+        # The default answer of every gate: no offer of migration-aware releases.
         protected = (
             "backend/src/db/migrations/243_example.sql",
             "backend/src/db/schema.sql",
@@ -512,6 +513,98 @@ class DeployTests(unittest.TestCase):
         error, calls = self.deploy(changed=allowed)
         self.assertIsNone(error)
         self.assertEqual(len(calls["save"]), 1)
+
+    # --- migration-aware releases -------------------------------------------
+
+    SCHEMA_PATHS = (
+        "backend/src/db/migrations/243_group_practice_edition_approval.sql",
+        "backend/src/db/schema.sql",
+        "backend/src/db/repos.ts",
+        "backend/prisma/schema.prisma",
+        "scripts/migrate-s3-account.sh",
+    )
+    MANIFEST_PATHS = (
+        "k8s/gateway.Dockerfile",
+        "k8s/ingress-bossclinician-com.yaml",
+        "deploy/values.yaml",
+        "infra/main.tf",
+    )
+
+    @staticmethod
+    def opted_in(**capability):
+        offer = {"enabled": True, "command": "deploy-migrate", "mode": "app-on-boot"}
+        offer.update(capability)
+        return {"deploy_enabled": True, "baseline_revision": BASELINE, "migration_release": offer}
+
+    def test_a_schema_change_uses_the_migration_aware_command_when_the_gate_offers_it(self):
+        # The gate backs the database up before the rollout; the release applies its own migrations at boot.
+        profile = real_profile()
+        host = profile["deployment"]["host"]
+        for path in self.SCHEMA_PATHS:
+            with self.subTest(path=path):
+                error, calls = self.deploy(profile=profile, changed=("README.md", path), preflight=self.opted_in())
+                self.assertIsNone(error)
+                self.assertEqual(calls["ssh"], [
+                    ["ssh", "-F", SSH_CONFIG, host, "preflight", "bossclinician", REVISION],
+                    ["ssh", "-F", SSH_CONFIG, host, "deploy-migrate", "bossclinician", REVISION],
+                ])
+                self.assertEqual(calls["save"], [["docker", "save", *[
+                    f"central-ci/bossclinician-{name}:{REVISION}" for name in ("backend", "frontend", "ai", "gateway")
+                ]]])
+
+    def test_a_code_only_release_stays_a_plain_deploy_when_the_gate_offers_migrations(self):
+        # No schema change, no backup: the opt-in must not turn every release into a migration release.
+        error, calls = self.deploy(preflight=self.opted_in())
+        self.assertIsNone(error)
+        self.assertEqual([command[4] for command in calls["ssh"]], ["preflight", "deploy"])
+
+    def test_a_schema_change_is_refused_unless_the_gate_offers_exactly_this(self):
+        # Every repository shares this file. Only an explicit offer from the gate changes its behaviour.
+        offers = (
+            {"deploy_enabled": True, "baseline_revision": BASELINE},
+            {"deploy_enabled": True, "baseline_revision": BASELINE, "migration_release": None},
+            {"deploy_enabled": True, "baseline_revision": BASELINE, "migration_release": True},
+            {"deploy_enabled": True, "baseline_revision": BASELINE, "migration_release": "deploy-migrate"},
+            self.opted_in(enabled=False, reason="Unsupported migration mode"),
+            self.opted_in(enabled="true"),
+            self.opted_in(enabled=1),
+            self.opted_in(command="deploy"),
+            self.opted_in(command="deploy-migrate; reboot"),
+            {"deploy_enabled": True, "baseline_revision": BASELINE, "migration_release": {"enabled": True}},
+        )
+        for offer in offers:
+            with self.subTest(offer=offer.get("migration_release", "absent")):
+                error, calls = self.deploy(changed=(self.SCHEMA_PATHS[0],), preflight=offer)
+                self.assertIsInstance(error, ValueError)
+                self.assertIn("migration-aware release is required", str(error))
+                self.assert_nothing_was_sent(calls)
+
+    def test_deployment_manifests_are_refused_even_when_the_gate_offers_migrations(self):
+        # The gate changes images and nothing else; a manifest change would silently not be applied.
+        for path in self.MANIFEST_PATHS:
+            for extra in ((), (self.SCHEMA_PATHS[0],)):
+                with self.subTest(path=path, with_schema=bool(extra)):
+                    error, calls = self.deploy(changed=("README.md", path, *extra), preflight=self.opted_in())
+                    self.assertIsInstance(error, ValueError)
+                    self.assertIn("operator release is required", str(error))
+                    self.assertIn(path, str(error))
+                    self.assert_nothing_was_sent(calls)
+
+    def test_the_gate_cannot_make_the_pipeline_run_another_command(self):
+        # Whatever preflight answers, the command sent is one of two fixed words.
+        for offer in (self.opted_in(), self.opted_in(command="status"), {"deploy_enabled": True, "baseline_revision": BASELINE}):
+            for changed in (("README.md",), (self.SCHEMA_PATHS[0],)):
+                try:
+                    command = pipeline.release_command(changed, offer.get("migration_release"))
+                except ValueError:
+                    continue
+                self.assertIn(command, ("deploy", "deploy-migrate"))
+
+    def test_a_failed_migration_release_fails_the_job(self):
+        error, calls = self.deploy(changed=(self.SCHEMA_PATHS[0],), preflight=self.opted_in(), gate_code=1)
+        self.assertIsInstance(error, RuntimeError)
+        self.assertIn("Image transfer or deployment failed", str(error))
+        self.assertEqual(calls["ssh"][-1][4], "deploy-migrate")
 
     def test_a_failed_transfer_or_rollout_fails_the_job(self):
         for save_code, gate_code in ((1, 0), (0, 1)):
