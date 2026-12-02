@@ -12,7 +12,9 @@ inputs including uncommitted/new files. A source manifest is saved under
 `python3 scripts/release-source-manifest.py` after the final commit. The release
 refuses to proceed if source changes while images build. Secrets and generated
 outputs are excluded. It does not fetch or push Git. Push source only after live
-verification; GitHub Actions now run validation only, including on main.
+verification. GitHub Actions also deploys eligible changes on `main`; see the
+[current CI/CD policy](docs/CI-CD.md) for the migration guard and baseline
+reconciliation after a direct release.
 
 For a first migration or a release requiring inspection, use
 `./scripts/deploy-k3s.sh stage`. Inspect service `boss-web-preview`, then call

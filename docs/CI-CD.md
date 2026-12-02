@@ -1,12 +1,22 @@
-# Production release policy (2026-09-19)
+# Boss Clinician production releases
 
-Production now deploys directly on K3s with `./scripts/deploy-k3s.sh`.
-Git pushes run CI validation only and never trigger a deployment. The manual
-Deployment instructions workflow also cannot deploy or access the host.
-See [DEPLOY.md](../DEPLOY.md#current-production-direct-k3s-releases-2026-09-19)
-for the current release, rollback, data preservation and image retention process.
+GitHub Actions builds and tests changes. On `main`, the `central-deploy` job
+deploys the tested images when automatic deployment is enabled and no protected
+schema or deployment paths changed since the verified production baseline.
 
-The historical pipeline implementation below is retained for reference only.
+Use the [direct K3s procedure](../DEPLOY.md#current-production-direct-k3s-releases-2026-09-19)
+when the gate requires a migration-aware release. After an operator release,
+verify the public health revision, workload images, release source manifest,
+and applied migrations against the exact commit. Then reconcile only the
+Boss Clinician baseline in the production host's `/etc/central-ci/apps.json`
+under the central deployment lock. A stale baseline makes later code-only
+changes look like unapplied migrations. Leave the migration guard enabled.
+
+A direct release uses different image tags from central CI. Verify the next
+eligible commit through `central-deploy` and check that public `/api/health`
+reports that commit.
+
+The pipeline below is historical.
 
 # CI/CD: how a change reaches bossclinician.callsphere.site
 
