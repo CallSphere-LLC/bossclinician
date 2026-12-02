@@ -12,6 +12,7 @@ import { validateCoupon, type ValidatedCoupon } from "../../services/coupons";
 import { formatAmount } from "../../utils/money";
 import { deadlinePlan } from "../../services/deadlinePlan";
 import { publicCheckoutRequirements } from "../../services/checkoutRequirements";
+import { purchaseBlockFor } from "../../services/singlePurchase";
 import {
   OfferClosedError,
   assertOfferOpen,
@@ -811,6 +812,9 @@ export async function buildOfferView(
     const owned = new Set((await listMemberProducts(memberId)).map((p) => p.productId));
     alreadyOwned = productIds.every((id) => owned.has(id));
   }
+  // Row 266: an offer that is held once (services/singlePurchase.ts). Signed-in
+  // only, so the page never says what an address somebody typed already owns.
+  const purchaseBlock = memberId !== null ? await purchaseBlockFor(offer, { memberId }) : null;
 
   return {
     id: offer.id,
@@ -888,6 +892,8 @@ export async function buildOfferView(
     })),
     quote: totalToJson(computeOrderTotal({ offer: priced })),
     alreadyOwned,
+    /** `{ reason, message, href, linkLabel }` when this member cannot buy it again; null otherwise. */
+    purchaseBlock,
     checkoutRequirements,
     /** Lounge founding/standard phase, seats and waitlist for this viewer; null elsewhere. */
     seatPricing,

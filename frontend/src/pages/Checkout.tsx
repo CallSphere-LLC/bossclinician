@@ -1025,7 +1025,19 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
         {!preview && offer.cartItems && <Link to="/cart" onClick={()=>window.location.assign('/cart')} className="mt-4 inline-block text-sm text-gold underline">Edit cart</Link>}
 
 
-        {offer.alreadyOwned && (
+        {/* Row 266: an offer held once is not sold twice; the form is not drawn
+            and the server refuses the order (services/singlePurchase.ts). */}
+        {offer.purchaseBlock && (
+          <Notice tone="gold" className="mt-6">
+            {offer.purchaseBlock.message}{" "}
+            <Link to={offer.purchaseBlock.href} className="underline underline-offset-4 hover:text-white">
+              {offer.purchaseBlock.linkLabel}
+            </Link>
+            .
+          </Notice>
+        )}
+
+        {offer.alreadyOwned && !offer.purchaseBlock && (
           <Notice tone="gold" className="mt-6">
             You already have access to this.{" "}
             <Link to="/account/purchases" className="underline underline-offset-4 hover:text-white">
@@ -1045,7 +1057,7 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
           </Notice>
         )}
 
-        <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-8">
+        {!offer.purchaseBlock && <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-8">
           <Fieldset legend="Your details">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <LuxeInput
@@ -1295,7 +1307,7 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
               {submitting ? "Processing your payment." : ""}
             </p>
           </div>
-        </form>
+        </form>}
       </motion.div>
     </div>
   );

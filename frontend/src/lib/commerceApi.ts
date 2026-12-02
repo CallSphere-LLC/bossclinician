@@ -184,6 +184,11 @@ export interface PublicOffer {
   /** The offer at list price, so the summary paints before any quote returns. */
   quote: Quote;
   alreadyOwned: boolean;
+  /**
+   * Set when this signed-in member cannot buy the offer again: they bought it
+   * before, or it comes with a membership they hold (backend services/singlePurchase.ts).
+   */
+  purchaseBlock?: PurchaseBlock | null;
   /** What the owner requires before payment (QA rows 202-203); null when nothing is on. */
   checkoutRequirements?: CheckoutRequirements | null;
   /** Lounge only: founding/standard phase, seats and waitlist for this viewer (backend services/loungeSeats.ts). */
@@ -193,6 +198,14 @@ export interface PublicOffer {
    * option. Null or absent when the offer has none. Sheet row 250.
    */
   deadline?: OfferDeadlineInfo | null;
+}
+
+export interface PurchaseBlock {
+  reason: "owned" | "included";
+  message: string;
+  /** Where their copy is. */
+  href: string;
+  linkLabel: string;
 }
 
 export interface CheckoutAcknowledgmentView {
