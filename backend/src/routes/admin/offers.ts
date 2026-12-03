@@ -27,6 +27,7 @@ import {
   safeSitePath,
 } from "../../services/offerDeadline";
 import { siteTimeZone } from "../../services/siteTime";
+import { REPORTABLE_ORDER } from "../../services/reports/orderExclusion";
 import type { BillingInterval, PricingType } from "../../services/pricing";
 import {
   bumpCreateSchema,
@@ -257,7 +258,8 @@ async function withSaleLabels<T extends Record<string, unknown>>(rows: T[]): Pro
  * because a Kajabi grant and a later payment are two cards for one buyer.
  */
 const PURCHASE_COUNT = `((SELECT COUNT(*)::int FROM orders ord
-                           WHERE ord.offer_id = o.id AND ord.status = 'paid')
+                           WHERE ord.offer_id = o.id AND ord.status = 'paid'
+                             AND ${REPORTABLE_ORDER("ord")})
                         + (SELECT COUNT(DISTINCT pur.contact_id)::int FROM purchases pur
                            WHERE pur.offer_id = o.id AND pur.source = 'kajabi')) AS purchase_count`;
 

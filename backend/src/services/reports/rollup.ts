@@ -1,4 +1,5 @@
 import { pool } from "../../db/pool";
+import { REPORTABLE_ORDER } from "./orderExclusion";
 
 /**
  * The daily rollup that every report reads.
@@ -110,8 +111,18 @@ const ORDER_CENTS = `GREATEST(o.total_cents, o.amount_cents)`;
 /** Money that actually cleared. A charge later refunded or disputed still moved. */
 const CLEARED = `t.kind = 'payment' AND t.status IN ('succeeded','refunded','disputed')`;
 
-/** An order that represents a sale, whatever happened to it afterwards. */
-const SOLD = `o.status IN ('paid','refunded')`;
+/**
+ * An order that represents a sale, whatever happened to it afterwards. Orders
+ * flagged `excluded_from_reports` (owner test purchases) are not sales here.
+ */
+const SOLD = `o.status IN ('paid','refunded') AND ${REPORTABLE_ORDER("o")}`;
+
+/**
+ * For rows that point at an order by id (transactions, refunds): true unless
+ * that order is excluded from reports. A row with no order passes.
+ */
+const NOT_EXCLUDED_ORDER = (orderIdColumn: string): string =>
+  `NOT EXISTS (SELECT 1 FROM orders xo WHERE xo.id = ${orderIdColumn} AND xo.excluded_from_reports)`;
 
 /* -------------------------------------------------------------- the metrics */
 
@@ -173,6 +184,8 @@ const METRICS: MetricSource[] = [
           LEFT JOIN offers f        ON f.id = COALESCE(o.offer_id, s.offer_id)
          WHERE ${CLEARED}
            AND ${within("t.occurred_at")}
+           -- COALESCE keeps subscription charges (no order) in.
+           AND ${REPORTABLE_ORDER("o")}
       )
       SELECT day, '' AS dimension, SUM(amount_cents)::bigint AS value_cents,
              COUNT(*)::int AS value_count, ${currencyOf} AS currency
@@ -210,10 +223,12 @@ const METRICS: MetricSource[] = [
                  (t.amount_cents - t.fee_cents) AS cents, 1 AS cnt, t.currency
             FROM transactions t
            WHERE ${CLEARED} AND ${within("t.occurred_at")}
+             AND ${NOT_EXCLUDED_ORDER("t.order_id")}
           UNION ALL
           SELECT ${day("r.created_at")}, -r.amount_cents, 0, r.currency
             FROM refunds r
            WHERE ${within("r.created_at")}
+             AND ${NOT_EXCLUDED_ORDER("r.order_id")}
         ) x
        GROUP BY day`,
   },
@@ -238,6 +253,7 @@ const METRICS: MetricSource[] = [
           FROM refunds r
           LEFT JOIN orders o ON o.id = r.order_id
          WHERE ${within("r.created_at")}
+           AND ${REPORTABLE_ORDER("o")}
       )
       SELECT day, '' AS dimension, SUM(amount_cents)::bigint AS value_cents,
              COUNT(*)::int AS value_count, ${currencyOf} AS currency
@@ -255,6 +271,7 @@ const METRICS: MetricSource[] = [
                NULLIF(x.state, '') AS state
           FROM tax_records x
          WHERE ${within("x.created_at")}
+           AND ${NOT_EXCLUDED_ORDER("x.order_id")}
       )
       SELECT day, '' AS dimension, SUM(tax_cents)::bigint AS value_cents,
              COUNT(*)::int AS value_count, ${currencyOf} AS currency
@@ -566,6 +583,7 @@ const METRICS: MetricSource[] = [
           LEFT JOIN orders o ON o.id = a.recovered_order_id
           LEFT JOIN order_offer_totals ot ON ot.order_id = o.id AND ot.offer_id = a.offer_id
          WHERE a.recovered_at IS NOT NULL AND a.recovered_reminder_id IS NOT NULL AND ${within("a.recovered_at")}
+           AND ${REPORTABLE_ORDER("o")}
       )
       SELECT day, '' AS dimension, SUM(cents)::bigint AS value_cents,
              COUNT(*)::int AS value_count, ${currencyOf} AS currency

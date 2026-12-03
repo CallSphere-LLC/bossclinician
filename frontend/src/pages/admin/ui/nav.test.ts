@@ -110,6 +110,7 @@ describe("the sidebar's shape", () => {
       "/admin/traffic/visitors",
       "/admin/traffic/attribution",
       "/admin/traffic/conversions",
+      "/admin/traffic/funnels",
       "/admin/traffic/google-ads",
       "/admin/traffic/analytics",
       "/admin/traffic/seo",

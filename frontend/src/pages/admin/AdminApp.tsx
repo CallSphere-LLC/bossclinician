@@ -105,6 +105,7 @@ const TrafficAnalyticsPages = lazy(() =>
 const TrafficSeo = lazy(() => import("@/pages/admin/traffic/Seo"));
 const TrafficAttribution = lazy(() => import("@/pages/admin/traffic/Attribution"));
 const TrafficConversions = lazy(() => import("@/pages/admin/traffic/Conversions"));
+const TrafficProductFunnels = lazy(() => import("@/pages/admin/traffic/ProductFunnels"));
 
 /** In-layout loading state for the lazy console screens (keeps the sidebar). */
 function ScreenLoading() {
@@ -236,6 +237,7 @@ function ProtectedRoutes() {
         <Route path="/traffic/visitors/:visitorId" element={<LazyScreen><TrafficVisitorJourney /></LazyScreen>} />
         <Route path="/traffic/attribution" element={<LazyScreen><TrafficAttribution /></LazyScreen>} />
         <Route path="/traffic/conversions" element={<LazyScreen><TrafficConversions /></LazyScreen>} />
+        <Route path="/traffic/funnels" element={<LazyScreen><TrafficProductFunnels /></LazyScreen>} />
         <Route path="/traffic/google-ads" element={<LazyScreen><TrafficGoogleAds /></LazyScreen>} />
         <Route path="/traffic/analytics" element={<LazyScreen><TrafficAnalytics /></LazyScreen>} />
         <Route path="/traffic/analytics/pages" element={<LazyScreen><TrafficAnalyticsPages /></LazyScreen>} />

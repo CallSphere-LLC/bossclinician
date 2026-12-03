@@ -58,7 +58,7 @@ function HeroPortrait() {
 }
 
 /** The Resource Hub's entry band: the site-wide interior page header. */
-export function Hero({ showNextStep = false }: { showNextStep?: boolean }) {
+export function Hero() {
   return (
     <LuxePageHero
       // Non-breaking spaces flank the separator exactly as the source markup's
@@ -68,7 +68,7 @@ export function Hero({ showNextStep = false }: { showNextStep?: boolean }) {
       titleAccent={TITLE_ACCENT}
       lede="Whether you're building the foundation, making an established practice more sustainable, or learning to lead beyond yourself, start with the stage you're in right now. Build it. Sustain it. Lead it."
       tone="violet"
-      actions={showNextStep ? <LuxeButton variant="foil" href="#top">Find My Next Step</LuxeButton> : undefined}
+      actions={<LuxeButton variant="foil" href="#top">Find My Next Step</LuxeButton>}
       aside={<HeroPortrait />}
     />
   );

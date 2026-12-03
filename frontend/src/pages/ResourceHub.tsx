@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import { useSearchParams } from "react-router";
 import { Seo } from "@/components/Seo";
 import { Hero } from "@/components/resource-hub/Hero";
 import { SortPills } from "@/components/resource-hub/SortPills";
@@ -8,10 +7,11 @@ import { IncomeCalculator } from "@/components/resource-hub/IncomeCalculator";
 import { AboutStrategist } from "@/components/resource-hub/AboutStrategist";
 import { FinalCTA } from "@/components/resource-hub/FinalCTA";
 import { avatarSections, type AvatarSectionData, type ResourceCardData, type PaidResourceData } from "@/content/resourceHub";
-import { HUB_PREVIEW_VALUE, PAID_SHELVES_PUBLISHED, isHubCardVisible } from "@/content/resourceHubRelease";
+import { NET_HREF, PAID_SHELVES_PUBLISHED, isHubCardVisible } from "@/content/resourceHubRelease";
 import { useHashScroll } from "@/hooks/useHashScroll";
 
-const previewCopy: Record<string, Pick<ResourceCardData, "title" | "description" | "ctaLabel" | "officialName">> = {
+/** Revised card copy, approved by Yvette for public release on 2 Dec 2026 (row 263). */
+const approvedCopy: Record<string, Pick<ResourceCardData, "title" | "description" | "ctaLabel" | "officialName">> = {
   "ready-quiz": {
     "title": "Could You Afford to Leave Your Agency Job?",
     "description": "Discover how prepared you are to transition into private practice while accounting for the paycheck, benefits and financial stability you depend on.",
@@ -92,31 +92,28 @@ const previewCopy: Record<string, Pick<ResourceCardData, "title" | "description"
   }
 };
 
-function applyPreviewCopy<T extends ResourceCardData | PaidResourceData>(card: T, preview: boolean): T {
-  const copy = preview ? previewCopy[card.id] : undefined;
+function applyApprovedCopy<T extends ResourceCardData | PaidResourceData>(card: T): T {
+  const copy = approvedCopy[card.id];
   if (!copy) return card;
   return { ...card, ...copy,
     ...(card.id === "not-everyones-therapist" ? {
-      href: "/not-everyones-therapist?preview=net",
-      price: "$67 planned retail",
+      href: NET_HREF,
+      price: "$67",
       image: { src: "/images/november-resources/niche-thumbnail.webp", alt: "Not Everyone’s Therapist training" },
     } : {}),
   };
 }
 
-/**
- * Drops cards whose page is not public yet (resourceHubRelease.ts). With
- * `?preview=hub` nothing is dropped, so the owner can review the whole page.
- */
-function releasedSection(section: AvatarSectionData, preview: boolean): AvatarSectionData {
+/** Drops cards whose page is not public (resourceHubRelease.ts) and applies the approved copy. */
+function releasedSection(section: AvatarSectionData): AvatarSectionData {
   return {
     ...section,
-    cards: section.cards.filter((card) => isHubCardVisible(card.release, preview)).map((card) => applyPreviewCopy(card, preview)),
+    cards: section.cards.filter((card) => isHubCardVisible(card.release)).map(applyApprovedCopy),
     paid:
-      section.paid && (preview || PAID_SHELVES_PUBLISHED)
+      section.paid && PAID_SHELVES_PUBLISHED
         ? {
             ...section.paid,
-            cards: section.paid.cards.filter((card) => isHubCardVisible(card.release, preview)).map((card) => applyPreviewCopy(card, preview)),
+            cards: section.paid.cards.filter((card) => isHubCardVisible(card.release)).map(applyApprovedCopy),
           }
         : undefined,
   };
@@ -140,18 +137,15 @@ const BAND = [
 export default function ResourceHub() {
   // React Router does not scroll to hash fragments on its own.
   useHashScroll();
-  const [searchParams] = useSearchParams();
-  const preview = searchParams.get("preview") === HUB_PREVIEW_VALUE;
-  const sections = avatarSections.map((section) => releasedSection(section, preview));
+  const sections = avatarSections.map(releasedSection);
 
   return (
     <>
       <Seo
-        noindex={preview}
         title="Resource Hub for Therapists | Boss Clinician"
         description="Tools, guides, planners, and quizzes for therapists and clinicians at every stage of private practice. Find your section and take your next step with Boss Clinician."
       />
-      <Hero showNextStep={preview} />
+      <Hero />
       <SortPills />
       {sections.map((section, index) => {
         const band = BAND[index % BAND.length];

@@ -211,6 +211,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/admin/traffic/visitors", label: "Visitor Intelligence", ready: true },
       { to: "/admin/traffic/attribution", label: "Lead Conversion", ready: true },
       { to: "/admin/traffic/conversions", label: "Conversions", ready: true },
+      { to: "/admin/traffic/funnels", label: "Product Funnels", ready: true },
       { to: "/admin/traffic/google-ads", label: "Google Ads", ready: true },
       { to: "/admin/traffic/analytics", label: "Google Analytics", ready: true },
       { to: "/admin/traffic/seo", label: "Organic Search (SEO)", ready: true },

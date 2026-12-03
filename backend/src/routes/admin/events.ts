@@ -25,6 +25,7 @@ import { publishDomainEvent } from "../../services/domainEvents";
 import { rowToCamel, rowsToCamel } from "../../utils/case";
 import { badRequest, notFound } from "../../utils/httpError";
 import { buildUpdate } from "../../utils/sqlUpdate";
+import { REPORTABLE_ORDER } from "../../services/reports/orderExclusion";
 
 /**
  * Event administration — mounted at /api/admin/events.
@@ -730,8 +731,11 @@ adminEventsRouter.get(
     }>(
       `SELECT count(*)::text                                                AS registered,
               count(*) FILTER (WHERE attended)::text                        AS attended,
-              count(*) FILTER (WHERE converted_order_id IS NOT NULL)::text  AS converted,
-              COALESCE(SUM(o.total_cents) FILTER (WHERE o.status = 'paid'), 0)::text AS revenue_cents,
+              -- Report-excluded orders (owner test purchases) are not conversions.
+              count(*) FILTER (WHERE converted_order_id IS NOT NULL
+                                 AND ${REPORTABLE_ORDER("o")})::text      AS converted,
+              COALESCE(SUM(o.total_cents) FILTER (WHERE o.status = 'paid'
+                                 AND ${REPORTABLE_ORDER("o")}), 0)::text  AS revenue_cents,
               count(*) FILTER (WHERE session_at > now())::text              AS upcoming
          FROM event_registrations r
          LEFT JOIN orders o ON o.id = r.converted_order_id

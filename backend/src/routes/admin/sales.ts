@@ -10,6 +10,7 @@ import { stripeEnabled } from "../../config/env";
 import { paypalStatus } from "../../services/paypalClient";
 import { requirePermission } from "../../services/permissions";
 import { cancellationDate } from "../../services/membershipMinimum";
+import { REPORTABLE_ORDER } from "../../services/reports/orderExclusion";
 import {
   loadReceiptDocument,
   renderReceipt,
@@ -311,6 +312,7 @@ adminSalesRouter.get(
       `SELECT o.id, o.course_slug, o.email, o.amount_cents, o.total_cents,
               o.subtotal_cents, o.discount_cents, o.coupon_code, o.currency, o.status,
               o.stripe_session_id, o.stripe_payment_intent_id, o.created_at, o.payment_provider,
+              COALESCE(o.excluded_from_reports, false) AS excluded_from_reports,
               COALESCE(NULLIF(f.title, ''), NULLIF(o.course_title, ''),
                        (SELECT i.title FROM order_items i
                          WHERE i.order_id = o.id ORDER BY i.id LIMIT 1),
@@ -525,7 +527,8 @@ adminSalesRouter.get(
              AND created_at >= CURRENT_DATE - INTERVAL '60 days'
              AND created_at <  CURRENT_DATE - INTERVAL '30 days'), 0)::int    AS prev30_cents,
            COUNT(*) FILTER (WHERE status = 'paid')::int                       AS orders_paid
-         FROM orders`,
+         FROM orders o
+        WHERE ${REPORTABLE_ORDER("o")}`,
       ),
       // The same arithmetic as /reports/subscriptions and the reports rollup's
       // MRR, so the three agree. An offer subscription has no plan and carries
@@ -552,6 +555,7 @@ adminSalesRouter.get(
          o AS (
            SELECT created_at::date AS day, COALESCE(SUM(amount_cents), 0)::int AS cents
            FROM orders WHERE status = 'paid' AND created_at >= CURRENT_DATE - INTERVAL '29 days'
+             AND ${REPORTABLE_ORDER("orders")}
            GROUP BY 1
          ),
          i AS (

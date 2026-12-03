@@ -53,7 +53,7 @@ import {
  * help most" and "email me a copy" are optional and separate. Emailing sends
  * the answers, never a score; the server scores them again.
  *
- * Unlinked from navigation and `noindex` until FREEDOM_AUDIT_PUBLISHED.
+ * Indexable since FREEDOM_AUDIT_PUBLISHED (2 Dec 2026); linked from the Resource Hub.
  */
 
 const TOTAL = FREEDOM_AUDIT_QUESTIONS.length;

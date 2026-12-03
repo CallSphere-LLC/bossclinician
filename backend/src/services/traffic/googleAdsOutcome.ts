@@ -1,5 +1,6 @@
 import { pool } from "../../db/pool";
 import { siteTimeZone } from "../siteTime";
+import { REPORTABLE_CONVERSION } from "../reports/orderExclusion";
 import { getServiceAccountToken, serviceAccountConfigured, trafficEnv } from "./googleAuth";
 import {
   adsConfigured,
@@ -379,6 +380,7 @@ async function loadFirstParty(
        LEFT JOIN traffic_sessions s ON s.id = c.session_id
       WHERE c.occurred_at >= ($1::date)::timestamp AT TIME ZONE $3
         AND c.occurred_at <  ($2::date)::timestamp AT TIME ZONE $3
+        AND ${REPORTABLE_CONVERSION("c")}
         AND (COALESCE(c.gclid,'') <> '' OR c.first_touch->>'channel' = 'paid_search' OR (s.id IS NOT NULL AND ${PAID_SESSION_SQL}))`,
     [...params, LEAD_KINDS],
   );
@@ -398,6 +400,7 @@ async function loadFirstParty(
           LEFT JOIN traffic_sessions s ON s.id = c.session_id
          WHERE c.occurred_at >= ($1::date)::timestamp AT TIME ZONE $3
            AND c.occurred_at <  ($2::date)::timestamp AT TIME ZONE $3
+           AND ${REPORTABLE_CONVERSION("c")}
            AND (COALESCE(c.gclid,'') <> '' OR c.first_touch->>'channel' = 'paid_search' OR (s.id IS NOT NULL AND ${PAID_SESSION_SQL}))
          GROUP BY 1)
      SELECT COALESCE(ses.d, conv.d) AS d, COALESCE(ses.n, 0) AS sessions,
@@ -522,7 +525,7 @@ async function loadClickKeywords(start: string, end: string): Promise<AdsOutcome
             count(DISTINCT g.gclid)::int AS clicks,
             count(DISTINCT c.id) FILTER (WHERE c.kind = ANY($3::text[]))::int AS leads,
             COALESCE(sum(c.value_cents) FILTER (WHERE c.kind = 'purchase'), 0)::float8 AS revenue
-       FROM g LEFT JOIN traffic_conversions c ON c.gclid = g.gclid
+       FROM g LEFT JOIN traffic_conversions c ON c.gclid = g.gclid AND ${REPORTABLE_CONVERSION("c")}
       GROUP BY 1, 2, 3
       ORDER BY 5 DESC, 4 DESC
       LIMIT 30`,

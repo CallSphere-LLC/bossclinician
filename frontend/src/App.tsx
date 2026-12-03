@@ -168,7 +168,7 @@ export const PUBLIC_ROUTES: readonly { path: string; Component: RouteComponent }
   { path: "/watch-now", Component: lazyRoute(() => import("@/pages/WatchNow")) },
   { path: "/practice-quiz", Component: lazyRoute(() => import("@/pages/PracticeQuiz")) },
   { path: "/practice-quiz/take", Component: lazyRoute(() => import("@/pages/PracticeQuizTake")) },
-  // Sheet row 264: unlinked and noindex until FREEDOM_AUDIT_PUBLISHED (content/practiceFreedomAudit.ts).
+  // Sheet row 264: published 2 Dec 2026 (FREEDOM_AUDIT_PUBLISHED in content/practiceFreedomAudit.ts).
   { path: "/practice-freedom-audit", Component: lazyRoute(() => import("@/pages/PracticeFreedomAudit")) },
   {
     path: "/practice-reset-planner",

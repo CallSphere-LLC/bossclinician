@@ -4,6 +4,7 @@ import { rowsToCamel } from "../../utils/case";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { badRequest, notFound } from "../../utils/httpError";
 import { recordAdminAction } from "../../services/adminAudit";
+import { REPORTABLE_ORDER } from "../../services/reports/orderExclusion";
 
 /**
  * What a coaching program is sold through. Mounted at /admin/coaching.
@@ -70,7 +71,8 @@ const BUNDLE_JOIN = `FROM offer_products op
  * the count the offers list shows (routes/admin/offers.ts, PURCHASE_COUNT).
  */
 const PURCHASE_COUNT = `((SELECT COUNT(*)::int FROM orders ord
-                           WHERE ord.offer_id = o.id AND ord.status = 'paid')
+                           WHERE ord.offer_id = o.id AND ord.status = 'paid'
+                             AND ${REPORTABLE_ORDER("ord")})
                         + (SELECT COUNT(DISTINCT pur.contact_id)::int FROM purchases pur
                            WHERE pur.offer_id = o.id AND pur.source = 'kajabi')) AS purchase_count`;
 

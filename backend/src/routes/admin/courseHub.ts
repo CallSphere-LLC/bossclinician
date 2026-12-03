@@ -8,6 +8,7 @@ import { badRequest, notFound } from "../../utils/httpError";
 import { recordAdminAction } from "../../services/adminAudit";
 import { PRODUCT_CONTENT_COURSE_ID } from "../../services/access";
 import { ensureCourseProduct } from "../../services/courseProduct";
+import { REPORTABLE_ORDER } from "../../services/reports/orderExclusion";
 
 /**
  * Kajabi's tabs across the top of every course: Outline, Offers, Customers,
@@ -95,7 +96,8 @@ adminCourseHubRouter.get(
          SELECT o.id, o.title, o.internal_title, o.slug, o.status, o.pricing_type, o.amount_cents,
                 o.currency, o.interval, o.interval_count, o.installment_count,
                 l.product_id, l.via_bundle,
-                ((SELECT COUNT(*)::int FROM orders ord WHERE ord.offer_id = o.id AND ord.status = 'paid')
+                ((SELECT COUNT(*)::int FROM orders ord WHERE ord.offer_id = o.id AND ord.status = 'paid'
+                                                AND ${REPORTABLE_ORDER("ord")})
                  + (SELECT COUNT(DISTINCT pur.contact_id)::int FROM purchases pur
                      WHERE pur.offer_id = o.id AND pur.source = 'kajabi')) AS purchase_count
            FROM one_per_offer l

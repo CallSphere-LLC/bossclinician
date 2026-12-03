@@ -1,5 +1,6 @@
 import { pool } from "../db/pool";
 import { countSegment } from "../services/segments";
+import { REPORTABLE_ORDER } from "../services/reports/orderExclusion";
 import { registerHandler } from "./worker";
 
 /**
@@ -76,7 +77,9 @@ async function rollUpContacts(): Promise<number> {
                 COUNT(o.id) FILTER (WHERE o.status IN ('paid', 'refunded'))::int    AS order_count,
                 MAX(o.created_at) FILTER (WHERE o.status IN ('paid', 'refunded'))   AS last_ordered_at
            FROM contacts c2
-           LEFT JOIN orders o ON o.contact_id = c2.id
+           -- Report-excluded orders (owner test purchases) stay out of the
+           -- totals; in the ON clause so the contact row itself is kept.
+           LEFT JOIN orders o ON o.contact_id = c2.id AND ${REPORTABLE_ORDER("o")}
           GROUP BY c2.id
        ) totals
       WHERE c.id = totals.id

@@ -7,20 +7,20 @@
  * re-scores an emailed copy on the server; that file's test fails if the two
  * drift apart.
  *
- * FREEDOM_AUDIT_PUBLISHED keeps the page `noindex` until it is approved. The
- * page is reachable by URL for owner review but linked from nowhere. Linking it
- * from the Resource Hub is a separate switch (content/resourceHubRelease.ts).
+ * FREEDOM_AUDIT_PUBLISHED kept the page `noindex` until it was approved
+ * (2 Dec 2026). Linking it from the Resource Hub is a separate switch
+ * (content/resourceHubRelease.ts), also on.
  */
 
-/** Flip to true once Yvette approves the page: drops `noindex`. */
-export const FREEDOM_AUDIT_PUBLISHED = false;
+/** Approved by Yvette 2 Dec 2026: the page is indexable. */
+export const FREEDOM_AUDIT_PUBLISHED = true;
 
 /**
  * The Not Everyone's Therapist sales page (row 262) may still be behind a
  * preview. Until this is true the "clearer niche or messaging" support choice
  * routes to the free masterclass only.
  */
-export const NET_OFFER_LINK_ENABLED = false;
+export const NET_OFFER_LINK_ENABLED = true;
 
 export const FREEDOM_AUDIT_PATH = "/practice-freedom-audit";
 export const FREEDOM_MASTERCLASS_PATH = "/freedom-masterclass";

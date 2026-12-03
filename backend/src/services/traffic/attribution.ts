@@ -1,5 +1,6 @@
 import { pool } from "../../db/pool";
 import { siteTimeZone } from "../siteTime";
+import { REPORTABLE_ORDER } from "../reports/orderExclusion";
 
 /**
  * Website Traffic → Lead conversion & attribution.
@@ -700,6 +701,7 @@ export function ledgerSql(withTraffic: boolean): string {
              o.source IN ('manual', 'kajabi', 'import')
         FROM orders o LEFT JOIN offers f ON f.id = o.offer_id
        WHERE o.status = 'paid'
+         AND ${REPORTABLE_ORDER("o")}
          AND GREATEST(o.total_cents, o.amount_cents) - o.refunded_cents > 0
          AND o.created_at >= $3 AND o.created_at < $2
     ),

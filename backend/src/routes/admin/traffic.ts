@@ -21,7 +21,9 @@ import { adminTrafficGoogleAdsRouter } from "./trafficGoogleAds";
 import { adminTrafficAnalyticsRouter } from "./trafficAnalytics";
 import { adminTrafficSeoRouter } from "./trafficSeo";
 import { adminTrafficAttributionRouter } from "./trafficAttribution";
+import { adminTrafficFunnelsRouter } from "./trafficFunnels";
 import { getSummary } from "../../services/traffic/attribution";
+import { REPORTABLE_CONVERSION } from "../../services/reports/orderExclusion";
 import { friendlyGoogleError, jobService, trafficHealth } from "../../services/traffic/syncHealth";
 import { gaCoverage, type GaCoverage } from "../../services/traffic/gaCoverage";
 import { aiCitationsConfigured } from "../../services/traffic/citations";
@@ -52,6 +54,7 @@ adminTrafficRouter.use("/google-ads", adminTrafficGoogleAdsRouter);
 adminTrafficRouter.use("/analytics", adminTrafficAnalyticsRouter);
 adminTrafficRouter.use("/seo", adminTrafficSeoRouter);
 adminTrafficRouter.use("/attribution", adminTrafficAttributionRouter);
+adminTrafficRouter.use("/funnels", adminTrafficFunnelsRouter);
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -175,7 +178,7 @@ adminTrafficRouter.get(
                 COALESCE(SUM(value_cents) FILTER (WHERE occurred_at >= ${cur} AND kind = 'purchase'), 0) AS cur_value,
                 COALESCE(SUM(value_cents) FILTER (WHERE occurred_at >= ${cur} AND kind = 'purchase' AND gclid IS NOT NULL), 0) AS cur_ads_value,
                 COUNT(*) FILTER (WHERE occurred_at >= ${cur} AND visitor_id IS NOT NULL) AS cur_identified
-           FROM traffic_conversions WHERE occurred_at >= ${prev}`,
+           FROM traffic_conversions c WHERE c.occurred_at >= ${prev} AND ${REPORTABLE_CONVERSION("c")}`,
         windowParams,
       )) ?? [];
 

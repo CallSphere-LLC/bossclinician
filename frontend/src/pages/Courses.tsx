@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { useEntranceMotion } from "@/hooks/useEntranceMotion";
 import { Seo } from "@/components/Seo";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { GlassCard, type Accent } from "@/components/luxe/GlassCard";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { LuxePageHero } from "@/components/luxe/LuxePageHero";
@@ -22,10 +22,10 @@ import type { Course } from "@/types";
 /**
  * Courses — the Obsidian Luxe rebuild of the training library.
  *
- * Four bands, in the order the live page runs them: the promise, the manifesto
- * strip, the mission panel, then the catalogue. Nothing decorative is inserted
- * between the library heading and the grid — a fourteen-item catalogue should
- * put the first purchase decision as close to the fold as the copy allows.
+ * The 2027 layout Yvette approved (row 272, 2 Dec 2026): the promise, then the
+ * catalogue with its stage filter and search, then the manifesto and mission
+ * band. Nothing decorative is inserted between the library heading and the
+ * grid — the first purchase decision sits as close to the fold as the copy allows.
  */
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -90,20 +90,26 @@ const STAGES = [
   { label: "Continuing Education", slugs: ["profitable-private-practices-training", "audit-proof-your-practice-on-demand", "dos-and-donts-of-clinical-documentation-replay"], style: "border-hairline text-ink" },
 ];
 
-function previewCourse(course: Course): Course {
+/**
+ * Library card overrides approved with the 2027 layout (row 272). The catalogue
+ * still serves Not Everyone's Therapist under its old slug
+ * (therapist-niche-clarity-accelerator, kept so owners keep access), so it is
+ * renamed here and deduplicated by slug below.
+ */
+function libraryCourse(course: Course): Course {
   if (course.slug === "therapist-niche-clarity-accelerator") {
-    return { ...course, slug: "not-everyones-therapist", url: "/not-everyones-therapist?preview=net",
+    return { ...course, slug: "not-everyones-therapist", url: "/not-everyones-therapist",
       title: "Not Everyone’s Therapist", image: "/images/november-resources/niche-thumbnail.webp",
       subtitle: "Four-part training with two implementation workbooks",
       description: "Stop marketing to everyone. Start attracting the clients you actually want to work with.",
-      priceText: "$67 planned retail" };
+      priceText: "$67" };
   }
   if (course.slug === "private-practice-protection-pack") {
-    return { ...course, url: "/courses/private-practice-protection-pack?preview=2027",
+    return { ...course, url: "/courses/private-practice-protection-pack",
       image: "/images/november-resources/protection-edition-product-mockup.webp",
       subtitle: "2027 Expanded Edition",
       description: "Editable clinical and administrative templates for private practice.",
-      priceText: "$197 introductory · $297 regular (planned)" };
+      priceText: "$197" };
   }
   return course;
 }
@@ -117,24 +123,19 @@ function courseAction(slug: string) {
 
 export default function Courses() {
   const { data: courses, loading } = useCollection(api.courses, fallbackCourses, ssrKeys.courses());
-  const [search] = useSearchParams();
-  const showProtectionPreview = search.get("preview") === "2027";
   const [stage, setStage] = useState(0);
   const [query, setQuery] = useState("");
   const published = courses.filter((c) => c.published && c.slug !== "rate-negotiation-letter-template" && c.slug !== "directory-makeover-audit").sort((a, b) => a.sort - b.sort);
 
   const term = query.toLocaleLowerCase().trim();
-  const catalogue = showProtectionPreview
-    ? [...new Map(published.map(previewCourse).map((course) => [course.slug, course])).values()]
-        .filter((course) => stage === 0 || STAGES[stage].slugs.includes(course.slug))
-        .filter((course) => [course.title, course.subtitle, course.description].join(" ").toLocaleLowerCase().includes(term))
-    : published;
+  const catalogue = [...new Map(published.map(libraryCourse).map((course) => [course.slug, course])).values()]
+    .filter((course) => stage === 0 || STAGES[stage].slugs.includes(course.slug))
+    .filter((course) => [course.title, course.subtitle, course.description].join(" ").toLocaleLowerCase().includes(term));
 
   return (
     <>
       <Seo
         title="Private Practice Courses for Therapists | Boss Clinician"
-        noindex={showProtectionPreview}
         description="Self-paced courses and tools for therapists starting a private practice, growing a caseload, setting rates, credentialing and running operations, plus continuing education trainings."
       />
 
@@ -150,8 +151,6 @@ export default function Courses() {
         }
         aside={<LibraryPlate />}
       />
-
-      {!showProtectionPreview && <MissionBand />}
 
       <Section
         id={LIBRARY_ID}
@@ -177,46 +176,44 @@ export default function Courses() {
           body={LIBRARY_BODY}
         />
 
-        {showProtectionPreview && (
-          <div className="mt-8 space-y-5">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Practice stage">
-              {STAGES.map((entry, index) => (
-                <button key={entry.label} type="button" aria-pressed={stage === index} onClick={() => setStage(index)}
-                  className={cn("min-h-11 rounded-full border px-4 text-sm transition-shadow",
-                    entry.style, stage === index && "font-semibold ring-2 ring-gold ring-offset-2 ring-offset-night")}>
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <label className="block w-full max-w-md text-sm font-semibold text-ink">
-                Search the library
-                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-                  className="mt-2 block min-h-11 w-full rounded-lg border border-hairline bg-night px-3 text-ink"
-                  placeholder="Try credentialing or documentation" />
-              </label>
-              <LuxeButton variant="outline" to="/resource-hub?preview=hub">Browse free resources</LuxeButton>
-            </div>
+        <div className="mt-8 space-y-5">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Practice stage">
+            {STAGES.map((entry, index) => (
+              <button key={entry.label} type="button" aria-pressed={stage === index} onClick={() => setStage(index)}
+                className={cn("min-h-11 rounded-full border px-4 text-sm transition-shadow",
+                  entry.style, stage === index && "font-semibold ring-2 ring-gold ring-offset-2 ring-offset-night")}>
+                {entry.label}
+              </button>
+            ))}
           </div>
-        )}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <label className="block w-full max-w-md text-sm font-semibold text-ink">
+              Search the library
+              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+                className="mt-2 block min-h-11 w-full rounded-lg border border-hairline bg-night px-3 text-ink"
+                placeholder="Try credentialing or documentation" />
+            </label>
+            <LuxeButton variant="outline" to="/resource-hub">Browse free resources</LuxeButton>
+          </div>
+        </div>
 
         <div className="mt-10">
           {loading && published.length === 0 ? (
             <CatalogueSkeleton />
           ) : catalogue.length === 0 ? (
-            showProtectionPreview ? <p role="status" className="text-ink">No products match this search and stage.</p> : <EmptyLibrary />
+            published.length > 0 ? <p role="status" className="text-ink">No products match this search and stage.</p> : <EmptyLibrary />
           ) : (
             <RevealGroup as="ul" className={GRID}>
               {catalogue.map((course, i) => (
                 <RevealItem key={course.id} as="li" className="h-full">
-                  <CourseCard course={course} accent={CARD_ACCENTS[i % CARD_ACCENTS.length]} preview={showProtectionPreview} />
+                  <CourseCard course={course} accent={CARD_ACCENTS[i % CARD_ACCENTS.length]} />
                 </RevealItem>
               ))}
             </RevealGroup>
           )}
         </div>
       </Section>
-      {showProtectionPreview && <MissionBand />}
+      <MissionBand />
     </>
   );
 }
@@ -369,15 +366,10 @@ function MissionPortrait() {
 
 /* ── Card ─────────────────────────────────────────────────────────────────── */
 
-function CourseCard({ course, accent, preview }: { course: Course; accent: Accent; preview: boolean }) {
+function CourseCard({ course, accent }: { course: Course; accent: Accent }) {
   const href = course.slug === "dos-and-donts-of-clinical-documentation-replay" ? "/documentationondemand"
-    : preview && ["not-everyones-therapist", "private-practice-protection-pack"].includes(course.slug) ? course.url : `/courses/${course.slug}`;
+    : ["not-everyones-therapist", "private-practice-protection-pack"].includes(course.slug) ? course.url : `/courses/${course.slug}`;
   const meta = courseMeta[course.slug] ?? defaultCourseMeta;
-  // `courses.features` is JSONB and the admin write schema types it as unknown,
-  // so nothing in the contract promises a list. Read it the same way the
-  // course's own sales page does rather than trusting `.length` in a render
-  // that the server runs.
-  const features = Array.isArray(course.features) ? (course.features as string[]) : [];
 
   return (
     <GlassCard as="article" accent={accent} className="group flex h-full flex-col overflow-hidden">
@@ -415,30 +407,10 @@ function CourseCard({ course, accent, preview }: { course: Course; accent: Accen
 
         <p className="copy-luxe mt-4 text-pretty text-[0.95rem] leading-[1.7]">{course.description}</p>
 
-        {!preview && features.length > 0 && (
-          <div className="mt-5">
-            <p className="text-[0.95rem] font-semibold text-white/90">{meta.featuresLabel}</p>
-
-            <ul className="mt-3 space-y-2">
-              {features.map((f) => (
-                <li key={f} className="flex gap-2.5 text-[0.95rem] leading-[1.55] text-orchid-dim">
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 8 8"
-                    fill="none"
-                    className="mt-[0.42rem] h-[7px] w-[7px] shrink-0 text-gold"
-                  >
-                    <path d="M4 0.5 7.5 4 4 7.5 0.5 4Z" fill="currentColor" />
-                  </svg>
-                  <span className="min-w-0">{f}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* mt-auto here — not flex-1 on the copy — is what bottom-aligns the
-            action across cards whose bullet lists run to different lengths. */}
+        {/* Feature bullets stay on each course's own page: the approved 2027
+            library (row 272) shows title, subtitle and description only.
+            mt-auto here — not flex-1 on the copy — bottom-aligns the action
+            across cards whose descriptions run to different lengths. */}
         <div className="mt-auto pt-6">
           <div aria-hidden className="rule-faint w-full" />
 
@@ -450,7 +422,7 @@ function CourseCard({ course, accent, preview }: { course: Course; accent: Accen
 
           <div className="mt-5">
             <LuxeButton variant="glass" size="sm" to={href} className={CTA_CLASS}>
-              {preview ? courseAction(course.slug) : "View course"}
+              {courseAction(course.slug)}
             </LuxeButton>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { pool } from "../../db/pool";
 import { REPORT_TIMEZONE, daysBetween, shiftDay } from "./rollup";
+import { REPORTABLE_ORDER } from "./orderExclusion";
 import { readSetting } from "../settings";
 import { cancelReasonLabel, parseCancelReasons } from "../cancellationReasons";
 
@@ -639,6 +640,7 @@ export const offersSold: ReportRunner = async (params) => {
          FROM order_items i
          JOIN orders o ON o.id = i.order_id
         WHERE o.status IN ('paid','refunded')
+          AND ${REPORTABLE_ORDER("o")}
           AND o.created_at >= ($1::date::timestamp AT TIME ZONE $3)
           AND o.created_at <  (($2::date + 1)::timestamp AT TIME ZONE $3)
         GROUP BY 1
@@ -658,6 +660,7 @@ export const offersSold: ReportRunner = async (params) => {
        FROM order_items i
        JOIN orders o ON o.id = i.order_id
       WHERE o.status IN ('paid','refunded')
+        AND ${REPORTABLE_ORDER("o")}
         AND o.created_at >= ($1::date::timestamp AT TIME ZONE $3)
         AND o.created_at <  (($2::date + 1)::timestamp AT TIME ZONE $3)
       GROUP BY 1
@@ -1485,6 +1488,7 @@ export const affiliateReferrals: ReportRunner = async (params) => {
        FROM affiliates a
        JOIN orders o ON o.affiliate_id = a.id
       WHERE o.status IN ('paid','refunded')
+        AND ${REPORTABLE_ORDER("o")}
         AND o.created_at >= ($1::date::timestamp AT TIME ZONE $3)
         AND o.created_at <  (($2::date + 1)::timestamp AT TIME ZONE $3)
       GROUP BY a.id, 1

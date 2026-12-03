@@ -15,6 +15,7 @@ import {
   sendMemberVerificationEmail,
 } from "../../services/emailConfirmation";
 import { MAILABLE_CONTACT_SQL } from "../../services/audience";
+import { REPORTABLE_ORDER } from "../../services/reports/orderExclusion";
 import { dispatchEvent } from "../../services/webhooksOut";
 import { publishDomainEvent } from "../../services/domainEvents";
 import { requirePermission } from "../../services/permissions";
@@ -1625,6 +1626,7 @@ adminContactsRouter.get(
         `SELECT o.id, o.status, o.currency, o.created_at,
                 GREATEST(o.total_cents, o.amount_cents) AS total_cents, o.refunded_cents,
                 o.amount_cents, o.offer_id, o.source, o.notes, o.custom_field_data,
+                COALESCE(o.excluded_from_reports, false) AS excluded_from_reports,
                 COALESCE(NULLIF(off.title, ''), o.course_title, '') AS title
            FROM orders o
            LEFT JOIN offers off ON off.id = o.offer_id
@@ -1909,6 +1911,7 @@ adminContactsRouter.post(
                   MAX(created_at) FILTER (WHERE status IN ('paid', 'refunded'))     AS last_ordered_at
              FROM orders
             WHERE contact_id = $1
+              AND ${REPORTABLE_ORDER("orders")}
          ) t
         WHERE c.id = $1`,
       [id],

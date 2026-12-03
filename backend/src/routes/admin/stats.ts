@@ -6,6 +6,7 @@ import {
   MAILABLE_CONTACT_COUNT_SQL,
   MAILABLE_CONTACT_SERIES_SQL,
 } from "../../services/audience";
+import { REPORTABLE_ORDER } from "../../services/reports/orderExclusion";
 
 export const statsRouter = Router();
 
@@ -77,7 +78,8 @@ statsRouter.get(
          ),
          o AS (
            SELECT created_at::date AS day, COALESCE(SUM(amount_cents), 0)::int AS cents FROM orders
-           WHERE status = 'paid' AND created_at >= CURRENT_DATE - INTERVAL '29 days' GROUP BY 1
+           WHERE status = 'paid' AND created_at >= CURRENT_DATE - INTERVAL '29 days'
+             AND ${REPORTABLE_ORDER("orders")} GROUP BY 1
          )
          SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
                 COALESCE(l.c, 0)     AS leads,
@@ -106,7 +108,8 @@ statsRouter.get(
            COALESCE(SUM(amount_cents) FILTER (WHERE status = 'paid'
              AND created_at >= CURRENT_DATE - INTERVAL '30 days'), 0)::int     AS last30_cents,
            COUNT(*) FILTER (WHERE status = 'paid')::int                        AS paid_orders
-         FROM orders`,
+         FROM orders o
+        WHERE ${REPORTABLE_ORDER("o")}`,
       ),
     ]);
 

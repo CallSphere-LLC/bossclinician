@@ -94,6 +94,10 @@ const STATIC_ROUTES: SitemapEntry[] = [
   { loc: "/contact", changefreq: "yearly", priority: "0.5" },
   { loc: "/practice-quiz", changefreq: "monthly", priority: "0.7" },
   { loc: "/practice-reset-planner", changefreq: "monthly", priority: "0.6" },
+  // Row 264, published 2 Dec 2026 (FREEDOM_AUDIT_PUBLISHED dropped its noindex).
+  { loc: "/practice-freedom-audit", changefreq: "monthly", priority: "0.7" },
+  { loc: "/not-everyones-therapist", changefreq: "monthly", priority: "0.7" },
+  { loc: "/profile-to-profit-group-practice-edition", changefreq: "monthly", priority: "0.6" },
   { loc: "/terms", changefreq: "yearly", priority: "0.2" },
   { loc: "/ceu-terms-boss-clinician", changefreq: "yearly", priority: "0.2" },
   { loc: "/privacy-policy", changefreq: "yearly", priority: "0.2" },
