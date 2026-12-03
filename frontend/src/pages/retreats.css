@@ -1042,3 +1042,66 @@ html[data-site-theme] .theme-luxe .retreat-page .retreat-heading {
     gap: 36px;
   }
 }
+
+/* Owner feedback 12-03: alignment and price contrast.
+   `.retreat-page p` resets every paragraph's margin, which beat the
+   `margin: 0 auto` on paragraphs that are themselves narrow, so the room
+   intro and the travel-insurance note sat off to the left. */
+.retreat-page p.retreat-narrow {
+  margin-left: auto;
+  margin-right: auto;
+}
+/* Pay-in-full / payment-plan cards sit inside the white reservation panel:
+   dark prices (the gold title colour is for the dark bands), a full card
+   border instead of the dark-band hairline, and centred like the panel's
+   button and notes below them. */
+.retreat-reservation .retreat-columns {
+  gap: 28px;
+  margin: 2.5rem 0;
+}
+.retreat-reservation .retreat-columns article.retreat-card {
+  border: 1px solid #24331833;
+  padding: 30px;
+  background: #fbf8f0;
+  text-align: center;
+}
+.retreat-reservation .retreat-columns h3 {
+  /* Prices in the plain body font, bold, like every other number on the site. */
+  font-family: Montserrat, Arial, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--retreat-forest);
+  font-size: 1.75rem;
+  margin: 0.4rem 0 0.9rem;
+}
+.retreat-reservation .retreat-columns .retreat-eyebrow {
+  color: #5d622e;
+}
+/* Not included / always included: three equal text cards in one row with
+   their own padding (the photo cards above pad an inner body instead). */
+.retreat-coverage > .retreat-card,
+.retreat-coverage > .retreat-card:nth-child(-n + 2) {
+  grid-column: span 2;
+  padding: 26px 28px;
+}
+@media (max-width: 1000px) {
+  .retreat-coverage > .retreat-card,
+  .retreat-coverage > .retreat-card:nth-child(-n + 2) {
+    grid-column: span 1;
+  }
+  .retreat-coverage > .retreat-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .retreat-coverage > .retreat-card:last-child {
+    grid-column: auto;
+  }
+  .retreat-reservation .retreat-columns {
+    gap: 18px;
+  }
+  .retreat-reservation .retreat-columns article.retreat-card {
+    padding: 22px 18px;
+  }
+}

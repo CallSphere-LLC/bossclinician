@@ -563,7 +563,7 @@ export default function Retreats() {
           <h2>{r.bali.lineA}</h2>
           <p>{r.bali.lineB}</p>
         </div>
-        <div className="retreat-inclusions">
+        <div className="retreat-inclusions retreat-coverage">
           {r.coverage.map((item) => (
             <article className="retreat-card" key={item.label}>
               <p className="retreat-eyebrow">{item.label}</p>
