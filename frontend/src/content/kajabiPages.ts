@@ -108,9 +108,9 @@ export const practicePlannerThankYou = {
 
 export const protectionPackThanks = {
   seo: {
-    title: "Get Your Protection Pack Is Here",
+    title: "Your Practice Protection Pack Is Ready",
     description:
-      "Congratulations on unlocking your Practice Protection Pack! You’re just a step away from scaling and protecting your practice. Check your inbox for the pack, and don’t forget to join the Profitable Private Practice Starter Leap Academy!",
+      "Access your Private Practice Protection Pack — 2027 Expanded Edition in My Library. Customize the templates for your practice and review them with qualified counsel before use.",
     image: `${IMG}/thank-you-pages/og-pack.png`,
   },
   upsell: {
