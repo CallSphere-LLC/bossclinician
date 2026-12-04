@@ -120,13 +120,13 @@ export const protectionPackThanks = {
     body: FULLY_BOOKED_UPSELL_BODY,
     cta: { label: "YES! GET ME FULLY BOOKED >> FOR JUST $67", href: FULLY_BOOKED_CHECKOUT },
   },
-  banner: "YESSSSS!!!!!!.. YOUR PRACTICE IS PROTECTED",
+  banner: "YOUR PRACTICE RESOURCES ARE READY",
   image: `${IMG}/thank-you-pages/celebrate.webp`,
   confirm: {
     title: "Your Practice Protection Pack Is All Yours!",
     paragraphs: [
-      "Your days of scrambling to create forms from scratch and worrying about legal compliance are over! 🎉",
-      "Check your inbox to download your Practice Protection Pack and start using lawyer-reviewed, ready-to-go forms that will keep your practice organized, secure, and stress-free.",
+      "Your Private Practice Protection Pack — 2027 Expanded Edition is ready in My Library.",
+      "Open My Library to access your editable templates and reference resources. Customize them for your practice and review them with qualified counsel before use.",
       "(Don’t see it after a few minutes? Try checking your Junk or Spam folder!)",
     ],
   },
