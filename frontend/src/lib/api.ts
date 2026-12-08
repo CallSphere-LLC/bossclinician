@@ -1,3 +1,4 @@
+import type { WebsiteDocument, WebsiteDraft } from "@/components/website/WebsiteSections";
 import { sessionFetch } from "@/lib/adminTransport";
 import { visitorHeaders } from "@/lib/trafficTracker";
 import type { HoneypotPayload } from "@/components/forms/useHoneypot";
@@ -315,6 +316,20 @@ export const adminApi = {
   resourceUpdate: (id: string, data: Partial<Resource>) =>
     request<Resource>(`/admin/resources/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   resourceDelete: (id: string) => request<void>(`/admin/resources/${id}`, { method: "DELETE" }),
+
+  websiteDraftPages: () => request<{ page: string; title: string }[]>("/admin/website-drafts"),
+  websiteDraftGet: (page: string, surface: string) =>
+    request<WebsiteDraft | null>(`/admin/website-drafts/${encodeURIComponent(page)}/${encodeURIComponent(surface)}`),
+  websiteDraftSave: (page: string, surface: string, draft: WebsiteDraft) =>
+    request<WebsiteDraft>(`/admin/website-drafts/${encodeURIComponent(page)}/${encodeURIComponent(surface)}`, {
+      method: "PUT", body: JSON.stringify(draft),
+    }),
+
+  websiteDraftPublication: (page: string, draft: WebsiteDraft, action: "publish" | "withdraw") =>
+    request<WebsiteDraft>(`/admin/website-drafts/${encodeURIComponent(page)}/sales/publication`, {
+      method: "POST",
+      body: JSON.stringify({ revision: draft.revision, publishedRevision: draft.publishedRevision ?? null, action }),
+    }),
 
   pagesList: () =>
     request<{ slug: string; title: string; description: string; updatedAt: string }[]>(
@@ -1071,3 +1086,6 @@ export const adminApi = {
  */
 
 export { ApiError };
+
+export const getWebsitePublication = (page: string) =>
+  request<WebsiteDocument | null>(`/website-publications/${encodeURIComponent(page)}`);

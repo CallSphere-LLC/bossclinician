@@ -68,6 +68,7 @@ import ReportView from "@/pages/admin/ReportView";
 import Forms from "@/pages/admin/Forms";
 import Events from "@/pages/admin/Events";
 import PagesAdmin from "@/pages/admin/PagesAdmin";
+import WebsiteDrafts from "@/pages/admin/WebsiteDrafts";
 import Reports from "@/pages/admin/Reports";
 import Availability from "@/pages/admin/Availability";
 import MarketingOverview from "@/pages/admin/MarketingOverview";
@@ -187,6 +188,7 @@ function ProtectedRoutes() {
         <Route path="/testimonials" element={<TestimonialsAdmin />} />
         <Route path="/resources" element={<ResourcesAdmin />} />
         <Route path="/pages" element={<PagesAdmin />} />
+        <Route path="/pages/drafts" element={<WebsiteDrafts />} />
 
         {/* Marketing */}
         <Route path="/marketing/overview" element={<MarketingOverview />} />

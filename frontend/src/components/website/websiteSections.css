@@ -1,0 +1,75 @@
+.website-draft-preview {
+  --draft-ink: #111d37;
+  --draft-paper: #fcfaf6;
+  --draft-tint: #eee9f5;
+  margin-inline: auto;
+  container-type: inline-size;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--draft-paper);
+  color: var(--draft-ink);
+  overflow-wrap: anywhere;
+}
+
+.website-draft-preview[data-page="retreats"] {
+  --draft-ink: #34432f;
+  --draft-tint: #e9ecdf;
+}
+
+.website-draft-preview > :is(header, section, details) {
+  padding: clamp(1rem, 5cqw, 3.5rem);
+  border-block-end: 1px solid var(--draft-tint);
+}
+
+.website-draft-preview > header {
+  background: var(--draft-ink);
+  color: var(--draft-paper);
+}
+
+.website-draft-preview h1,
+.website-draft-preview h2 {
+  font-family: Georgia, serif;
+  line-height: 1.2;
+  margin-block: 0.35em 0.5em;
+}
+
+.website-draft-preview h1 { font-size: clamp(1.75rem, 6cqw, 3.5rem); }
+.website-draft-preview h2 { font-size: clamp(1.35rem, 4cqw, 2.5rem); }
+.website-draft-preview p { white-space: pre-line; }
+.website-draft-preview ul { list-style: disc inside; }
+.website-draft-preview summary { cursor: pointer; font-weight: 700; }
+
+.website-draft-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+
+.website-draft-preview :is(img, video) {
+  display: block;
+  max-width: 100%;
+  max-height: 38rem;
+  object-fit: contain;
+  margin-block-start: 1rem;
+}
+
+.website-draft-cta {
+  margin-block-start: 1rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 0.35rem;
+  background: var(--draft-ink);
+  color: var(--draft-paper);
+}
+
+.website-draft-preview [data-appearance="tinted"] { background: var(--draft-tint); }
+.website-draft-preview [data-appearance="dark"] { background: var(--draft-ink); color: var(--draft-paper); }
+.website-draft-preview [data-appearance="dark"] .website-draft-cta { background: var(--draft-paper); color: var(--draft-ink); }
+.website-draft-gallery {
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  grid-template-columns: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.website-draft-gallery img { scroll-snap-align: start; }
+.website-draft-cta { display: inline-block; }

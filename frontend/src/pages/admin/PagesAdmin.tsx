@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileStack, Save } from "lucide-react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { adminApi } from "@/lib/api";
 import type { Page } from "@/types";
@@ -286,6 +287,9 @@ export default function PagesAdmin() {
         description="Draft the words for each page here. They aren't on your live website yet — your developer has to switch these pages over first."
         actions={
           <>
+            <Link className="rounded-xl border border-hairline px-4 py-2.5 text-sm font-semibold" to="/admin/pages/drafts">
+              Open draft studio
+            </Link>
             {dirty && <Badge tone="gold">Unsaved changes</Badge>}
             <Button size="sm" onClick={save} disabled={saving || !dirty}>
               <Save />

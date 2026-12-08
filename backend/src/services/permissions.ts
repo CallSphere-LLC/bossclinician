@@ -45,10 +45,10 @@ export type Module = (typeof MODULES)[number];
  * into `orders.manage` would hand the same person the ability to rewrite what a
  * customer was charged.
  */
-export type Permission = `${Module}.view` | `${Module}.manage` | "orders.refund_request";
+export type Permission = `${Module}.view` | `${Module}.manage` | "orders.refund_request" | "website.publish";
 
 function everything(): Permission[] {
-  const all: Permission[] = ["orders.refund_request"];
+  const all: Permission[] = ["orders.refund_request", "website.publish"];
   for (const module of MODULES) {
     all.push(`${module}.view`, `${module}.manage`);
   }

@@ -11,6 +11,8 @@ import { MemberVoiceMount, PublicVoiceMount } from "@/voice/surfaces/mount";
 import { TrafficTrackerMount } from "@/lib/trafficTracker";
 
 import NotFound from "@/pages/NotFound";
+import { websitePages } from "@/components/website/websitePages";
+import { PublishedWebsite } from "@/components/website/PublishedWebsite";
 // Every page Kajabi published, rebuilt at its own address (2026-10-01): opt-ins
 // and their thank-you pages, the reset/planner pages, legal documents, purchase
 // thank-you pages, and the quizzes. Each family keeps its own route table.
@@ -158,6 +160,8 @@ export const PUBLIC_ROUTES: readonly { path: string; Component: RouteComponent }
   { path: "/club/checkout", Component: lazyRoute(() => import("@/pages/ClubCheckout")) },
   { path: "/lounge", Component: lazyRoute(() => import("@/pages/Lounge")) },
   { path: "/boardroom", Component: lazyRoute(() => import("@/pages/Boardroom")) },
+  { path: "/business-essentials", Component: lazyRoute(() => import("@/pages/NotFound")) },
+  { path: "/pages/:slug", Component: lazyRoute(() => import("@/pages/CustomWebsitePage")) },
   // The free masterclass: the sign-up (server-rendered, render.ts), then the
   // page it sends people to, where the video is (client-only and noindex — it
   // greets them by the name in its query string).
@@ -205,9 +209,13 @@ function PublicRoutes() {
       <RouteErrorBoundary>
       <Suspense fallback={<PageFallback />}>
         <Routes>
-          {PUBLIC_ROUTES.map(({ path, Component }) => (
-            <Route key={path} path={path} element={<Component />} />
-          ))}
+          {PUBLIC_ROUTES.map(({ path, Component }) => {
+            const page = path === "/retreats/bali-2027" ? "retreats" : path.slice(1) || "home";
+            const element = Object.prototype.hasOwnProperty.call(websitePages, page)
+              ? <PublishedWebsite key={page} page={page}><Component /></PublishedWebsite>
+              : <Component />;
+            return <Route key={path} path={path} element={element} />;
+          })}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

@@ -1,0 +1,293 @@
+import { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { adminApi } from "@/lib/api";
+import { publicSiteUrl } from "@/lib/siteOrigins";
+import { WebsiteSections, type DraftSection, type WebsiteDraft } from "@/components/website/WebsiteSections";
+import { useAuth } from "@/hooks/useAuth";
+import { isStandaloneWebsitePage, websitePages, websitePath } from "@/components/website/websitePages";
+import { Button, Card, ErrorNotice, Field, Input, PageHeader, Skeleton, Textarea } from "./ui/primitives";
+import { useConfirm } from "./ui/Dialog";
+import "./websiteDrafts.css";
+
+const surfaces = { sales: "Sales page", checkout: "Checkout", confirmation: "Confirmation", email: "Email" };
+const kinds = {
+  text: "Text",
+  image: "Image",
+  gallery: "Photo gallery",
+  video: "Video",
+  offer: "Offer and pricing",
+  roadmap: "Roadmap",
+  resources: "Resources",
+  faq: "FAQ",
+  button: "Button",
+};
+type Surface = keyof typeof surfaces;
+type SectionKind = keyof typeof kinds;
+
+const widths = { Phone: 390, Tablet: 768, Desktop: 1280 };
+
+export default function WebsiteDrafts() {
+  const [page, setPage] = useState("club");
+  const [customPages, setCustomPages] = useState<Record<string, string>>({});
+  const [newSlug, setNewSlug] = useState("");
+  const [surface, setSurface] = useState<Surface>("sales");
+  const [draft, setDraft] = useState<WebsiteDraft | null>(null);
+  const [saved, setSaved] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [kind, setKind] = useState<SectionKind>("text");
+  const [device, setDevice] = useState<keyof typeof widths>("Desktop");
+  const [view, setView] = useState<"edit" | "preview">("edit");
+  const [confirm, confirmDialog] = useConfirm();
+  const { user } = useAuth();
+  const canPublish = (user?.role === "owner" || user?.role === "admin") && surface === "sales";
+  const published = draft?.publishedRevision != null;
+  const dirty = draft !== null && JSON.stringify(draft) !== saved;
+
+  useEffect(() => {
+    let active = true;
+    adminApi.websiteDraftPages().then((result) => {
+      if (!active) return;
+      setCustomPages((current) => ({ ...Object.fromEntries(result.map((entry) => [entry.page, entry.title])), ...current }));
+    }).catch(() => { if (active) setError("We couldn't load your custom pages."); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    adminApi.websiteDraftGet(page, surface).then((result) => {
+      if (!active) return;
+      const next = result ?? { title: websitePages[page] ?? page.slice("custom:".length).replace(/-/g, " "), revision: 0, sections: [] };
+      setDraft(next);
+      setSaved(JSON.stringify(next));
+    }).catch(() => {
+      if (!active) return;
+      setDraft(null);
+      setError("We couldn't load this draft.");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [page, surface, attempt]);
+
+  async function open(nextPage: string, nextSurface: Surface) {
+    if (dirty && !await confirm({ title: "Leave this draft?", description: "Unsaved edits will be discarded." })) return;
+    setDraft(null);
+    setLoading(true);
+    setPage(nextPage);
+    setSurface(nextPage.startsWith("custom:") ? "sales" : nextSurface);
+    return true;
+  }
+
+  async function addPage() {
+    const slug = newSlug.trim().toLowerCase();
+    if (slug.length > 60 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+      setError("Use up to 60 letters or numbers separated by hyphens for the page URL.");
+      return;
+    }
+    const key = "custom:" + slug;
+    if (key !== page && !await open(key, "sales")) return;
+    setCustomPages((current) => ({ ...current, [key]: current[key] ?? slug }));
+    setNewSlug("");
+  }
+
+  async function save() {
+    if (!draft || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const result = await adminApi.websiteDraftSave(page, surface, draft);
+      setDraft(result);
+      setSaved(JSON.stringify(result));
+      if (page.startsWith("custom:")) setCustomPages((current) => ({ ...current, [page]: result.title }));
+      toast.success("Draft saved");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't save this draft.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changePublication(action: "publish" | "withdraw") {
+    if (!draft || dirty || saving || !canPublish) return;
+    const publish = action === "publish";
+    if (!await confirm({
+      title: publish ? "Publish these website sections?" : "Take these sections off the website?",
+      description: publish
+        ? draft.placement === "replace"
+          ? "The saved layout will replace the existing page body and its buttons. Check the published page after continuing."
+          : "Visitors will see the saved sections at " + websitePath(page) + "."
+        : "The saved draft will stay in the Studio for editing.",
+      confirmLabel: publish ? "Publish sections" : "Take offline",
+      destructive: !publish,
+    })) return;
+
+    setSaving(true);
+    setError("");
+    try {
+      const result = await adminApi.websiteDraftPublication(page, draft, action);
+      setDraft(result);
+      setSaved(JSON.stringify(result));
+      toast.success(publish ? "Sections published" : "Sections taken offline");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't update the publication.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function updateSection(id: string, field: keyof Omit<DraftSection, "id" | "kind">, value: string) {
+    setDraft((previous) => previous && ({
+      ...previous,
+      sections: previous.sections.map((section) => section.id === id ? { ...section, [field]: value } : section),
+    }));
+  }
+
+  function move(index: number, step: number) {
+    if (!draft) return;
+    const sections = [...draft.sections];
+    const [section] = sections.splice(index, 1);
+    sections.splice(index + step, 0, section);
+    setDraft({ ...draft, sections });
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader eyebrow="Website" title="Website builder"
+        description="Add website sections and preview changes. Build review drafts for checkout, confirmations, and email."
+        actions={<Button type="button" disabled={!dirty || loading || saving} onClick={save}><Save />{saving ? "Saving…" : "Save draft"}</Button>}
+      />
+      {error && <ErrorNotice message={error} />}
+      <Card className="p-4">
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="grid gap-1 text-sm">Website page
+            <select className="website-draft-select" disabled={saving} value={page} onChange={(e) => void open(e.target.value, surface)}>
+              {Object.entries({ ...websitePages, ...customPages }).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">Preview type
+            <select className="website-draft-select" disabled={saving || page.startsWith("custom:")} value={surface} onChange={(e) => void open(page, e.target.value as Surface)}>
+              {Object.entries(surfaces).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          </label>
+          <Button type="button" variant="secondary" onClick={() => setView(view === "edit" ? "preview" : "edit")}>
+            {view === "edit" ? "Preview" : "Continue editing"}
+          </Button>
+          {dirty && <span role="status" className="text-sm text-ink-soft">Unsaved changes</span>}
+        </div>
+        <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void addPage(); }}>
+          <Field label="New page URL" hint="Your new page will live under /pages/.">
+            <Input value={newSlug} maxLength={60} placeholder="private-practice-roadmap"
+              onChange={(e) => setNewSlug(e.target.value)} />
+          </Field>
+          <Button type="submit" variant="secondary" disabled={!newSlug.trim() || saving}><Plus />Create page</Button>
+        </form>
+      </Card>
+      {surface === "sales" && !loading && draft && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <p className="font-semibold">{published ? "Published sections" : "Private draft"}</p>
+            {published && (
+              <p className="text-sm text-ink-soft">
+                {draft.publishedRevision === draft.revision ? "The saved draft matches the published version." : "The latest saved edits are still private."}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {published && <a href={publicSiteUrl(websitePath(page))} target="_blank" rel="noopener noreferrer" className="text-sm underline">Open published page</a>}
+            {canPublish && published && <Button type="button" variant="secondary" disabled={dirty || saving} onClick={() => void changePublication("withdraw")}>Take offline</Button>}
+            {canPublish && <Button type="button" disabled={dirty || saving || draft.revision === 0 || draft.sections.length === 0 || draft.publishedRevision === draft.revision} onClick={() => void changePublication("publish")}>Publish sections</Button>}
+          </div>
+        </Card>
+      )}
+      {loading && <Skeleton className="h-48 w-full" />}
+      {!loading && !draft && <Button type="button" onClick={() => setAttempt(attempt + 1)}>Retry loading</Button>}
+      {!loading && draft && view === "edit" && (
+        <fieldset className="space-y-4" disabled={saving}>
+          <Field label="Title"><Input maxLength={200} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
+          {surface === "sales" && !isStandaloneWebsitePage(page) && (
+            <label className="grid w-fit gap-1 text-sm">Section placement
+              <select className="website-draft-select" value={draft.placement ?? "after"}
+                onChange={(e) => setDraft({ ...draft, placement: e.target.value as WebsiteDraft["placement"] })}>
+                <option value="after">Below the existing page</option>
+                <option value="before">Above the existing page</option>
+                <option value="replace">Replace the page body</option>
+              </select>
+            </label>
+          )}
+          {draft.sections.map((section, index) => (
+            <Card key={section.id} className="space-y-3 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">{kinds[section.kind]}</h2>
+                <div className="flex gap-1">
+                  <Button type="button" variant="ghost" size="sm" aria-label="Move section up" disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp /></Button>
+                  <Button type="button" variant="ghost" size="sm" aria-label="Move section down" disabled={index === draft.sections.length - 1} onClick={() => move(index, 1)}><ArrowDown /></Button>
+                  <Button type="button" variant="ghost" size="sm" aria-label="Remove section" onClick={() => setDraft({ ...draft, sections: draft.sections.filter((item) => item.id !== section.id) })}><Trash2 /></Button>
+                </div>
+              </div>
+              <label className="grid w-fit gap-1 text-sm">Background
+                <select className="website-draft-select" value={section.appearance ?? "ivory"}
+                  onChange={(e) => updateSection(section.id, "appearance", e.target.value)}>
+                  <option value="ivory">Ivory</option>
+                  <option value="tinted">Soft accent</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </label>
+              <Field label={section.kind === "faq" ? "Question" : "Heading"}>
+                <Input maxLength={200} value={section.heading} onChange={(e) => updateSection(section.id, "heading", e.target.value)} />
+              </Field>
+              <Field label={section.kind === "faq" ? "Answer" : "Content"}
+                hint={["resources", "roadmap"].includes(section.kind) ? "Enter one item per line." : undefined}>
+                <Textarea rows={3} maxLength={6000} value={section.body} onChange={(e) => updateSection(section.id, "body", e.target.value)} />
+              </Field>
+              {["image", "gallery", "video"].includes(section.kind) && <>
+                <Field label={section.kind === "gallery" ? "Image URLs" : "Media URL"} hint="Use a public Boss Clinician Media Library link. For galleries, enter one URL per line.">
+                  <Textarea rows={2} maxLength={4000} value={section.media} onChange={(e) => updateSection(section.id, "media", e.target.value)} />
+                </Field>
+                <Field label="Media descriptions" hint="For galleries, enter the descriptions in the same order as the URLs.">
+                  <Textarea rows={2} maxLength={300} value={section.alt} onChange={(e) => updateSection(section.id, "alt", e.target.value)} />
+                </Field>
+              </>}
+              {["offer", "button"].includes(section.kind) && <>
+                <Field label="Button text"><Input maxLength={120} value={section.label} onChange={(e) => updateSection(section.id, "label", e.target.value)} /></Field>
+                <Field label="Button destination" hint="Saved for review. Preview buttons are disabled.">
+                  <Input maxLength={2000} value={section.destination} onChange={(e) => updateSection(section.id, "destination", e.target.value)} />
+                </Field>
+              </>}
+            </Card>
+          ))}
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-sm">Section type
+              <select className="website-draft-select" value={kind} onChange={(e) => setKind(e.target.value as SectionKind)}>
+                {Object.entries(kinds).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+              </select>
+            </label>
+            <Button type="button" disabled={draft.sections.length >= 40} onClick={() => setDraft({
+              ...draft, sections: [...draft.sections, { id: crypto.randomUUID(), kind, heading: "", body: "", media: "", alt: "", label: "", destination: "" }],
+            })}><Plus />Add section</Button>
+          </div>
+        </fieldset>
+      )}
+      {!loading && draft && view === "preview" && (
+        <div className="space-y-3">
+          <label className="grid w-fit gap-1 text-sm">Screen size
+            <select className="website-draft-select" value={device} onChange={(e) => setDevice(e.target.value as keyof typeof widths)}>
+              {Object.keys(widths).map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+          <div className="overflow-x-auto">
+            <article aria-label="Private draft preview" className="website-draft-frame" style={{ width: widths[device] }}>
+              <p className="pb-2 text-sm text-ink-soft">{surfaces[surface]} preview</p>
+              <WebsiteSections document={{ ...draft, title: draft.title || "Untitled draft" }} page={page}
+                preview standalone={isStandaloneWebsitePage(page) || draft.placement === "replace"} />
+            </article>
+          </div>
+        </div>
+      )}
+      {confirmDialog}
+    </div>
+  );
+}

@@ -7,6 +7,7 @@
  * and the mismatch would show up as a flicker in production, not as an error.
  */
 export const ssrKeys = {
+  websitePublication: (page: string) => `website:publication:${page}`,
   testimonials: () => "testimonials",
   courses: () => "courses",
   resources: () => "resources",
