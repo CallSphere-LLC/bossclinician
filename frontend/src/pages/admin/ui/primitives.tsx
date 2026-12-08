@@ -194,7 +194,7 @@ export function leadStatusLabel(status: string): string {
 
 /* ------------------------------------------------------------- Form fields */
 
-const fieldStyles =
+export const fieldStyles =
   "w-full rounded-xl border border-hairline bg-white/[0.04] px-4 text-sm text-ink outline-none transition-all placeholder:text-ink-soft/55 hover:border-white/20 focus-visible:border-gold/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-gold/15 disabled:bg-white/[0.02] disabled:text-ink-soft";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(

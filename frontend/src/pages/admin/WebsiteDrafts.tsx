@@ -6,8 +6,9 @@ import { publicSiteUrl } from "@/lib/siteOrigins";
 import { WebsiteSections, type DraftSection, type WebsiteDraft } from "@/components/website/WebsiteSections";
 import { useAuth } from "@/hooks/useAuth";
 import { isStandaloneWebsitePage, websitePages, websitePath } from "@/components/website/websitePages";
-import { Button, Card, ErrorNotice, Field, Input, PageHeader, Select, Skeleton, Textarea } from "./ui/primitives";
+import { Button, Card, ErrorNotice, Field, Input, PageHeader, Skeleton, Textarea } from "./ui/primitives";
 import { useConfirm } from "./ui/Dialog";
+import { BuilderSelect } from "./ui/BuilderSelect";
 import "./websiteDrafts.css";
 
 const surfaces = { sales: "Sales page", checkout: "Checkout", confirmation: "Confirmation", email: "Email" };
@@ -22,6 +23,9 @@ const kinds = {
   faq: "FAQ",
   button: "Button",
 };
+const options = (values: Readonly<Record<string, string>>) =>
+  Object.entries(values).map(([value, label]) => ({ value, label }));
+
 type Surface = keyof typeof surfaces;
 type SectionKind = keyof typeof kinds;
 
@@ -166,22 +170,14 @@ export default function WebsiteDrafts() {
       {error && <ErrorNotice message={error} />}
       <Card className="p-4 sm:p-6">
         <div className="website-builder-toolbar">
-          <Field label="Website page">
-            <Select disabled={loading || saving} value={page} onChange={(e) => void open(e.target.value, surface)}>
-              <optgroup label="Existing pages">
-                {Object.entries(websitePages).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-              </optgroup>
-              {Object.keys(customPages).length > 0 && <optgroup label="Custom pages">
-                {Object.entries(customPages).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-              </optgroup>}
-            </Select>
-          </Field>
-          <Field label="Preview type">
-            <Select disabled={loading || saving || page.startsWith("custom:")} value={surface}
-              onChange={(e) => void open(page, e.target.value as Surface)}>
-              {Object.entries(surfaces).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-            </Select>
-          </Field>
+          <BuilderSelect label="Website page" disabled={loading || saving} value={page}
+            onChange={(value) => void open(value, surface)}
+            groups={[
+              { label: "Existing pages", choices: options(websitePages) },
+              ...(Object.keys(customPages).length ? [{ label: "Custom pages", choices: options(customPages) }] : []),
+            ]} />
+          <BuilderSelect label="Preview type" disabled={loading || saving || page.startsWith("custom:")}
+            value={surface} onChange={(value) => void open(page, value as Surface)} choices={options(surfaces)} />
           <Button type="button" variant="secondary" disabled={loading || !draft}
             onClick={() => setView(view === "edit" ? "preview" : "edit")}>
             {view === "edit" ? <Eye /> : <Pencil />}
@@ -226,14 +222,9 @@ export default function WebsiteDrafts() {
               <Input maxLength={200} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
             </Field>
             {surface === "sales" && !isStandaloneWebsitePage(page) && (
-              <Field label="Section placement">
-                <Select value={draft.placement ?? "after"}
-                  onChange={(e) => setDraft({ ...draft, placement: e.target.value as WebsiteDraft["placement"] })}>
-                  <option value="after">Below the existing page</option>
-                  <option value="before">Above the existing page</option>
-                  <option value="replace">Replace the page body</option>
-                </Select>
-              </Field>
+              <BuilderSelect label="Section placement" value={draft.placement ?? "after"}
+                onChange={(value) => setDraft({ ...draft, placement: value as WebsiteDraft["placement"] })}
+                choices={options({ after: "Below the existing page", before: "Above the existing page", replace: "Replace the page body" })} />
             )}
           </Card>
           {draft.sections.map((section, index) => (
@@ -250,13 +241,9 @@ export default function WebsiteDrafts() {
                 <Field label={section.kind === "faq" ? "Question" : "Heading"}>
                   <Input maxLength={200} value={section.heading} onChange={(e) => updateSection(section.id, "heading", e.target.value)} />
                 </Field>
-                <Field label="Background">
-                  <Select value={section.appearance ?? "ivory"} onChange={(e) => updateSection(section.id, "appearance", e.target.value)}>
-                    <option value="ivory">Ivory</option>
-                    <option value="tinted">Soft accent</option>
-                    <option value="dark">Dark</option>
-                  </Select>
-                </Field>
+                <BuilderSelect label="Background" value={section.appearance ?? "ivory"}
+                  onChange={(value) => updateSection(section.id, "appearance", value)}
+                  choices={options({ ivory: "Ivory", tinted: "Soft accent", dark: "Dark" })} />
               </div>
               <Field label={section.kind === "faq" ? "Answer" : "Content"}
                 hint={["resources", "roadmap"].includes(section.kind) ? "Enter one item per line." : undefined}>
@@ -279,11 +266,8 @@ export default function WebsiteDrafts() {
             </Card>
           ))}
           <Card className="website-builder-new-page p-4 sm:p-5">
-            <Field label="Section type">
-              <Select value={kind} onChange={(e) => setKind(e.target.value as SectionKind)}>
-                {Object.entries(kinds).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-              </Select>
-            </Field>
+            <BuilderSelect label="Section type" value={kind} onChange={(value) => setKind(value as SectionKind)}
+              choices={options(kinds)} />
             <Button type="button" disabled={draft.sections.length >= 40} onClick={() => setDraft({
               ...draft, sections: [...draft.sections, { id: crypto.randomUUID(), kind, heading: "", body: "", media: "", alt: "", label: "", destination: "" }],
             })}><Plus />Add section</Button>
@@ -292,11 +276,8 @@ export default function WebsiteDrafts() {
       )}
       {!loading && draft && view === "preview" && (
         <div className="space-y-3">
-          <Field label="Screen size" className="w-fit min-w-44">
-            <Select value={device} onChange={(e) => setDevice(e.target.value as keyof typeof widths)}>
-              {Object.keys(widths).map((name) => <option key={name}>{name}</option>)}
-            </Select>
-          </Field>
+          <BuilderSelect label="Screen size" value={device} onChange={(value) => setDevice(value as keyof typeof widths)}
+            choices={Object.keys(widths).map((value) => ({ value, label: value }))} className="w-fit min-w-44" />
           <div className="website-builder-preview-canvas">
             <article aria-label="Private draft preview" className="website-draft-frame" style={{ width: widths[device] }}>
               <p className="pb-2 text-sm text-ink-soft">{surfaces[surface]} preview</p>
