@@ -1,10 +1,40 @@
-.website-draft-select {
-  min-height: 2.5rem;
-  padding: 0.35rem 0.65rem;
-  border: 1px solid currentColor;
-  border-radius: 0.5rem;
-  background: Canvas;
-  color: CanvasText;
+.website-builder-toolbar,
+.website-builder-new-page,
+.website-builder-section-fields {
+  display: grid;
+  align-items: end;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.website-draft-frame { margin-inline: auto; }
+.website-builder-status {
+  border-inline-start-width: 3px;
+}
+
+.website-builder-status[data-published="true"] {
+  border-inline-start-color: rgb(var(--c-gold));
+}
+
+.website-builder-preview-canvas {
+  overflow: auto;
+  padding-block: 0.75rem;
+}
+
+.website-draft-frame {
+  margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  .website-builder-toolbar {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  }
+
+  .website-builder-new-page {
+    grid-template-columns: minmax(0, 24rem) auto;
+    justify-content: start;
+  }
+
+  .website-builder-section-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.3fr);
+  }
+}
