@@ -1,8 +1,9 @@
 import { publicSiteUrl } from "@/lib/siteOrigins";
 import { websiteColorStyles, type WebsiteColors } from "./websiteColors";
+import { sanitizeWebsiteHtml } from "./websiteHtml";
 import "./websiteSections.css";
 
-type SectionKind = "text" | "image" | "gallery" | "video" | "offer" | "roadmap" | "resources" | "faq" | "button";
+type SectionKind = "text" | "html" | "image" | "gallery" | "video" | "offer" | "roadmap" | "resources" | "faq" | "button";
 
 export interface DraftSection {
   id: string;
@@ -66,7 +67,9 @@ function WebsiteSection({ section, preview }: { section: DraftSection; preview: 
   return (
     <section data-appearance={section.appearance} style={websiteColorStyles(section.colors)}>
       {heading && <h2>{heading}</h2>}
-      {["roadmap", "resources"].includes(kind)
+      {kind === "html" ? (
+        <div className="website-html-section" dangerouslySetInnerHTML={{ __html: sanitizeWebsiteHtml(body, preview) }} />
+      ) : ["roadmap", "resources"].includes(kind)
         ? <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
         : body && <p>{body}</p>}
       {(kind === "image" || kind === "gallery") && (

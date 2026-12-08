@@ -27,7 +27,7 @@ const pageColors = websiteColors.extend({ titleBackground: hexColor, titleText: 
 
 const sectionSchema = z.object({
   id: z.string().uuid(),
-  kind: z.enum(["text", "image", "gallery", "video", "offer", "roadmap", "resources", "faq", "button"]),
+  kind: z.enum(["text", "html", "image", "gallery", "video", "offer", "roadmap", "resources", "faq", "button"]),
   heading: z.string().max(200),
   body: z.string().max(6000),
   media: z.string().max(4000),

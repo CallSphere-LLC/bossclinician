@@ -16,6 +16,7 @@ import "./websiteDrafts.css";
 const surfaces = { sales: "Sales page", checkout: "Checkout", confirmation: "Confirmation", email: "Email" };
 const kinds = {
   text: "Text",
+  html: "HTML code",
   image: "Image",
   gallery: "Photo gallery",
   video: "Video",
@@ -172,10 +173,20 @@ export default function WebsiteDrafts() {
     setDraft({ ...draft, sections });
   }
 
+  function addSection() {
+    setDraft((current) => current && ({
+      ...current,
+      sections: [...current.sections, {
+        id: crypto.randomUUID(), kind, heading: "", body: "", media: "", alt: "", label: "", destination: "",
+      }],
+    }));
+    setView("edit");
+  }
+
   return (
     <div className="website-builder space-y-6">
       <PageHeader eyebrow="Website" title="Website builder"
-        description="Add website sections and preview changes. Build review drafts for checkout, confirmations, and email."
+        description="Edit your private draft, preview it, then save your changes. For an existing sales page, this builder edits the sections you add here."
         actions={<>
           <Button type="button" variant="secondary" disabled={loading || !draft}
             onClick={() => setView(view === "edit" ? "preview" : "edit")}>
@@ -232,6 +243,15 @@ export default function WebsiteDrafts() {
       )}
       {loading && <Skeleton className="h-48 w-full" />}
       {!loading && !draft && <Button type="button" onClick={() => setAttempt(attempt + 1)}>Retry loading</Button>}
+      {!loading && draft && draft.sections.length === 0 && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+          <div>
+            <h2 className="font-semibold text-ink">This draft has no sections yet</h2>
+            <p className="text-sm text-ink-soft">Add a section to start editing. Save draft becomes available after you make a change.</p>
+          </div>
+          <Button type="button" onClick={addSection} disabled={saving}><Plus />Add first section</Button>
+        </Card>
+      )}
       {!loading && draft && view === "edit" && (
         <fieldset className="space-y-4" disabled={saving}>
           <Card className="website-builder-toolbar p-4 sm:p-5">
@@ -265,9 +285,12 @@ export default function WebsiteDrafts() {
                   onChange={(value) => updateSection(section.id, "appearance", value)}
                   choices={options({ ivory: "Ivory", tinted: "Soft accent", dark: "Dark" })} />
               </div>
-              <Field label={section.kind === "faq" ? "Answer" : "Content"}
-                hint={["resources", "roadmap"].includes(section.kind) ? "Enter one item per line." : undefined}>
-                <Textarea rows={3} maxLength={6000} value={section.body} onChange={(e) => updateSection(section.id, "body", e.target.value)} />
+              <Field label={section.kind === "faq" ? "Answer" : section.kind === "html" ? "HTML code" : "Content"}
+                hint={section.kind === "html"
+                  ? "Paste HTML for headings, links, images, lists and layout. Scripts, forms and embeds are removed."
+                  : ["resources", "roadmap"].includes(section.kind) ? "Enter one item per line." : undefined}>
+                <Textarea rows={section.kind === "html" ? 10 : 3} className={section.kind === "html" ? "font-mono" : undefined}
+                  spellCheck={section.kind !== "html"} maxLength={6000} value={section.body} onChange={(e) => updateSection(section.id, "body", e.target.value)} />
               </Field>
               <WebsiteColorFields colors={section.colors} onChange={(colors) => updateSectionColors(section.id, colors)} />
               {["image", "gallery", "video"].includes(section.kind) && <>
@@ -289,14 +312,16 @@ export default function WebsiteDrafts() {
           <Card className="website-builder-new-page p-4 sm:p-5">
             <BuilderSelect label="Section type" value={kind} onChange={(value) => setKind(value as SectionKind)}
               choices={options(kinds)} />
-            <Button type="button" disabled={draft.sections.length >= 40} onClick={() => setDraft({
-              ...draft, sections: [...draft.sections, { id: crypto.randomUUID(), kind, heading: "", body: "", media: "", alt: "", label: "", destination: "" }],
-            })}><Plus />Add section</Button>
+            <Button type="button" disabled={draft.sections.length >= 40} onClick={addSection}><Plus />Add section</Button>
           </Card>
         </fieldset>
       )}
       {!loading && draft && view === "preview" && (
         <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-ink-soft">Preview shows your draft sections. Continue editing to make changes.</p>
+            <Button type="button" variant="secondary" onClick={() => setView("edit")}><Pencil />Continue editing</Button>
+          </div>
           <BuilderSelect label="Screen size" value={device} onChange={(value) => setDevice(value as keyof typeof widths)}
             choices={Object.keys(widths).map((value) => ({ value, label: value }))} className="w-fit min-w-44" />
           <div className="website-builder-preview-canvas">
