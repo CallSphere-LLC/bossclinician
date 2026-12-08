@@ -14,6 +14,17 @@ function draftKey(page: string, surface: string) {
   }
   return page + "/" + surface;
 }
+const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i).optional();
+const websiteColors = z.object({
+  background: hexColor,
+  text: hexColor,
+  heading: hexColor,
+  buttonBackground: hexColor,
+  buttonText: hexColor,
+  border: hexColor,
+});
+const pageColors = websiteColors.extend({ titleBackground: hexColor, titleText: hexColor });
+
 const sectionSchema = z.object({
   id: z.string().uuid(),
   kind: z.enum(["text", "image", "gallery", "video", "offer", "roadmap", "resources", "faq", "button"]),
@@ -24,11 +35,13 @@ const sectionSchema = z.object({
   label: z.string().max(120),
   destination: z.string().max(2000),
   appearance: z.enum(["ivory", "tinted", "dark"]).optional(),
+  colors: websiteColors.optional(),
 });
 const saveSchema = z.object({
   revision: z.number().int().min(0),
   title: z.string().max(200),
   placement: z.enum(["before", "after", "replace"]).optional(),
+  colors: pageColors.optional(),
   sections: z.array(sectionSchema).max(40).refine(
     (sections) => new Set(sections.map((section) => section.id)).size === sections.length,
     "Section IDs must be unique",

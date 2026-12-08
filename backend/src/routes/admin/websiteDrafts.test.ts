@@ -51,6 +51,21 @@ describe("website draft routes", () => {
     expect((await fetch(origin + "/pages/club/sales")).status).toBe(404);
   });
 
+  it("saves recognized colors and rejects invalid color CSS before writing", async () => {
+    const putColors = (text: string) => fetch(origin + "/admin/website-drafts/club/sales", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ revision: 0, title: "Palette", sections: [], colors: { text } }),
+    });
+    expect((await putColors("url(https://example.test)")).status).toBe(400);
+    expect(query).not.toHaveBeenCalled();
+
+    query.mockResolvedValueOnce({ rows: [{ revision: 1 }] });
+    const response = await putColors("#29314A");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ colors: { text: "#29314A" } });
+  });
+
   it("rejects stale writes without replacing another editor's draft", async () => {
     query.mockResolvedValueOnce({ rows: [] });
     expect((await save(1)).status).toBe(409);

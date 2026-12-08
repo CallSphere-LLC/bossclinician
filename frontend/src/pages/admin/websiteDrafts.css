@@ -84,3 +84,35 @@
 .website-builder-select-item[data-highlighted] {
   background: #40344a;
 }
+
+.website-builder-colors {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid rgb(var(--c-hairline));
+}
+
+.website-builder-colors > summary {
+  width: fit-content;
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  color: rgb(var(--c-ink));
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.website-builder-color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+
+.website-color-picker {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  padding: 0.3rem;
+  border: 1px solid rgb(var(--c-hairline));
+  border-radius: 0.65rem;
+  background: transparent;
+  cursor: pointer;
+}

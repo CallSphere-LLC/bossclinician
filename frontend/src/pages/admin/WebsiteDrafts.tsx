@@ -9,6 +9,8 @@ import { isStandaloneWebsitePage, websitePages, websitePath } from "@/components
 import { Button, Card, ErrorNotice, Field, Input, PageHeader, Skeleton, Textarea } from "./ui/primitives";
 import { useConfirm } from "./ui/Dialog";
 import { BuilderSelect } from "./ui/BuilderSelect";
+import { WebsiteColorFields } from "./ui/WebsiteColorFields";
+import { websiteColorPattern, type WebsiteColors } from "@/components/website/websiteColors";
 import "./websiteDrafts.css";
 
 const surfaces = { sales: "Sales page", checkout: "Checkout", confirmation: "Confirmation", email: "Email" };
@@ -50,6 +52,8 @@ export default function WebsiteDrafts() {
   const canPublish = (user?.role === "owner" || user?.role === "admin") && surface === "sales";
   const published = draft?.publishedRevision != null;
   const dirty = draft !== null && JSON.stringify(draft) !== saved;
+  const invalidColors = draft != null && [draft.colors, ...draft.sections.map((section) => section.colors)]
+    .some((colors) => Object.values(colors ?? {}).some((color) => !websiteColorPattern.test(color)));
 
   useEffect(() => {
     let active = true;
@@ -102,7 +106,7 @@ export default function WebsiteDrafts() {
   }
 
   async function save() {
-    if (!draft || saving) return;
+    if (!draft || saving || invalidColors) return;
     setSaving(true);
     setError("");
     try {
@@ -146,10 +150,17 @@ export default function WebsiteDrafts() {
     }
   }
 
-  function updateSection(id: string, field: keyof Omit<DraftSection, "id" | "kind">, value: string) {
+  function updateSection(id: string, field: keyof Omit<DraftSection, "id" | "kind" | "colors">, value: string) {
     setDraft((previous) => previous && ({
       ...previous,
       sections: previous.sections.map((section) => section.id === id ? { ...section, [field]: value } : section),
+    }));
+  }
+
+  function updateSectionColors(id: string, colors: WebsiteColors | undefined) {
+    setDraft((previous) => previous && ({
+      ...previous,
+      sections: previous.sections.map((section) => section.id === id ? { ...section, colors } : section),
     }));
   }
 
@@ -165,7 +176,16 @@ export default function WebsiteDrafts() {
     <div className="website-builder space-y-6">
       <PageHeader eyebrow="Website" title="Website builder"
         description="Add website sections and preview changes. Build review drafts for checkout, confirmations, and email."
-        actions={<Button type="button" disabled={!dirty || loading || saving} onClick={save}><Save />{saving ? "Saving…" : "Save draft"}</Button>}
+        actions={<>
+          <Button type="button" variant="secondary" disabled={loading || !draft}
+            onClick={() => setView(view === "edit" ? "preview" : "edit")}>
+            {view === "edit" ? <Eye /> : <Pencil />}
+            {view === "edit" ? "Live preview" : "Continue editing"}
+          </Button>
+          <Button type="button" disabled={!dirty || loading || saving || invalidColors} onClick={save}>
+            <Save />{saving ? "Saving…" : "Save draft"}
+          </Button>
+        </>}
       />
       {error && <ErrorNotice message={error} />}
       <Card className="p-4 sm:p-6">
@@ -178,11 +198,7 @@ export default function WebsiteDrafts() {
             ]} />
           <BuilderSelect label="Preview type" disabled={loading || saving || page.startsWith("custom:")}
             value={surface} onChange={(value) => void open(page, value as Surface)} choices={options(surfaces)} />
-          <Button type="button" variant="secondary" disabled={loading || !draft}
-            onClick={() => setView(view === "edit" ? "preview" : "edit")}>
-            {view === "edit" ? <Eye /> : <Pencil />}
-            {view === "edit" ? "Preview" : "Continue editing"}
-          </Button>
+
         </div>
         <form className="website-builder-new-page mt-5 border-t border-hairline pt-5"
           onSubmit={(e) => { e.preventDefault(); void addPage(); }}>
@@ -194,6 +210,7 @@ export default function WebsiteDrafts() {
         </form>
       </Card>
       {dirty && <p role="status" className="text-sm text-ink-soft">Unsaved changes</p>}
+      {invalidColors && <ErrorNotice message="Correct the highlighted HEX colors before saving." />}
       {surface === "sales" && !loading && draft && (
         <Card className="website-builder-status flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5"
           data-published={published}>
@@ -226,6 +243,9 @@ export default function WebsiteDrafts() {
                 onChange={(value) => setDraft({ ...draft, placement: value as WebsiteDraft["placement"] })}
                 choices={options({ after: "Below the existing page", before: "Above the existing page", replace: "Replace the page body" })} />
             )}
+            <div className="col-span-full">
+              <WebsiteColorFields page colors={draft.colors} onChange={(colors) => setDraft({ ...draft, colors })} />
+            </div>
           </Card>
           {draft.sections.map((section, index) => (
             <Card key={section.id} className="space-y-4 p-4 sm:p-5">
@@ -249,6 +269,7 @@ export default function WebsiteDrafts() {
                 hint={["resources", "roadmap"].includes(section.kind) ? "Enter one item per line." : undefined}>
                 <Textarea rows={3} maxLength={6000} value={section.body} onChange={(e) => updateSection(section.id, "body", e.target.value)} />
               </Field>
+              <WebsiteColorFields colors={section.colors} onChange={(colors) => updateSectionColors(section.id, colors)} />
               {["image", "gallery", "video"].includes(section.kind) && <>
                 <Field label={section.kind === "gallery" ? "Image URLs" : "Media URL"} hint="Use a public Boss Clinician Media Library link. For galleries, enter one URL per line.">
                   <Textarea rows={2} maxLength={4000} value={section.media} onChange={(e) => updateSection(section.id, "media", e.target.value)} />

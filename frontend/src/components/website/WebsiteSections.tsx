@@ -1,4 +1,5 @@
 import { publicSiteUrl } from "@/lib/siteOrigins";
+import { websiteColorStyles, type WebsiteColors } from "./websiteColors";
 import "./websiteSections.css";
 
 type SectionKind = "text" | "image" | "gallery" | "video" | "offer" | "roadmap" | "resources" | "faq" | "button";
@@ -13,11 +14,13 @@ export interface DraftSection {
   label: string;
   destination: string;
   appearance?: "ivory" | "tinted" | "dark";
+  colors?: WebsiteColors;
 }
 export interface WebsiteDocument {
   title: string;
   sections: DraftSection[];
   placement?: "before" | "after" | "replace";
+  colors?: WebsiteColors;
 }
 
 export interface WebsiteDraft extends WebsiteDocument {
@@ -58,10 +61,10 @@ function WebsiteSection({ section, preview }: { section: DraftSection; preview: 
   const mediaUrls = media.split("\n").map((line) => publicMedia(line.trim(), kind === "video" ? "video" : "image"));
   const destination = publicDestination(section.destination);
   if (kind === "faq") {
-    return <details data-appearance={section.appearance}><summary>{heading || "Question"}</summary><p>{body}</p></details>;
+    return <details data-appearance={section.appearance} style={websiteColorStyles(section.colors)}><summary>{heading || "Question"}</summary><p>{body}</p></details>;
   }
   return (
-    <section data-appearance={section.appearance}>
+    <section data-appearance={section.appearance} style={websiteColorStyles(section.colors)}>
       {heading && <h2>{heading}</h2>}
       {["roadmap", "resources"].includes(kind)
         ? <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
@@ -91,7 +94,7 @@ export function WebsiteSections({ document, page, preview, standalone = false }:
   standalone?: boolean;
 }) {
   return (
-    <div className="website-draft-preview website-composed-content" data-page={page}>
+    <div className="website-draft-preview website-composed-content" data-page={page} style={websiteColorStyles(document.colors)}>
       <header>{standalone ? <h1>{document.title}</h1> : <h2>{document.title}</h2>}</header>
       {document.sections.map((section) => <WebsiteSection key={section.id} section={section} preview={preview} />)}
     </div>

@@ -6,8 +6,8 @@
   container-type: inline-size;
   border-radius: 0.75rem;
   overflow: hidden;
-  background: var(--draft-paper);
-  color: var(--draft-ink);
+  background: var(--website-background, var(--draft-paper));
+  color: var(--website-text, var(--draft-ink));
   overflow-wrap: anywhere;
 }
 
@@ -18,12 +18,12 @@
 
 .website-draft-preview > :is(header, section, details) {
   padding: clamp(1rem, 5cqw, 3.5rem);
-  border-block-end: 1px solid var(--draft-tint);
+  border-block-end: 1px solid var(--website-border, var(--draft-tint));
 }
 
 .website-draft-preview > header {
-  background: var(--draft-ink);
-  color: var(--draft-paper);
+  background: var(--website-title-background, var(--draft-ink));
+  color: var(--website-title-text, var(--draft-paper));
 }
 
 .website-draft-preview h1,
@@ -38,6 +38,13 @@
 .website-draft-preview p { white-space: pre-line; }
 .website-draft-preview ul { list-style: disc inside; }
 .website-draft-preview summary { cursor: pointer; font-weight: 700; }
+.website-draft-preview :is(section, details) {
+  background: var(--website-background, var(--section-paper, var(--draft-paper)));
+  color: var(--website-text, var(--section-ink, var(--draft-ink)));
+}
+.website-draft-preview :is(section h2, details summary) {
+  color: var(--website-heading, currentColor);
+}
 
 .website-draft-media {
   display: grid;
@@ -57,13 +64,17 @@
   margin-block-start: 1rem;
   padding: 0.65rem 1.2rem;
   border-radius: 0.35rem;
-  background: var(--draft-ink);
-  color: var(--draft-paper);
+  background: var(--website-button-background, var(--section-button-background, var(--draft-ink)));
+  color: var(--website-button-text, var(--section-button-text, var(--draft-paper)));
 }
 
-.website-draft-preview [data-appearance="tinted"] { background: var(--draft-tint); }
-.website-draft-preview [data-appearance="dark"] { background: var(--draft-ink); color: var(--draft-paper); }
-.website-draft-preview [data-appearance="dark"] .website-draft-cta { background: var(--draft-paper); color: var(--draft-ink); }
+.website-draft-preview [data-appearance="tinted"] { --section-paper: var(--draft-tint); }
+.website-draft-preview [data-appearance="dark"] {
+  --section-paper: var(--draft-ink);
+  --section-ink: var(--draft-paper);
+  --section-button-background: var(--draft-paper);
+  --section-button-text: var(--draft-ink);
+}
 .website-draft-gallery {
   grid-auto-flow: column;
   grid-auto-columns: 100%;
