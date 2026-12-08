@@ -1,0 +1,122 @@
+import { Router } from "express";
+import { z } from "zod";
+import { pool } from "../../db/pool";
+import { asyncHandler } from "../../utils/asyncHandler";
+import { badRequest, conflict } from "../../utils/httpError";
+import { requirePermission } from "../../services/permissions";
+import { isWebsitePageKey } from "../../services/websitePublications";
+
+const surfaces = new Set(["sales", "checkout", "confirmation", "email"]);
+
+function draftKey(page: string, surface: string) {
+  if (!isWebsitePageKey(page) || !surfaces.has(surface) || (page.startsWith("custom:") && surface !== "sales")) {
+    throw badRequest("Unknown website draft");
+  }
+  return page + "/" + surface;
+}
+const sectionSchema = z.object({
+  id: z.string().uuid(),
+  kind: z.enum(["text", "image", "gallery", "video", "offer", "roadmap", "resources", "faq", "button"]),
+  heading: z.string().max(200),
+  body: z.string().max(6000),
+  media: z.string().max(4000),
+  alt: z.string().max(300),
+  label: z.string().max(120),
+  destination: z.string().max(2000),
+  appearance: z.enum(["ivory", "tinted", "dark"]).optional(),
+});
+const saveSchema = z.object({
+  revision: z.number().int().min(0),
+  title: z.string().max(200),
+  placement: z.enum(["before", "after", "replace"]).optional(),
+  sections: z.array(sectionSchema).max(40).refine(
+    (sections) => new Set(sections.map((section) => section.id)).size === sections.length,
+    "Section IDs must be unique",
+  ),
+});
+
+const publicationFields = 'published_revision AS "publishedRevision", published_at AS "publishedAt"';
+
+export const websiteDraftsRouter = Router();
+websiteDraftsRouter.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  next();
+});
+
+websiteDraftsRouter.get("/", asyncHandler(async (_req, res) => {
+  const result = await pool.query(
+    `SELECT split_part(draft_key, '/', 1) AS page, document->>'title' AS title
+       FROM website_drafts WHERE draft_key LIKE 'custom:%/sales' ORDER BY draft_key`,
+  );
+  res.json(result.rows);
+}));
+
+websiteDraftsRouter.get("/:page/:surface", asyncHandler(async (req, res) => {
+  const key = draftKey(req.params.page, req.params.surface);
+  const result = await pool.query(
+    `SELECT document, revision, updated_at AS "updatedAt", ${publicationFields} FROM website_drafts WHERE draft_key = $1`,
+    [key],
+  );
+  const row = result.rows[0];
+  res.json(row ? draftResponse(row) : null);
+}));
+
+websiteDraftsRouter.put("/:page/:surface", asyncHandler(async (req, res) => {
+  const key = draftKey(req.params.page, req.params.surface);
+  const payload = saveSchema.safeParse(req.body);
+  if (!payload.success) throw badRequest("Invalid website draft");
+  const { revision, ...document } = payload.data;
+  const result = revision === 0
+    ? await pool.query(
+      `INSERT INTO website_drafts (draft_key, document) VALUES ($1, $2)
+       ON CONFLICT (draft_key) DO NOTHING RETURNING revision, updated_at AS "updatedAt", ${publicationFields}`,
+      [key, JSON.stringify(document)],
+    )
+    : await pool.query(
+      `UPDATE website_drafts SET document = $2, revision = revision + 1, updated_at = now()
+       WHERE draft_key = $1 AND revision = $3 RETURNING revision, updated_at AS "updatedAt", ${publicationFields}`,
+      [key, JSON.stringify(document), revision],
+    );
+  if (!result.rows[0]) throw conflict("This draft changed in another session. Reload it before saving.");
+  res.json({ ...document, ...result.rows[0] });
+}));
+
+function draftResponse(row: {
+  document: Record<string, unknown>;
+  revision: number;
+  updatedAt: string;
+  publishedRevision: number | null;
+  publishedAt: string | null;
+}) {
+  const { document, ...metadata } = row;
+  return { ...document, ...metadata };
+}
+
+const publicationSchema = z.object({
+  revision: z.number().int().positive(),
+  publishedRevision: z.number().int().positive().nullable(),
+  action: z.enum(["publish", "withdraw"]),
+});
+
+websiteDraftsRouter.post(
+  "/:page/sales/publication",
+  requirePermission("website.publish"),
+  asyncHandler(async (req, res) => {
+    const payload = publicationSchema.safeParse(req.body);
+    if (!isWebsitePageKey(req.params.page) || !payload.success) throw badRequest("Invalid publication request");
+    const { revision, publishedRevision, action } = payload.data;
+    const publish = action === "publish";
+    const result = await pool.query(
+      `UPDATE website_drafts SET
+         published_document = CASE WHEN $4 THEN document ELSE NULL END,
+         published_revision = CASE WHEN $4 THEN revision ELSE NULL END,
+         published_at = CASE WHEN $4 THEN now() ELSE NULL END
+       WHERE draft_key = $1 AND revision = $2 AND published_revision IS NOT DISTINCT FROM $3::integer
+         AND (NOT $4 OR (length(btrim(document->>'title')) > 0 AND jsonb_array_length(document->'sections') > 0))
+       RETURNING document, revision, updated_at AS "updatedAt", ${publicationFields}`,
+      [req.params.page + "/sales", revision, publishedRevision, publish],
+    );
+    if (!result.rows[0]) throw conflict("Reload the draft before publishing, and make sure it has a title and at least one section.");
+    res.json(draftResponse(result.rows[0]));
+  }),
+);

@@ -1,3 +1,4 @@
+import { loadWebsitePublication, isWebsitePageKey } from "../../services/websitePublications";
 import { Router } from "express";
 import { pool } from "../../db/pool";
 import { rowToCamel } from "../../utils/case";
@@ -13,5 +14,14 @@ pagesRouter.get(
     const res_ = await pool.query("SELECT * FROM pages WHERE slug = $1", [req.params.slug]);
     if (res_.rows.length === 0) throw notFound("Page not found");
     res.json(rowToCamel<Page>(res_.rows[0]));
+  })
+);
+
+pagesRouter.get(
+  "/website-publications/:page",
+  asyncHandler(async (req, res) => {
+    if (!isWebsitePageKey(req.params.page)) throw notFound("Page not found");
+    res.set("Cache-Control", "public, max-age=0, must-revalidate");
+    res.json(await loadWebsitePublication(req.params.page));
   })
 );

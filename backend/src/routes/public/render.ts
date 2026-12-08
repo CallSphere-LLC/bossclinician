@@ -12,6 +12,7 @@ import {
 } from "../../ssr/loaders";
 import { loungePricingStatus } from "../../services/loungeSeats";
 import { listUpcomingRetreats } from "./retreatsPublic";
+import { isWebsitePageKey, loadWebsitePublication } from "../../services/websitePublications";
 
 /**
  * HTML for the public marketing pages.
@@ -31,15 +32,22 @@ export const renderRouter = Router();
 type SsrKeys = NonNullable<ReturnType<typeof ssrKeys>>;
 type Loader = (req: Request, keys: SsrKeys) => Promise<Record<string, unknown>>;
 
+const websitePublication: Loader = async (req, keys) => {
+  const page = req.params.studioSlug ? "custom:" + req.params.studioSlug : req.path.replace(/^\/|\/$/g, "") || "home";
+  return typeof keys.websitePublication === "function"
+    ? { [keys.websitePublication(page)]: isWebsitePageKey(page) ? await loadWebsitePublication(page) : null }
+    : {};
+};
+
 const ROUTES: { path: string; load?: Loader }[] = [
   {
     path: "/",
-    load: async (_req, keys) => ({ [keys.testimonials()]: await loadTestimonials() }),
+    load: async (req, keys) => ({ ...await websitePublication(req, keys), [keys.testimonials()]: await loadTestimonials() }),
   },
-  { path: "/about" },
+  { path: "/about", load: websitePublication },
   {
     path: "/courses",
-    load: async (_req, keys) => ({ [keys.courses()]: await loadCourses() }),
+    load: async (req, keys) => ({ ...await websitePublication(req, keys), [keys.courses()]: await loadCourses() }),
   },
   { path: "/services/:slug", load: async (req, keys) => ({ [keys.courseDetail(req.params.slug)]: await loadCourseDetail(req.params.slug) }) },
   { path: "/downloads/:slug", load: async (req, keys) => ({ [keys.courseDetail(req.params.slug)]: await loadCourseDetail(req.params.slug) }) },
@@ -54,9 +62,9 @@ const ROUTES: { path: string; load?: Loader }[] = [
   { path: "/partners" },
   {
     path: "/resources",
-    load: async (_req, keys) => ({ [keys.resources()]: await loadResources() }),
+    load: async (req, keys) => ({ ...await websitePublication(req, keys), [keys.resources()]: await loadResources() }),
   },
-  { path: "/resource-hub" },
+  { path: "/resource-hub", load: websitePublication },
   {
     // The tag archives are 21 separately indexed URLs on the live site, so the
     // filtered listing is rendered as its own page rather than as the unfiltered
@@ -64,7 +72,7 @@ const ROUTES: { path: string; load?: Loader }[] = [
     path: "/blog",
     load: async (req, keys) => {
       const tag = typeof req.query.tag === "string" ? req.query.tag : undefined;
-      return { [keys.blogList(tag)]: await loadBlogList(tag) };
+      return { ...await websitePublication(req, keys), [keys.blogList(tag)]: await loadBlogList(tag) };
     },
   },
   {
@@ -73,31 +81,33 @@ const ROUTES: { path: string; load?: Loader }[] = [
       [keys.blogPost(req.params.slug)]: await loadBlogPost(req.params.slug),
     }),
   },
-  { path: "/contact" },
-  { path: "/retreats" },
+  { path: "/contact", load: websitePublication },
+  { path: "/retreats", load: websitePublication },
   // Render the public agreement before hydration so its full text is present
   // for readers/crawlers and the footer does not jump below it on first load.
   { path: "/retreatagreement" },
   // Migration 223. Both names are in nginx/site.conf's no-children regex.
-  { path: "/upcoming-retreats", load: async (_req, keys) => ({ [keys.upcomingRetreats()]: await listUpcomingRetreats() }) },
-  { path: "/retreat-interest" },
-  { path: "/store" },
-  { path: "/club" },
-  { path: "/lounge", load: async (_req, keys) => ({ [keys.loungePricing()]: await loungePricingStatus() }) },
+  { path: "/upcoming-retreats", load: async (req, keys) => ({ ...await websitePublication(req, keys), [keys.upcomingRetreats()]: await listUpcomingRetreats() }) },
+  { path: "/retreat-interest", load: websitePublication },
+  { path: "/store", load: websitePublication },
+  { path: "/club", load: websitePublication },
+  { path: "/lounge", load: async (req, keys) => ({ ...await websitePublication(req, keys), [keys.loungePricing()]: await loungePricingStatus() }) },
   // Must ship with the matching name in nginx/site.conf's no-children regex.
-  { path: "/boardroom" },
+  { path: "/boardroom", load: websitePublication },
+  { path: "/business-essentials", load: websitePublication },
+  { path: "/pages/:studioSlug", load: websitePublication },
   // The masterclass sign-up page (migration 077). Same rule as /boardroom. Its
   // thank-you page, /watch-now, is deliberately not here: it greets the visitor
   // by the name in its query string, is noindex, and has nothing a crawler
   // should read, so it stays the client-rendered shell.
-  { path: "/freedom-masterclass" },
+  { path: "/freedom-masterclass", load: websitePublication },
   // Credential For You (migration 181). Same rule as /boardroom.
   { path: "/credential-for-you" },
   { path: "/credentialing-next-steps" },
   { path: "/credentialing-request" },
   { path: "/credentialing-intake" },
   { path: "/practice-quiz" },
-  { path: "/practice-reset-planner" },
+  { path: "/practice-reset-planner", load: websitePublication },
   { path: "/privacy-policy" },
   { path: "/terms" },
   { path: "/disclaimer" },
