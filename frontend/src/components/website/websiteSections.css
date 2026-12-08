@@ -26,6 +26,10 @@
   color: var(--website-title-text, var(--draft-paper));
 }
 
+.website-draft-preview > header > :is(h1, h2) {
+  color: inherit;
+}
+
 .website-draft-preview h1,
 .website-draft-preview h2 {
   font-family: Georgia, serif;
