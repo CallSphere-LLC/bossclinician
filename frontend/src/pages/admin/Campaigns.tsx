@@ -20,6 +20,7 @@ import {
   Plus,
   Send,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import { adminApi } from "@/lib/api";
@@ -50,6 +51,7 @@ import {
 } from "@/pages/admin/campaigns/emailList";
 import NewCampaignDialog, { type NewCampaignStep } from "@/pages/admin/campaigns/NewCampaignDialog";
 import CampaignPreview from "@/pages/admin/campaigns/CampaignPreview";
+import { SequenceImportDialog } from "@/pages/admin/campaigns/SequenceImportDialog";
 import ManageTemplatesDialog from "@/pages/admin/campaigns/ManageTemplatesDialog";
 import { cn } from "@/lib/cn";
 import { contactsApi, type Segment, type Tag } from "@/lib/contactsApi";
@@ -382,6 +384,7 @@ export default function Campaigns() {
   /** An imported email that has already gone out, open read-only. */
   const [previewing, setPreviewing] = useState<CampaignRecord | null>(null);
   const [managingTemplates, setManagingTemplates] = useState(false);
+  const [importingSequence, setImportingSequence] = useState(false);
   const [sendMode, setSendMode] = useState<SendMode>("manual");
   const [events, setEvents] = useState<EventSummary[]>([]);
   /**
@@ -1022,6 +1025,10 @@ export default function Campaigns() {
             <Button size="sm" variant="secondary" onClick={() => setManagingTemplates(true)}>
               <LayoutTemplate />
               Manage Templates
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setImportingSequence(true)}>
+              <Upload />
+              Import sequence
             </Button>
             <Button size="sm" onClick={() => setChooser({ open: true, step: "choose" })}>
               <Plus />
@@ -1675,6 +1682,16 @@ export default function Campaigns() {
         </p>
       </Card>
 
+      {importingSequence && (
+        <SequenceImportDialog
+          onClose={() => setImportingSequence(false)}
+          onImported={id => {
+            setImportingSequence(false);
+            toast.success("Sequence saved as a review draft");
+            navigate(`/admin/marketing/sequences/${id}`);
+          }}
+        />
+      )}
       <NewCampaignDialog
         open={chooser.open}
         initialStep={chooser.step}

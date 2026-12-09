@@ -13,10 +13,11 @@ import {
   type MergeTagEntry,
 } from "../../email/mergeValues";
 import { enrollContact, exitContact } from "../../services/sequences";
+import { exportSequenceDraft, importSequenceDraft } from "../../services/sequenceDraftImport";
 import { upsertContact } from "../../services/contacts";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { rowToCamel, rowsToCamel } from "../../utils/case";
-import { badRequest, notFound } from "../../utils/httpError";
+import { badRequest, conflict, notFound } from "../../utils/httpError";
 import { adminTestEmailLimiter } from "../../middleware/rateLimit";
 import { env } from "../../config/env";
 import { retreatMergeValues } from "../../services/retreatAnchor";
@@ -172,6 +173,20 @@ adminSequencesRouter.post(
   })
 );
 
+adminSequencesRouter.post(
+  "/import-draft",
+  asyncHandler(async (req, res) => {
+    res.json(await importSequenceDraft(req.body));
+  }),
+);
+
+adminSequencesRouter.get(
+  "/:id/export-draft",
+  asyncHandler(async (req, res) => {
+    res.json(await exportSequenceDraft(req.params.id));
+  }),
+);
+
 adminSequencesRouter.get(
   "/:id",
   asyncHandler(async (req, res) => {
@@ -196,6 +211,13 @@ adminSequencesRouter.patch(
   "/:id",
   asyncHandler(async (req, res) => {
     const input = sequenceSchema.partial().parse(req.body);
+    if (input.status && input.status !== "draft") {
+      const draft = await pool.query(
+        "SELECT id FROM email_sequences WHERE id = $1 AND import_key IS NOT NULL",
+        [req.params.id],
+      );
+      if (draft.rowCount) throw conflict("This import is a review draft. Its sending rules must be configured and verified first.");
+    }
 
     // COALESCE against the typed parameter rather than building the column list
     // dynamically: the set of updatable columns then cannot drift from what the

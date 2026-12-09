@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Clock,
   Copy,
+  Download,
   Mail,
   Pause,
   Play,
@@ -437,6 +438,20 @@ export default function SequenceEditor() {
   if (!sequence) return <Skeleton className="h-96 rounded-2xl" />;
 
   const isOn = sequence.status === "active";
+  const isImportedDraft = Boolean(sequence.importKey);
+  const downloadDraft = async () => {
+    try {
+      const source = await marketingApi.exportSequenceDraft(sequence.id);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(source, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `sequence-${sequence.id}-draft.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      toast.error(friendlyError(error, "Could not export the sequence."));
+    }
+  };
   const isClubBonus = sequence.slug === "club-bonus-reminders";
   const statsFor = (emailId: number): SequenceEmailStats | undefined =>
     stats.find((row) => row.id === emailId);
@@ -461,17 +476,37 @@ export default function SequenceEditor() {
                 All sequences
               </Link>
             </Button>
-            <Button
-              size="sm"
-              variant={isOn ? "secondary" : "primary"}
-              onClick={() => void patch({ status: isOn ? "paused" : "active" })}
-            >
-              {isOn ? <Pause /> : <Play />}
-              {isOn ? "Pause sending" : "Start sending"}
+            <Button size="sm" variant="secondary" onClick={() => void downloadDraft()}>
+              <Download />
+              Export draft JSON
             </Button>
+            {!isImportedDraft && (
+              <Button
+                size="sm"
+                variant={isOn ? "secondary" : "primary"}
+                onClick={() => void patch({ status: isOn ? "paused" : "active" })}
+              >
+                {isOn ? <Pause /> : <Play />}
+                {isOn ? "Pause sending" : "Start sending"}
+              </Button>
+            )}
           </div>
         }
       />
+
+      {isImportedDraft && (
+        <Card className="border-gold/30 p-4 text-sm text-ink-soft">
+          <p>Review draft. Verify the enrollment, timing and purchase rules before moving the campaign into sending.</p>
+          {Boolean(sequence.importInstructions?.length) && (
+            <details className="mt-2">
+              <summary className="cursor-pointer font-semibold text-ink">Campaign instructions</summary>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {sequence.importInstructions?.map((instruction, index) => <li key={index}>{instruction}</li>)}
+              </ul>
+            </details>
+          )}
+        </Card>
+      )}
 
       {isClubBonus && (
         <Card className="border-gold/30 p-4">
@@ -604,11 +639,12 @@ export default function SequenceEditor() {
                         <Badge tone={isOn ? "green" : "slate"}>{isOn ? "Automatic" : "Paused"}</Badge>
                       ) : !email.enabled && <Badge tone="slate">Turned off</Badge>}
                     </div>
+                    {email.importName && <p className="mt-1 text-xs text-ink-soft">{email.importName}</p>}
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
                       <Clock className="size-3.5" />
                       {isClubBonus && email.position >= 1 && email.position <= 3
                         ? ["5 days before the deadline", "2 days before the deadline", "On the deadline day"][email.position - 1] + " at 9 a.m. Pacific"
-                        : describeEmailTiming(email.delayMinutes, index, sequence.completionAnchored)}
+                        : email.importSendInstruction || describeEmailTiming(email.delayMinutes, index, sequence.completionAnchored)}
                     </p>
                     {measured && measured.sent > 0 && (
                       <p className="mt-1 text-xs text-ink-soft/80">

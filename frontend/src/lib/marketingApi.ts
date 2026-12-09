@@ -70,6 +70,8 @@ export interface SequenceEmail {
   subject: string;
   previewText: string;
   bodyMd: string;
+  importName?: string;
+  importSendInstruction?: string;
   fromName: string;
   fromEmail: string;
   enabled: boolean;
@@ -86,6 +88,8 @@ export interface Sequence extends SequenceSummary {
   completionTagId: number | null;
   allowReentry: boolean;
   emails: SequenceEmail[];
+  importKey?: string | null;
+  importInstructions?: string[];
 }
 
 export interface SequenceSubscriber {
@@ -306,6 +310,9 @@ export const marketingApi = {
   overview: () => request<MarketingOverview>("/admin/marketing-overview"),
   sequences: () => request<SequenceSummary[]>("/admin/sequences"),
   sequence: (id: number) => request<Sequence>(`/admin/sequences/${id}`),
+  importSequenceDraft: (source: unknown) =>
+    request<{ id: number; messageCount: number }>("/admin/sequences/import-draft", { method: "POST", body: body(source) }),
+  exportSequenceDraft: (id: number) => request<unknown>(`/admin/sequences/${id}/export-draft`),
   createSequence: (draft: SequenceDraft & { name: string }) =>
     request<Sequence>("/admin/sequences", { method: "POST", body: body(draft) }),
   updateSequence: (id: number, draft: SequenceDraft) =>
