@@ -391,7 +391,7 @@ export const linkInBio = {
           glyph: "🌱",
           eyebrow: "Build It",
           title: "Boss Clinician Club",
-          body: "Build a private practice you won't have to undo later. 6-month program for therapists building or rebuilding their private practice foundation.",
+          body: "Build a private practice you won't have to undo later. Self-paced course and community for therapists building or rebuilding their private practice foundation.",
           href: "/club",
         },
         {

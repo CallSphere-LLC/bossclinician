@@ -9,7 +9,7 @@ export type NavBadgeTone = "green" | "plum" | "gold";
 export interface NavMenuItem extends NavLinkItem {
   description: string;
   groupLabel?: string;
-  /** Optional pill beside the label ("6-Month Program", "Apply"). */
+  /** Optional pill beside the label ("Monthly", "Apply"). */
   badge?: string;
   badgeTone?: NavBadgeTone;
 }
@@ -85,12 +85,9 @@ export const workWithMeMenu: NavMenu = {
   label: "Learn",
   items: [
     {
-      label: "Boss Clinician Club",
+      label: "The Club — Self-Paced Course + Community",
       to: "/club",
       description: "",
-      groupLabel: "Coaching Program",
-      badge: "6-Month Program",
-      badgeTone: "green",
     },
     {
       label: "Boss Clinician Lounge",
