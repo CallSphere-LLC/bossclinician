@@ -41,6 +41,7 @@ export function getStripe(): Promise<Stripe | null> | null {
 
 const GOLD = "#C9A46A";
 const ORCHID = "#B9A2D6";
+const DARK_PLACEHOLDER = "#998BAD";
 
 export const luxeAppearance: Appearance = {
   theme: "night",
@@ -56,11 +57,10 @@ export const luxeAppearance: Appearance = {
     colorBackground: "#100B1C",
     colorText: "#FFFFFF",
     colorTextSecondary: ORCHID,
-    // Placeholders ("1234 1234 1234 1234", "CVC") were #635473, about 2.6:1 on
-    // the field; buyers on dark mode could barely see what each box was for.
-    colorTextPlaceholder: "#A99BBE",
+    colorTextPlaceholder: DARK_PLACEHOLDER,
     colorDanger: "#F87171",
-    colorIcon: ORCHID,
+    iconColor: ORCHID,
+    tabIconSelectedColor: "#F0D7A4",
   },
   rules: {
     // A field that is visibly a field: a lifted solid fill and a border that
@@ -73,6 +73,7 @@ export const luxeAppearance: Appearance = {
       color: "#FFFFFF",
       fontWeight: "500",
     },
+    ".Input::placeholder": { color: DARK_PLACEHOLDER, fontWeight: "400" },
     ".Input:focus": {
       border: `1px solid rgba(201,164,106,0.6)`,
       boxShadow: "0 0 0 2px rgba(201,164,106,0.35)",
@@ -113,6 +114,7 @@ const INK = "#1E1828";
 const INK_SOFT = "#564D60";
 const HAIRLINE = "#D8D3DF";
 const GOLD_ON_LIGHT = "#76501B";
+const LIGHT_PLACEHOLDER = "#766F80";
 
 export const luxeLightAppearance: Appearance = {
   theme: "stripe",
@@ -126,9 +128,10 @@ export const luxeLightAppearance: Appearance = {
     colorBackground: "#FFFFFF",
     colorText: INK,
     colorTextSecondary: INK_SOFT,
-    colorTextPlaceholder: "#8D849A",
+    colorTextPlaceholder: LIGHT_PLACEHOLDER,
     colorDanger: "#B42318",
-    colorIcon: INK_SOFT,
+    iconColor: INK_SOFT,
+    tabIconSelectedColor: GOLD_ON_LIGHT,
   },
   rules: {
     ".Input": {
@@ -136,7 +139,9 @@ export const luxeLightAppearance: Appearance = {
       border: `1px solid ${HAIRLINE}`,
       boxShadow: "none",
       padding: "12px 14px",
+      fontWeight: "500",
     },
+    ".Input::placeholder": { color: LIGHT_PLACEHOLDER, fontWeight: "400" },
     ".Input:focus": {
       border: "1px solid rgba(118,80,27,0.7)",
       boxShadow: "0 0 0 2px rgba(201,164,106,0.35)",

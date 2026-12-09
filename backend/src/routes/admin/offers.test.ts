@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const query = vi.fn();
-vi.mock("../../db/pool", () => ({ pool: { query: (...args: unknown[]) => query(...args) } }));
+const connect = vi.fn();
+vi.mock("../../db/pool", () => ({ pool: { query: (...args: unknown[]) => query(...args), connect: () => connect() } }));
 vi.mock("../../services/adminAudit", () => ({ recordAdminAction: vi.fn() }));
 vi.mock("../../services/purchaseDelivery", () => ({ deliverManualGrant: vi.fn() }));
 vi.mock("../../services/access", () => ({ grantOfferAccess: vi.fn(), revokeOfferAccess: vi.fn() }));
@@ -30,8 +31,12 @@ import { adminOffersRouter } from "./offers";
 
 /** Runs the PUT /:id handler the way Express would, and reports what it did. */
 async function put(id: string, body: unknown) {
+  return write("put", "/:id", { id }, body);
+}
+
+async function write(method: "put" | "delete" | "post", path: string, params: Record<string, string>, body?: unknown) {
   const layer = (adminOffersRouter.stack as any[]).find(
-    (l) => l.route?.path === "/:id" && l.route.methods.put,
+    (l) => l.route?.path === path && l.route.methods[method],
   );
   const handler = layer.route.stack[0].handle;
   return new Promise<{ status?: number; body?: unknown; error?: any }>((resolve) => {
@@ -45,8 +50,9 @@ async function put(id: string, body: unknown) {
         resolve({ status: this.statusCode, body: payload });
         return this;
       },
+      end() { resolve({ status: this.statusCode }); },
     };
-    handler({ params: { id }, body } as any, res, (error: unknown) => resolve({ error }));
+    handler({ params, body } as any, res, (error: unknown) => resolve({ error }));
   });
 }
 
@@ -89,6 +95,7 @@ const legacyPlan = {
 describe("PUT /admin/offers/:id", () => {
   beforeEach(() => {
     query.mockReset();
+    connect.mockReset();
     deactivateRepricedPaymentLinks.mockClear();
   });
 
@@ -109,6 +116,42 @@ describe("PUT /admin/offers/:id", () => {
     const { error } = await put("7", { amountCents: 375000 });
     expect(error).toBeUndefined();
     expect(deactivateRepricedPaymentLinks).toHaveBeenCalledWith(7, null);
+  });
+
+  it("keeps the original amount for history when retiring its checkout price", async () => {
+    query.mockResolvedValueOnce({ rows: [legacyPlan] });
+    const retired = { ...legacyPlan, base_price_active: false };
+    const transaction = vi.fn().mockResolvedValue({ rows: [] });
+    transaction.mockResolvedValueOnce({ rows: [] }); // BEGIN
+    transaction.mockResolvedValueOnce({ rows: [legacyPlan] });
+    transaction.mockResolvedValueOnce({ rows: [{ id: 101 }] });
+    transaction.mockResolvedValueOnce({ rows: [retired] });
+    const release = vi.fn();
+    connect.mockResolvedValueOnce({ query: transaction, release });
+
+    expect(await put("7", { basePriceActive: false })).toMatchObject({
+      status: 200, body: { amountCents: 125000, basePriceActive: false },
+    });
+    expect(transaction).toHaveBeenNthCalledWith(2, expect.stringContaining("FOR UPDATE"), [7]);
+    expect(transaction).toHaveBeenNthCalledWith(3, expect.stringContaining("sales_end_at > now()"), [7, null, null]);
+    expect(transaction.mock.calls[3][1][36]).toBe(false);
+    expect(transaction).toHaveBeenLastCalledWith("COMMIT");
+    expect(deactivateRepricedPaymentLinks).toHaveBeenCalledWith(7, null);
+    expect(release).toHaveBeenCalled();
+  });
+
+  it("refuses to retire the main price when no active alternative exists", async () => {
+    query.mockResolvedValueOnce({ rows: [legacyPlan] });
+    const transaction = vi.fn().mockResolvedValue({ rows: [] });
+    transaction.mockResolvedValueOnce({ rows: [] });
+    transaction.mockResolvedValueOnce({ rows: [legacyPlan] });
+    connect.mockResolvedValueOnce({ query: transaction, release: vi.fn() });
+
+    const { error } = await put("7", { basePriceActive: false });
+    expect(error?.status).toBe(400);
+    expect(error?.message).toMatch(/Keep one payment option/);
+    expect(transaction).toHaveBeenLastCalledWith("ROLLBACK");
+    expect(deactivateRepricedPaymentLinks).not.toHaveBeenCalled();
   });
 
   it("leaves payment links alone when nothing about the price changed", async () => {
@@ -142,6 +185,58 @@ describe("PUT /admin/offers/:id", () => {
     const { error } = await put("7", { internalTitle: "x".repeat(151) });
     expect(error?.status).toBe(400);
     expect(query).not.toHaveBeenCalled();
+  });
+});
+
+describe("owner payment options", () => {
+  beforeEach(() => {
+    connect.mockReset();
+    deactivateRepricedPaymentLinks.mockClear();
+  });
+
+  it("retires the option without deleting the record referenced by old orders", async () => {
+    const old = { id: 8, active: true, recommended: true };
+    const transaction = vi.fn().mockResolvedValue({ rows: [] });
+    transaction.mockResolvedValueOnce({ rows: [] });
+    transaction.mockResolvedValueOnce({ rows: [legacyPlan] });
+    transaction.mockResolvedValueOnce({ rows: [old] });
+    transaction.mockResolvedValueOnce({ rows: [{ ...old, active: false, recommended: false }] });
+    connect.mockResolvedValueOnce({ query: transaction, release: vi.fn() });
+
+    const result = await write("delete", "/:id/pricing-options/:optionId", { id: "7", optionId: "8" });
+    expect(result.status).toBe(204);
+    expect(transaction).toHaveBeenNthCalledWith(4, expect.stringContaining("SET active = false, recommended = false"), [8, 7]);
+    expect(transaction).toHaveBeenLastCalledWith("COMMIT");
+    expect(deactivateRepricedPaymentLinks).toHaveBeenCalledWith(7, 8);
+  });
+
+  it("retains the last live price in a Lounge phase even when the base price is configured", async () => {
+    const old = { id: 8, active: true, recommended: true, price_phase: "founding" };
+    const transaction = vi.fn().mockResolvedValue({ rows: [] });
+    transaction.mockResolvedValueOnce({ rows: [] });
+    transaction.mockResolvedValueOnce({ rows: [{ ...legacyPlan, slug: "the-lounge" }] });
+    transaction.mockResolvedValueOnce({ rows: [old] });
+    connect.mockResolvedValueOnce({ query: transaction, release: vi.fn() });
+
+    const result = await write("delete", "/:id/pricing-options/:optionId", { id: "7", optionId: "8" });
+    expect(result.error?.message).toMatch(/last one for that phase/);
+    expect(transaction).toHaveBeenNthCalledWith(4, expect.stringContaining("price_phase = $3"), [7, 8, "founding"]);
+    expect(transaction).toHaveBeenLastCalledWith("ROLLBACK");
+  });
+
+  it("creates a Lounge monthly option with the selected phase and existing minimum term", async () => {
+    const transaction = vi.fn().mockResolvedValue({ rows: [] });
+    transaction.mockResolvedValueOnce({ rows: [] });
+    transaction.mockResolvedValueOnce({ rows: [{ ...legacyPlan, slug: "the-lounge" }] });
+    transaction.mockResolvedValueOnce({ rows: [{ id: 8, price_phase: "standard", minimum_months: 6 }] });
+    connect.mockResolvedValueOnce({ query: transaction, release: vi.fn() });
+
+    const result = await write("post", "/:id/pricing-options", { id: "7" }, {
+      label: "Monthly", pricingType: "subscription", amountCents: 24700, interval: "month", pricePhase: "standard",
+    });
+    expect(result).toMatchObject({ status: 201, body: { pricePhase: "standard", minimumMonths: 6 } });
+    expect(transaction.mock.calls[2][1].slice(-2)).toEqual(["standard", 6]);
+    expect(transaction).toHaveBeenLastCalledWith("COMMIT");
   });
 });
 

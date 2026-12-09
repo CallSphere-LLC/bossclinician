@@ -434,7 +434,7 @@ export const offerCreateSchema = z.object(offerFields).superRefine((value, ctx) 
   if (issue) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [issue.field], message: issue.message });
 });
 
-export const offerUpdateSchema = partialUpdate(z.object(offerFields));
+export const offerUpdateSchema = partialUpdate(z.object({ ...offerFields, basePriceActive: z.boolean() }));
 
 export const offerListQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),

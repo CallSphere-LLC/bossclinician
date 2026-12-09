@@ -1505,7 +1505,7 @@ checkoutOfferRouter.post(
     const upsellOffer = await loadPublishedOfferById(upsellOfferId);
     if (!upsellOffer) throw notFound("Upsell not found");
     await assertOfferDeliverable(upsellOffer.id);
-    if (isRecurring(upsellOffer) || (await offerHasRequirements(upsellOffer.id))) {
+    if (upsellOffer.base_price_active === false || isRecurring(upsellOffer) || (await offerHasRequirements(upsellOffer.id))) {
       throw badRequest("This offer has to be bought from its own checkout page");
     }
 

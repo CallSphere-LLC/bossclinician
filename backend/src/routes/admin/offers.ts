@@ -27,6 +27,7 @@ import {
   safeSitePath,
 } from "../../services/offerDeadline";
 import { siteTimeZone } from "../../services/siteTime";
+import { tierForSlug, type PricePhase } from "../../services/loungeSeats";
 import { REPORTABLE_ORDER } from "../../services/reports/orderExclusion";
 import type { BillingInterval, PricingType } from "../../services/pricing";
 import {
@@ -73,6 +74,7 @@ type OfferRow = {
   currency: string;
   pricing_type: PricingType;
   amount_cents: number;
+  base_price_active?: boolean;
   deposit_cents: number;
   sales_start_at?: string | null;
   /** The offer's sale deadline (migration 231). Null: no deadline. */
@@ -124,6 +126,7 @@ type PricingOptionRow = {
   trial_days: number;
   recommended: boolean;
   active: boolean;
+  price_phase?: PricePhase | null;
   stripe_price_id: string | null;
   stripe_product_id: string | null;
   sort: number;
@@ -132,7 +135,7 @@ type PricingOptionRow = {
 };
 
 const OFFER_COLUMNS = `o.id, o.title, o.internal_title, o.slug, o.status, o.description, o.checkout_headline,
-       o.thumbnail_url, o.currency, o.pricing_type, o.amount_cents, o.deposit_cents, o.min_amount_cents,
+       o.thumbnail_url, o.currency, o.pricing_type, o.amount_cents, o.base_price_active, o.deposit_cents, o.min_amount_cents,
        o.interval, o.interval_count, o.installment_count, o.trial_days, o.collect_tax,
        o.collect_address, o.collect_phone, o.custom_fields, o.terms_url, o.require_terms,
        o.redirect_url, o.thank_you_page_id, o.access_expires_after_days,
@@ -297,8 +300,11 @@ function likeLiteral(term: string): string {
   return term.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-async function loadOffer(id: number): Promise<OfferRow> {
-  const result = await pool.query<OfferRow>(`SELECT ${OFFER_COLUMNS} FROM offers o WHERE o.id = $1`, [id]);
+async function loadOffer(id: number, lockedClient?: PoolClient): Promise<OfferRow> {
+  const result = await (lockedClient ?? pool).query<OfferRow>(
+    `SELECT ${OFFER_COLUMNS} FROM offers o WHERE o.id = $1${lockedClient ? " FOR UPDATE" : ""}`,
+    [id],
+  );
   const row = result.rows[0];
   if (!row) throw notFound("Offer not found");
   return row;
@@ -387,7 +393,7 @@ async function attachedProductCount(offerId: number): Promise<number> {
  * re-run here as well as on write, because a draft can predate a tightened rule
  * and going live is the last moment before a real customer meets the price.
  */
-async function assertPublishable(offerId: number, title: string, pricing: OfferPricingShape): Promise<void> {
+async function assertPublishable(offerId: number, title: string, pricing: OfferPricingShape, basePriceActive = true): Promise<void> {
   if ((await attachedProductCount(offerId)) === 0) {
     throw badRequest(
       `"${title}" does not include any products yet, so a customer would pay and receive nothing. ` +
@@ -395,6 +401,10 @@ async function assertPublishable(offerId: number, title: string, pricing: OfferP
     );
   }
 
+  if (!basePriceActive) {
+    await assertAlternativeCheckoutPrice(offerId);
+    return;
+  }
   const issue = offerPricingIssue(pricing);
   if (issue) throw issueError(issue);
 }
@@ -539,6 +549,7 @@ const pricingOptionSchema = z.object({
   trialDays: z.number().int().min(0).max(365).default(0),
   recommended: z.boolean().default(false),
   active: z.boolean().default(true),
+  pricePhase: z.enum(["founding", "standard"]).nullable().default(null),
   sort: z.number().int().min(0).max(9999).default(0),
 });
 
@@ -552,13 +563,45 @@ function assertPricingOption(input: z.infer<typeof pricingOptionSchema>): void {
   if (issue) throw issueError(issue);
 }
 
-async function loadPricingOption(offerId: number, optionId: number): Promise<PricingOptionRow> {
-  const result = await pool.query<PricingOptionRow>(
+async function loadPricingOption(offerId: number, optionId: number, client: PoolClient): Promise<PricingOptionRow> {
+  const result = await client.query<PricingOptionRow>(
     `SELECT * FROM offer_pricing_options WHERE id = $1 AND offer_id = $2`,
     [optionId, offerId],
   );
   if (!result.rows[0]) throw notFound("Payment option not found");
   return result.rows[0];
+}
+
+async function assertAlternativeCheckoutPrice(
+  offerId: number,
+  db: Pick<PoolClient, "query"> = pool,
+  excludedOptionId: number | null = null,
+  phase: PricePhase | null = null,
+): Promise<void> {
+  const result = await db.query(
+    `SELECT id FROM offer_pricing_options
+      WHERE offer_id = $1 AND id IS DISTINCT FROM $2::int AND active
+        AND ($3::text IS NULL OR price_phase = $3)
+        AND (sales_start_at IS NULL OR sales_start_at <= now())
+        AND (sales_end_at IS NULL OR sales_end_at > now())
+      LIMIT 1`,
+    [offerId, excludedOptionId, phase],
+  );
+  if (result.rows.length) return;
+  if (phase) throw badRequest(`Add another active ${phase} option before retiring the last one for that phase.`);
+  throw badRequest("Keep one payment option available at checkout, or turn the main price back on.");
+}
+
+function assertLoungePrice(input: z.infer<typeof pricingOptionSchema>): void {
+  const monthly = input.pricingType === "subscription" && input.interval === "month" && input.intervalCount === 1;
+  if ((!monthly && input.pricingType !== "one_time") || input.trialDays || input.depositCents) {
+    throw badRequest("Lounge options must be annual pay-in-full or monthly memberships with no trial or deposit.");
+  }
+}
+
+function checkoutPriceInWindow(active: boolean, start?: string | null, end?: string | null): boolean {
+  const now = Date.now();
+  return active && (!start || new Date(start).getTime() <= now) && (!end || new Date(end).getTime() > now);
 }
 
 adminOffersRouter.post(
@@ -568,11 +611,14 @@ adminOffersRouter.post(
     const parsed = pricingOptionSchema.safeParse(req.body);
     if (!parsed.success) throw badRequest("Invalid payment option", parsed.error.flatten());
     assertPricingOption(parsed.data);
-    const offer = await loadOffer(offerId);
-
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
+      const offer = await loadOffer(offerId, client);
+      const phased = tierForSlug(offer.slug) !== null;
+      if (phased && !parsed.data.pricePhase) throw badRequest("Choose the founding or standard pricing phase.");
+      if (!phased && parsed.data.pricePhase) throw badRequest("Only seat-managed Lounge offers use pricing phases.");
+      if (phased) assertLoungePrice(parsed.data);
       if (parsed.data.recommended && parsed.data.active) {
         await client.query(
           `UPDATE offer_pricing_options SET recommended = false, updated_at = now()
@@ -583,12 +629,13 @@ adminOffersRouter.post(
       const result = await client.query<PricingOptionRow>(
         `INSERT INTO offer_pricing_options
            (offer_id, label, pricing_type, amount_cents, min_amount_cents, currency,
-            interval, interval_count, installment_count, trial_days, recommended, active, sort, deposit_cents, sales_start_at, sales_end_at, plan_total_cents, balance_due_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
+            interval, interval_count, installment_count, trial_days, recommended, active, sort, deposit_cents, sales_start_at, sales_end_at, plan_total_cents, balance_due_by, price_phase, minimum_months)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
         [offerId, parsed.data.label, parsed.data.pricingType, parsed.data.amountCents,
          parsed.data.minAmountCents, offer.currency, parsed.data.interval,
          parsed.data.intervalCount, parsed.data.installmentCount, parsed.data.trialDays,
-         parsed.data.recommended && parsed.data.active, parsed.data.active, parsed.data.sort, parsed.data.depositCents, parsed.data.salesStartAt, parsed.data.salesEndAt, parsed.data.planTotalCents, parsed.data.balanceDueBy],
+         parsed.data.recommended && parsed.data.active, parsed.data.active, parsed.data.sort, parsed.data.depositCents, parsed.data.salesStartAt, parsed.data.salesEndAt, parsed.data.planTotalCents, parsed.data.balanceDueBy,
+         parsed.data.pricePhase, phased && parsed.data.pricingType === "subscription" ? 6 : null],
       );
       await client.query("COMMIT");
       await recordAdminAction({ req, action: "offer.pricing_option_create", entityType: "offer", entityId: offerId, after: rowToCamel(result.rows[0]) });
@@ -609,33 +656,51 @@ adminOffersRouter.put(
     const optionId = parseId(req.params.optionId, "payment option");
     const patch = partialUpdate(pricingOptionSchema).safeParse(req.body);
     if (!patch.success) throw badRequest("Invalid payment option", patch.error.flatten());
-    const before = await loadPricingOption(offerId, optionId);
-    const next = pricingOptionSchema.parse({
-      label: patch.data.label ?? before.label,
-      pricingType: patch.data.pricingType ?? before.pricing_type,
-      amountCents: patch.data.amountCents ?? before.amount_cents,
-      depositCents: patch.data.depositCents ?? before.deposit_cents ?? 0,
-      salesStartAt: patch.data.salesStartAt === undefined ? (before.sales_start_at ? new Date(before.sales_start_at).toISOString() : null) : patch.data.salesStartAt,
-      salesEndAt: patch.data.salesEndAt === undefined ? (before.sales_end_at ? new Date(before.sales_end_at).toISOString() : null) : patch.data.salesEndAt,
-      planTotalCents:patch.data.planTotalCents===undefined ? before.plan_total_cents ?? null : patch.data.planTotalCents,
-      balanceDueBy:patch.data.balanceDueBy===undefined ? (before.balance_due_by ? new Date(before.balance_due_by).toISOString().slice(0,10) : null) : patch.data.balanceDueBy,
-      minAmountCents: patch.data.minAmountCents ?? before.min_amount_cents,
-      interval: patch.data.interval === undefined ? before.interval : patch.data.interval,
-      intervalCount: patch.data.intervalCount ?? before.interval_count,
-      installmentCount: patch.data.installmentCount === undefined ? before.installment_count : patch.data.installmentCount,
-      trialDays: patch.data.trialDays ?? before.trial_days,
-      recommended: patch.data.recommended ?? before.recommended,
-      active: patch.data.active ?? before.active,
-      sort: patch.data.sort ?? before.sort,
-    });
-    assertPricingOption(next);
-    const repriced = next.pricingType !== before.pricing_type || next.amountCents !== before.amount_cents ||
-      next.interval !== before.interval || next.intervalCount !== before.interval_count || next.depositCents !== before.deposit_cents ||
-      next.installmentCount !== before.installment_count || next.salesStartAt !== (before.sales_start_at ? new Date(before.sales_start_at).toISOString() : null) || next.salesEndAt !== (before.sales_end_at ? new Date(before.sales_end_at).toISOString() : null);
-
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
+      const offer = await loadOffer(offerId, client);
+      const before = await loadPricingOption(offerId, optionId, client);
+      const phase = before.price_phase ?? null;
+      if (patch.data.pricePhase !== undefined && patch.data.pricePhase !== phase) {
+        throw badRequest("Create a new option to change the pricing phase.");
+      }
+      const next = pricingOptionSchema.parse({
+        label: patch.data.label ?? before.label,
+        pricingType: patch.data.pricingType ?? before.pricing_type,
+        amountCents: patch.data.amountCents ?? before.amount_cents,
+        depositCents: patch.data.depositCents ?? before.deposit_cents ?? 0,
+        salesStartAt: patch.data.salesStartAt === undefined ? (before.sales_start_at ? new Date(before.sales_start_at).toISOString() : null) : patch.data.salesStartAt,
+        salesEndAt: patch.data.salesEndAt === undefined ? (before.sales_end_at ? new Date(before.sales_end_at).toISOString() : null) : patch.data.salesEndAt,
+        planTotalCents:patch.data.planTotalCents===undefined ? before.plan_total_cents ?? null : patch.data.planTotalCents,
+        balanceDueBy:patch.data.balanceDueBy===undefined ? (before.balance_due_by ? new Date(before.balance_due_by).toISOString().slice(0,10) : null) : patch.data.balanceDueBy,
+        minAmountCents: patch.data.minAmountCents ?? before.min_amount_cents,
+        interval: patch.data.interval === undefined ? before.interval : patch.data.interval,
+        intervalCount: patch.data.intervalCount ?? before.interval_count,
+        installmentCount: patch.data.installmentCount === undefined ? before.installment_count : patch.data.installmentCount,
+        trialDays: patch.data.trialDays ?? before.trial_days,
+        recommended: patch.data.recommended ?? before.recommended,
+        active: patch.data.active ?? before.active,
+        sort: patch.data.sort ?? before.sort,
+      });
+      assertPricingOption(next);
+      const repriced = next.pricingType !== before.pricing_type || next.amountCents !== before.amount_cents ||
+        next.interval !== before.interval || next.intervalCount !== before.interval_count || next.depositCents !== before.deposit_cents ||
+        next.installmentCount !== before.installment_count || next.trialDays !== before.trial_days ||
+        next.planTotalCents !== (before.plan_total_cents ?? null) ||
+        next.balanceDueBy !== (before.balance_due_by ? new Date(before.balance_due_by).toISOString().slice(0, 10) : null) ||
+        next.salesStartAt !== (before.sales_start_at ? new Date(before.sales_start_at).toISOString() : null) ||
+        next.salesEndAt !== (before.sales_end_at ? new Date(before.sales_end_at).toISOString() : null);
+
+      if (phase && repriced) {
+        if (next.pricingType !== before.pricing_type) throw badRequest("Create a new option to change the billing type.");
+        assertLoungePrice(next);
+      }
+      if ((offer.base_price_active === false || phase) &&
+          checkoutPriceInWindow(before.active, before.sales_start_at, before.sales_end_at) &&
+          !checkoutPriceInWindow(next.active, next.salesStartAt, next.salesEndAt)) {
+        await assertAlternativeCheckoutPrice(offerId, client, optionId, phase);
+      }
       if (next.recommended && next.active) {
         await client.query(
           `UPDATE offer_pricing_options SET recommended = false, updated_at = now()
@@ -678,15 +743,31 @@ adminOffersRouter.delete(
   asyncHandler(async (req, res) => {
     const offerId = parseId(req.params.id);
     const optionId = parseId(req.params.optionId, "payment option");
-    // Switched off first: once the option is gone a payment through its link
-    // would be sold against the offer's own price.
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const offer = await loadOffer(offerId, client);
+      const before = await loadPricingOption(offerId, optionId, client);
+      const phase = before.price_phase ?? null;
+      if ((offer.base_price_active === false || phase) &&
+          checkoutPriceInWindow(before.active, before.sales_start_at, before.sales_end_at)) {
+        await assertAlternativeCheckoutPrice(offerId, client, optionId, phase);
+      }
+      // Order history and Stripe reconciliation retain the option ID.
+      const result = await client.query<PricingOptionRow>(
+        `UPDATE offer_pricing_options SET active = false, recommended = false, updated_at = now()
+          WHERE id = $1 AND offer_id = $2 RETURNING *`,
+        [optionId, offerId],
+      );
+      await client.query("COMMIT");
+      await recordAdminAction({ req, action: "offer.pricing_option_retire", entityType: "offer", entityId: offerId, before: rowToCamel(before), after: rowToCamel(result.rows[0]) });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
     await deactivateRepricedPaymentLinks(offerId, optionId);
-    const removed = await pool.query<PricingOptionRow>(
-      `DELETE FROM offer_pricing_options WHERE id = $1 AND offer_id = $2 RETURNING *`,
-      [optionId, offerId],
-    );
-    if (!removed.rows[0]) throw notFound("Payment option not found");
-    await recordAdminAction({ req, action: "offer.pricing_option_delete", entityType: "offer", entityId: offerId, before: rowToCamel(removed.rows[0]) });
     res.status(204).end();
   }),
 );
@@ -869,13 +950,23 @@ adminOffersRouter.put(
     // Going live through the status field has to clear the same bar as the
     // publish button, or the guard is one dropdown away from being bypassed.
     const status = patched(patch.status, before.status);
+    const wasBasePriceActive = before.base_price_active !== false;
+    const basePriceActive = patch.basePriceActive ?? wasBasePriceActive;
+    const basePriceChange = basePriceActive === wasBasePriceActive ? null : basePriceActive;
     if (status === "published" && before.status !== "published") {
-      await assertPublishable(id, patched(patch.title, before.title), pricing);
+      await assertPublishable(id, patched(patch.title, before.title), pricing, basePriceActive);
     }
 
     let after: OfferRow | undefined;
+    const pricingClient = basePriceChange === false ? await pool.connect() : null;
+    const db = pricingClient ?? pool;
     try {
-      const result = await pool.query<OfferRow>(
+      if (pricingClient) {
+        await pricingClient.query("BEGIN");
+        await loadOffer(id, pricingClient);
+        await assertAlternativeCheckoutPrice(id, pricingClient);
+      }
+      const result = await db.query<OfferRow>(
         `UPDATE offers AS o
             SET title                     = $1,
                 slug                      = $2,
@@ -912,6 +1003,7 @@ adminOffersRouter.put(
                 after_close_offer_id      = $34,
                 after_close_path          = $35,
                 show_countdown            = $36,
+                base_price_active         = COALESCE($37, o.base_price_active),
                 updated_at                = now()
           WHERE o.id = $28
          RETURNING ${OFFER_COLUMNS}`,
@@ -952,22 +1044,27 @@ adminOffersRouter.put(
           sale.afterCloseOfferId === undefined ? before.after_close_offer_id ?? null : sale.afterCloseOfferId,
           sale.afterClosePath === undefined ? before.after_close_path ?? "" : sale.afterClosePath,
           sale.showCountdown === undefined ? before.show_countdown ?? true : sale.showCountdown,
+          basePriceChange,
         ],
       );
       after = result.rows[0];
       if (currency !== before.currency) {
-        await pool.query(
+        await db.query(
           `UPDATE offer_pricing_options
               SET currency = $2, stripe_price_id = NULL, updated_at = now()
             WHERE offer_id = $1`,
           [id, currency],
         );
       }
+      await pricingClient?.query("COMMIT");
     } catch (err) {
+      await pricingClient?.query("ROLLBACK");
       if (isUniqueViolation(err)) {
         throw issueError({ field: "slug", message: "That web address is already taken by another offer." });
       }
       throw err;
+    } finally {
+      pricingClient?.release();
     }
 
     if (!after) throw notFound("Offer not found");
@@ -984,7 +1081,7 @@ adminOffersRouter.put(
     const deadlineSet = sale.salesEndAt !== undefined && sale.salesEndAt !== null;
     if (deadlineSet || currency !== before.currency || (before.status === "published" && after.status !== "published")) {
       await deactivateRepricedPaymentLinks(id, "all");
-    } else if (repriced) {
+    } else if (repriced || (before.base_price_active !== false && after.base_price_active === false)) {
       await deactivateRepricedPaymentLinks(id, null);
     }
     const json = rowToCamel(after);
@@ -1230,7 +1327,7 @@ adminOffersRouter.post(
             access_expires_after_days, send_welcome_email, welcome_next_steps, allow_gifting,
             internal_title, notify_owner_on_sale, notify_owner_recipients, recovery_enabled,
             recovery_mode, recovery_overrides, deposit_cents, show_in_cart,
-            receipt_refund_policy, plan_access_open_ended)
+            receipt_refund_policy, plan_access_open_ended, base_price_active)
          SELECT left(s.title || ' (copy)', 300), $2, 'draft', s.description, s.checkout_headline,
                 s.thumbnail_url, s.currency, s.pricing_type, s.amount_cents, s.min_amount_cents,
                 s.interval, s.interval_count, s.installment_count, s.trial_days, s.collect_tax,
@@ -1241,7 +1338,7 @@ adminOffersRouter.post(
                      ELSE left(s.internal_title || ' (copy)', 150) END,
                 s.notify_owner_on_sale, s.notify_owner_recipients, s.recovery_enabled,
                 s.recovery_mode, s.recovery_overrides, s.deposit_cents, s.show_in_cart,
-                s.receipt_refund_policy, s.plan_access_open_ended
+                s.receipt_refund_policy, s.plan_access_open_ended, s.base_price_active
            FROM offers s WHERE s.id = $1
          RETURNING ${OFFER_COLUMNS}`,
         [id, slug],
@@ -1305,7 +1402,7 @@ adminOffersRouter.post(
     const id = parseId(req.params.id);
     const before = await loadOffer(id);
 
-    await assertPublishable(id, before.title, pricingShapeOf(before));
+    await assertPublishable(id, before.title, pricingShapeOf(before), before.base_price_active);
 
     const result = await pool.query<OfferRow>(
       `UPDATE offers AS o SET status = 'published', updated_at = now()
@@ -1428,7 +1525,7 @@ adminOffersRouter.delete(
  */
 async function paymentLinksJson(
   offerId: number,
-  offer: Pick<OfferRow, "pricing_type" | "amount_cents" | "currency" | "status" | "sales_end_at">,
+  offer: Pick<OfferRow, "pricing_type" | "amount_cents" | "currency" | "status" | "sales_end_at" | "base_price_active">,
   options: Pick<PricingOptionRow, "id" | "label" | "pricing_type" | "amount_cents" | "currency" | "active">[],
 ): Promise<{ paymentLinks: unknown[]; paymentLinkPrices: unknown[] }> {
   const links = await listOfferPaymentLinks(offerId);
@@ -1446,7 +1543,7 @@ async function paymentLinksJson(
       pricing_type: offer.pricing_type,
       amount_cents: offer.amount_cents,
       currency: offer.currency,
-      active: true,
+      active: offer.base_price_active !== false,
     },
     ...options.map((option) => ({
       pricingOptionId: option.id,
@@ -1483,7 +1580,7 @@ async function paymentLinksJson(
         // A link that could not be switched off when the price changed, or
         // when the offer was given a sale deadline (it would outlive it).
         outOfDate: live
-          ? instantOrNull(offer.sales_end_at) !== null ||
+          ? !price.active || instantOrNull(offer.sales_end_at) !== null ||
             live.amount_cents !== price.amount_cents ||
             live.currency !== (price.currency || "usd") ||
             live.pricing_type !== price.pricing_type
