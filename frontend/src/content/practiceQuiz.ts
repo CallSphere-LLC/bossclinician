@@ -134,7 +134,7 @@ export const PRACTICE_QUIZ_RESULTS: Record<BuilderType, PracticeQuizResult> = {
     ],
     offerName: "Boss Clinician Club",
     // Row 245: each result's offer matches the offer as sold today.
-    offerDesc: "A 6-month coaching program for clinicians starting or restarting a practice, including while still employed: the Boss Move curriculum, two live coaching calls a month, practical resources, and a community of clinicians navigating the same season.",
+    offerDesc: "A self-paced course and community for clinicians starting or restarting a practice, including while still employed. Follow the Boss Move curriculum and use practical resources alongside clinicians navigating the same season.",
     offerBtn: "Join the Boss Clinician Club →",
     offerLink: "/club",
     formSlug: "quiz-visionary",

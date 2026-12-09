@@ -31,7 +31,7 @@ const COPY = {
   deeperEyebrow: "Ready to Go Deeper?",
   deeperTitle: "Find the right Boss Clinician offer for where you are right now",
   offers: [
-    { tag: "6-Month Coaching Program", name: "Boss Clinician Club", body: "Just starting or rebuilding from agency or platform work", to: "/club", accent: "green" },
+    { tag: "Self-Paced Course + Community", name: "Boss Clinician Club", body: "Just starting or rebuilding from agency or platform work", to: "/club", accent: "green" },
     { tag: "Monthly Membership", name: "Boss Clinician Lounge", body: "Practice owners who want steadier income and a workload they can sustain. No full caseload required", to: "/lounge", accent: "plum" },
     { tag: "Annual Mastermind", name: "Boss Clinician Boardroom", body: "Running a group practice and done doing it alone", to: "/boardroom", accent: "gold" },
   ] as const satisfies readonly { tag: string; name: string; body: string; to: string; accent: Accent }[],

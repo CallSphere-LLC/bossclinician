@@ -35,12 +35,12 @@ const DESTINATIONS: readonly VoiceDestination[] = [
     aliases: [
       "the club",
       "boss clinician club",
-      "the six month program",
+      "the self-paced course and community",
       "I'm just starting out",
       "how do I start a practice",
     ],
     narration:
-      "The Club is a six-month coaching program for therapists and psychiatric providers building the business side of private practice. It is three hundred and ninety-seven dollars a month for six months, or one thousand nine hundred and ninety-seven paid in full, with a fourteen-day guarantee.",
+      "The Club is a self-paced course and community for therapists and psychiatric providers building the business side of private practice. The Club page has the current enrollment options.",
     surfaces: PUBLIC,
   },
   {
@@ -373,7 +373,7 @@ const TOUR: readonly TourStop[] = [
   {
     destination: "club",
     purpose:
-      "The six-month programme for someone still building the foundation of a private practice.",
+      "The self-paced course and community for someone still building the foundation of a private practice.",
     beats: [
       {
         focus: "Build a Private Practice You Won't Have to Undo Later.",
@@ -381,7 +381,7 @@ const TOUR: readonly TourStop[] = [
       },
       {
         focus: "Join the Club",
-        say: "Six months, with twelve live coaching calls alongside the curriculum. It is three hundred and ninety-seven a month, or one thousand nine hundred and ninety-seven paid in full, and there is a fourteen-day guarantee.",
+        say: "You can work through the curriculum at your own pace and connect with other clinicians in the community. Review the enrollment options on the Club page.",
       },
     ],
   },

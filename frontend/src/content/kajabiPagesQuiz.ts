@@ -527,9 +527,9 @@ export const readinessThankYou = {
       href: "/resource-hub",
     },
     {
-      eyebrow: "6-Month Coaching Program",
+      eyebrow: "Self-Paced Course + Community",
       title: "The Boss Clinician Club",
-      body: "Ready now? The full roadmap, live coaching, and community are waiting",
+      body: "Ready now? Get the full roadmap and support from the Club community.",
       href: "/club",
     },
   ],

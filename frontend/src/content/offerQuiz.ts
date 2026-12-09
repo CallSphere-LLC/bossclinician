@@ -110,16 +110,14 @@ export interface OfferQuizResult {
 
 export const OFFER_QUIZ_RESULTS: Record<OfferKey, OfferQuizResult> = {
   club: {
-    tag: "6-Month Coaching Program",
+    tag: "Self-Paced Course + Community",
     headline: "Boss Clinician Club",
     sub: "Your foundation starts here.",
-    p1: "Based on your answers, you're in the building season — and what you need most right now is structure, not hustle. The Boss Clinician Club is a 6-month coaching program designed specifically for clinicians who are starting or rebuilding their practice and want to get it right from the beginning.",
-    // Row 245 (21 Nov 2026): the three results now match each offer as sold.
-    p2: "You'll move through the Boss Move curriculum with two live coaching calls a month, practical resources, and a community of clinicians navigating the same season. No more guessing. No more doing it alone.",
+    p1: "Based on your answers, you're in the building season — and what you need most right now is structure, not hustle. The Boss Clinician Club is a self-paced course and community designed for clinicians who are starting or rebuilding their practice and want to get it right from the beginning.",
+    p2: "Work through the Boss Move curriculum at your own pace, with practical resources and a community of clinicians navigating the same season.",
     getLabel: "What you get inside the Club",
     getItems: [
       "The Boss Move curriculum: practice foundations, business decisions, visibility, referral relationships, launch planning, and practice systems",
-      "Two live coaching calls a month with Yvette, 12 coaching calls in total",
       "Checklists, trackers, templates, outreach tools, and worksheets",
       "Community access with clinicians at the same stage",
       "Natural graduation path to the Boss Clinician Lounge",
