@@ -35,7 +35,7 @@ function RetreatCard({ retreat }: { retreat: PublicRetreat }) {
       {dates && <p className="retreat-dates">{dates}</p>}
       {retreat.summary && <p>{retreat.summary}</p>}
       <a className="retreat-button" href={retreat.href}>
-        Explore {retreat.title}
+        {`Explore ${retreat.title}`}
       </a>
     </article>
   );
