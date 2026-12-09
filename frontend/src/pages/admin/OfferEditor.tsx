@@ -1421,6 +1421,19 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<PricingOptionDraft>(() => pricingOptionDraft());
   const [saving, setSaving] = useState(false);
+  const planPreview = draft.pricingType === "payment_plan" && !draft.balanceDueBy
+    ? pricePreview({
+        pricingType: draft.pricingType,
+        currency: offer.currency,
+        amountCents: dollarsToCents(draft.amount) ?? 0,
+        depositCents: dollarsToCents(draft.deposit) ?? 0,
+        minAmountCents: 0,
+        interval: draft.interval,
+        intervalCount: draft.intervalCount,
+        installmentCount: draft.installmentCount,
+        trialDays: 0,
+      })
+    : null;
 
   function begin(option?: OfferPricingOption) {
     setEditing(option ?? null);
@@ -1454,6 +1467,10 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
     });
     if (!draft.label.trim()) {
       toast.error("Give this payment option a short label.");
+      return;
+    }
+    if (draft.pricingType === "payment_plan" && /[$€£]\s*\d/.test(draft.label)) {
+      toast.error("Use a label such as 3 monthly payments. Checkout shows the amounts from the pricing fields.");
       return;
     }
     if (Object.keys(errors).length > 0) {
@@ -1525,8 +1542,8 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
     <Card>
       <CardHeader
         icon={<BadgeDollarSign className="size-4" />}
-        title="Other ways to pay"
-        subtitle="Put a pay-in-full and payment-plan choice on one checkout"
+        title="Checkout payment options"
+        subtitle="Edit the main price above, or add and manage other ways to pay here."
         action={<Button type="button" size="sm" variant="secondary" onClick={() => begin()}><Plus /> Add option</Button>}
       />
       <div className="space-y-2 p-5 pt-0">
@@ -1560,7 +1577,7 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
         open={open}
         onOpenChange={setOpen}
         title={editing ? "Edit payment option" : "Add another way to pay"}
-        description="Customers choose between these options before entering their card."
+        description="Saving a visible option on a published offer updates checkout immediately. Use Preview checkout to verify the saved amounts."
         footer={
           <>
             <Button type="button" size="sm" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
@@ -1569,7 +1586,7 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
         }
       >
         <form id="pricing-option-form" className="space-y-4" onSubmit={submit}>
-          <Field label="Label" hint="shown beside the price">
+          <Field label="Label" hint="Use a name such as 3 monthly payments. Checkout displays the calculated amounts beside it.">
             <Input value={draft.label} onChange={(e) => setDraft((current) => ({ ...current, label: e.target.value }))} placeholder="6 monthly payments" autoFocus />
           </Field>
           <Field label="Payment style">
@@ -1603,6 +1620,7 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
             <Field label="Number of payments" hint={draft.balanceDueBy ? "Calculated automatically for each enrollment when a fixed total and payoff date are set." : "Include the deposit: a deposit plus 6 regular payments is 7 payments"}>
               <Input type="number" min={2} max={60} value={draft.installmentCount ?? ""} onChange={(e) => setDraft((current) => ({ ...current, installmentCount: installmentInput(e.target.value) }))} />
             </Field>
+            {planPreview && <p aria-live="polite" className="rounded-lg border border-hairline bg-cream/50 px-3 py-2 text-sm text-ink">{planPreview}</p>}
             </>
           )}
           {draft.pricingType === "subscription" && (

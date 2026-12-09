@@ -5,8 +5,11 @@ import { errorHandler } from "../../middleware/errorHandler";
 import { websiteDraftsRouter } from "./websiteDrafts";
 import { pagesRouter } from "../public/pages";
 
-const { query } = vi.hoisted(() => ({ query: vi.fn() }));
+const { query, loadPublishedOffer, buildOfferView } = vi.hoisted(() => ({
+  query: vi.fn(), loadPublishedOffer: vi.fn(), buildOfferView: vi.fn(),
+}));
 vi.mock("../../db/pool", () => ({ pool: { query } }));
+vi.mock("../public/offers", () => ({ loadPublishedOffer, buildOfferView }));
 
 describe("website draft routes", () => {
   let server: ReturnType<express.Express["listen"]>;
@@ -28,7 +31,7 @@ describe("website draft routes", () => {
   });
 
   afterAll(async () => { await new Promise<void>((resolve) => server.close(() => resolve())); });
-  beforeEach(() => query.mockReset());
+  beforeEach(() => { query.mockReset(); loadPublishedOffer.mockReset(); buildOfferView.mockReset(); });
 
   function save(revision: number, path = "/club/sales") {
     return fetch(origin + "/admin/website-drafts" + path, {
@@ -84,8 +87,8 @@ describe("website draft routes", () => {
     expect((await save(0, "/club/publish")).status).toBe(400);
     expect(query).not.toHaveBeenCalled();
   });
-  function publication(role: string, action: "publish" | "withdraw", publishedRevision: number | null) {
-    return fetch(origin + "/admin/website-drafts/custom:demo/sales/publication", {
+  function publication(role: string, action: "publish" | "withdraw", publishedRevision: number | null, page = "custom:demo") {
+    return fetch(origin + "/admin/website-drafts/" + page + "/sales/publication", {
       method: "POST",
       headers: { "content-type": "application/json", "x-test-role": role },
       body: JSON.stringify({ revision: 2, publishedRevision, action }),
@@ -98,6 +101,28 @@ describe("website draft routes", () => {
     query.mockResolvedValueOnce({ rows: [] });
     expect((await publication("admin", "publish", 1)).status).toBe(409);
     expect(query).toHaveBeenCalledWith(expect.stringContaining("published_revision IS NOT DISTINCT FROM"), ["custom:demo/sales", 2, 1, true]);
+  });
+
+  it("keeps mismatched Club price cards private and publishes a matching draft", async () => {
+    const document = { placement: "replace", sections: [{ kind: "html", body:
+      '<article class="bc-pricecard"><div>$997</div></article><article class="bc-pricecard"><p>$366 per month ($1,098 total)</p></article>',
+    }] };
+    query.mockResolvedValueOnce({ rows: [{ document }] });
+    loadPublishedOffer.mockResolvedValue({ id: 39 });
+    buildOfferView.mockResolvedValueOnce({ pricingOptions: [
+      { amountCents: 199700, billing: {} },
+      { amountCents: 39700, billing: { planTotalCents: 238200 } },
+    ] });
+    expect((await publication("admin", "publish", null, "club")).status).toBe(409);
+    expect(query).toHaveBeenCalledTimes(1);
+
+    query.mockResolvedValueOnce({ rows: [{ document }] });
+    query.mockResolvedValueOnce({ rows: [{ document, revision: 2, publishedRevision: 2 }] });
+    buildOfferView.mockResolvedValueOnce({ pricingOptions: [
+      { amountCents: 99700, billing: {} },
+      { amountCents: 36600, billing: { planTotalCents: 109800 } },
+    ] });
+    expect((await publication("admin", "publish", null, "club")).status).toBe(200);
   });
 
   it("separates the public snapshot from later working drafts", async () => {
