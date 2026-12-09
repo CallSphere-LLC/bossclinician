@@ -428,9 +428,9 @@ const CE_ADA: LegalClause = {
 /** /ceu-terms-boss-clinician — the Nevada-board version. Addresses are links on this one. */
 export const ceuTerms: KajabiLegalDoc = {
   seo: {
-    title: "CEU Terms Boss Clinician | Legal Agreement",
+    title: "Nevada Continuing Education Program Policies | Boss Clinician",
     description:
-      "Please read our Terms of Use for CEUs for important information regarding the rules and guidelines for attending CEUs. By using the site, you agree to comply with these terms.",
+      "Review Boss Clinician’s continuing education policies for Nevada programs, including participant confidentiality and how to raise a concern.",
     image: LEGAL_SHARE_IMAGE,
   },
   eyebrow: "Legal",
@@ -508,9 +508,9 @@ export const ceuTerms: KajabiLegalDoc = {
 /** /continuing-education-boss-clinician — the NBCC version. Addresses are plain text in its list. */
 export const continuingEducation: KajabiLegalDoc = {
   seo: {
-    title: "Continuing Education Policy for Boss Clinician | Legal Agreement",
+    title: "NBCC Continuing Education Program Policies | Boss Clinician",
     description:
-      "Please read our Terms of Use for important information regarding the rules and guidelines for using the Boss Clinician website. By using the site, you agree to comply with these terms.",
+      "Read the policies for Boss Clinician continuing education programs under NBCC, including confidentiality and how to submit a grievance.",
     image: LEGAL_SHARE_IMAGE,
   },
   eyebrow: "Legal",
