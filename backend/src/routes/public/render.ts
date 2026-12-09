@@ -11,7 +11,8 @@ import {
   loadTestimonials,
 } from "../../ssr/loaders";
 import { loungePricingStatus } from "../../services/loungeSeats";
-import { listUpcomingRetreats } from "./retreatsPublic";
+import { loadPublicPodcast } from "./growthPublic";
+import { getListedRetreat, listUpcomingRetreats } from "./retreatsPublic";
 import { isWebsitePageKey, loadWebsitePublication } from "../../services/websitePublications";
 
 /**
@@ -38,6 +39,10 @@ const websitePublication: Loader = async (req, keys) => {
     ? { [keys.websitePublication(page)]: isWebsitePageKey(page) ? await loadWebsitePublication(page) : null }
     : {};
 };
+
+const podcast: Loader = async (req, keys) => ({
+  [keys.podcast(req.params.slug)]: await loadPublicPodcast(req.params.slug),
+});
 
 const ROUTES: { path: string; load?: Loader }[] = [
   {
@@ -81,8 +86,28 @@ const ROUTES: { path: string; load?: Loader }[] = [
       [keys.blogPost(req.params.slug)]: await loadBlogPost(req.params.slug),
     }),
   },
+  { path: "/podcasts/:slug", load: podcast },
+  { path: "/podcasts/:slug/episodes/:episodeId", load: podcast },
+  { path: "/practicepreptraining" },
+  { path: "/practice-freedom-audit" },
+  { path: "/profile-to-profit-group-practice-edition" },
+  {
+    path: "/not-everyones-therapist",
+    load: async (_req, keys) => ({
+      [keys.courseDetail("therapist-niche-clarity-accelerator")]: await loadCourseDetail("therapist-niche-clarity-accelerator"),
+    }),
+  },
+  { path: "/cookie-policy" },
+  { path: "/accessibility" },
+  { path: "/ceu-terms-boss-clinician" },
   { path: "/contact", load: websitePublication },
   { path: "/retreats", load: websitePublication },
+  {
+    path: "/retreats/:slug",
+    load: async (req, keys) => ({
+      [keys.retreatDetail(req.params.slug)]: await getListedRetreat(req.params.slug),
+    }),
+  },
   // Render the public agreement before hydration so its full text is present
   // for readers/crawlers and the footer does not jump below it on first load.
   { path: "/retreatagreement" },

@@ -134,7 +134,7 @@ seoRouter.get(
       {
         sql: `SELECT slug, updated_at FROM courses
                WHERE published = true
-                 AND slug NOT IN ('rate-negotiation-letter-template', 'directory-makeover-audit')
+                 AND slug NOT IN ('rate-negotiation-letter-template', 'directory-makeover-audit', 'therapist-niche-clarity-accelerator')
                ORDER BY sort`,
         map: (r) => ({
           loc: `${base}/courses/${r.slug as string}`,
@@ -152,6 +152,14 @@ seoRouter.get(
           changefreq: "monthly",
           priority: "0.8",
         }),
+      },
+      // Listed, upcoming destination pages. Bali already has its canonical /retreats entry.
+      {
+        sql: `SELECT slug FROM retreats WHERE listed_publicly = true
+               AND end_date >= (now() AT TIME ZONE 'America/Los_Angeles')::date
+               AND slug NOT IN ('dashboard', 'bali-2027') AND slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+               ORDER BY start_date, id`,
+        map: (r) => ({ loc: `${base}/retreats/${r.slug as string}` }),
       },
       // Public podcast shows and their episodes, at the addresses they had on
       // Kajabi (frontend pages/Podcast.tsx; the episode id is Kajabi's for an

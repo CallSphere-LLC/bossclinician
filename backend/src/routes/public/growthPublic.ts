@@ -299,51 +299,57 @@ export function publicMediaUrl(reference: unknown, site: string): string {
  * show: a members-only show is 404 here exactly as it is on the RSS route
  * without a token, so its existence is not advertised either.
  */
+export async function loadPublicPodcast(slug: string) {
+  const found = await pool.query(
+    `SELECT id, slug, title, description, cover_image, author, category
+       FROM podcasts
+      WHERE slug = $1 AND published = true AND visibility <> 'private'`,
+    [slug],
+  );
+  const podcast = found.rows[0];
+  if (!podcast) return null;
+
+  const episodes = await pool.query(
+    `SELECT id, slug, title, description, show_notes_md, audio_url, duration_seconds,
+            episode_number, season, published_at, cover_image
+       FROM podcast_episodes
+      WHERE podcast_id = $1 AND published = true
+      ORDER BY published_at DESC NULLS LAST, id DESC`,
+    [podcast.id],
+  );
+
+  const site = env.publicSiteUrl.replace(/\/$/, "");
+  const cover = publicMediaUrl(podcast.cover_image, site);
+  return {
+    slug: podcast.slug,
+    title: podcast.title,
+    description: podcast.description ?? "",
+    author: podcast.author ?? "",
+    category: podcast.category ?? "",
+    coverImage: cover,
+    feedUrl: `${site}/api/podcast/${encodeURIComponent(String(podcast.slug))}/rss.xml`,
+    episodes: episodes.rows.map((ep) => ({
+      id: ep.id,
+      pathId: episodePathId(ep),
+      title: ep.title,
+      description: ep.description ?? "",
+      showNotesMd: ep.show_notes_md ?? "",
+      audioUrl: publicMediaUrl(ep.audio_url, site),
+      durationSeconds: Number(ep.duration_seconds) || 0,
+      episodeNumber: ep.episode_number ?? null,
+      season: Number(ep.season) || 1,
+      publishedAt: ep.published_at ? new Date(ep.published_at).toISOString() : null,
+      coverImage: publicMediaUrl(ep.cover_image, site) || cover,
+    })),
+  };
+}
+
 growthPublicRouter.get(
   "/podcast/:slug",
   asyncHandler(async (req, res) => {
-    const found = await pool.query(
-      `SELECT id, slug, title, description, cover_image, author, category
-         FROM podcasts
-        WHERE slug = $1 AND published = true AND visibility <> 'private'`,
-      [req.params.slug],
-    );
-    const podcast = found.rows[0];
+    const podcast = await loadPublicPodcast(req.params.slug);
     if (!podcast) throw notFound("Podcast not found");
-
-    const episodes = await pool.query(
-      `SELECT id, slug, title, description, show_notes_md, audio_url, duration_seconds,
-              episode_number, season, published_at, cover_image
-         FROM podcast_episodes
-        WHERE podcast_id = $1 AND published = true
-        ORDER BY published_at DESC NULLS LAST, id DESC`,
-      [podcast.id],
-    );
-
-    const site = env.publicSiteUrl.replace(/\/$/, "");
-    const cover = publicMediaUrl(podcast.cover_image, site);
-    res.json({
-      slug: podcast.slug,
-      title: podcast.title,
-      description: podcast.description ?? "",
-      author: podcast.author ?? "",
-      category: podcast.category ?? "",
-      coverImage: cover,
-      feedUrl: `${site}/api/podcast/${encodeURIComponent(String(podcast.slug))}/rss.xml`,
-      episodes: episodes.rows.map((ep) => ({
-        id: ep.id,
-        pathId: episodePathId(ep),
-        title: ep.title,
-        description: ep.description ?? "",
-        showNotesMd: ep.show_notes_md ?? "",
-        audioUrl: publicMediaUrl(ep.audio_url, site),
-        durationSeconds: Number(ep.duration_seconds) || 0,
-        episodeNumber: ep.episode_number ?? null,
-        season: Number(ep.season) || 1,
-        publishedAt: ep.published_at ? new Date(ep.published_at).toISOString() : null,
-        coverImage: publicMediaUrl(ep.cover_image, site) || cover,
-      })),
-    });
+    res.json(podcast);
   }),
 );
 

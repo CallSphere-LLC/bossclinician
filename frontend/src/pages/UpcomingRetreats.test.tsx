@@ -50,7 +50,7 @@ describe("/upcoming-retreats (owner reply 22 Nov 2026, item 6)", () => {
     expect(html).toContain("FlourisHealer Bali 2027");
     expect(html).toContain('<p class="retreat-dates">June 15–20, 2027</p>');
     expect(html).toContain('href="/retreats"');
-    expect(html).toContain("Explore the Retreat");
+    expect(html).toContain("Explore FlourisHealer Bali 2027");
     // With a retreat listed, the sign-up is a link, not the inline form.
     expect(html).toContain('href="/retreat-interest"');
     expect(html).not.toContain("<form");

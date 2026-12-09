@@ -6,6 +6,7 @@ import { GlassCard } from "@/components/luxe/GlassCard";
 import { LuxePageHero } from "@/components/luxe/LuxePageHero";
 import { GoldRule, Section } from "@/components/luxe/Section";
 import { ShowNotes } from "@/components/podcast/ShowNotes";
+import { ssrKeys } from "@/ssr/keys";
 import { usePageData } from "@/hooks/usePageData";
 import {
   fetchPublicPodcast,
@@ -29,7 +30,7 @@ import NotFound from "@/pages/NotFound";
  */
 export default function Podcast() {
   const { slug = "", episodeId } = useParams();
-  const state = usePageData(`podcast:${slug}`, () => fetchPublicPodcast(slug));
+  const state = usePageData(ssrKeys.podcast(slug), () => fetchPublicPodcast(slug));
 
   if (state.status === "loading") {
     return (

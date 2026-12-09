@@ -7,6 +7,7 @@ import {
   RETREAT_INTEREST_PATH,
   UPCOMING_RETREATS_PATH,
 } from "@/content/retreatInterest";
+import { ssrKeys } from "@/ssr/keys";
 import NotFound from "@/pages/NotFound";
 import "./retreats.css";
 
@@ -20,12 +21,11 @@ import "./retreats.css";
  * listed but has no dedicated page yet shows its announcement here: title,
  * place, dates, the owner's summary and, when set, the link to its booking
  * page. Unlisted slugs are a 404.
- *
- * Client-rendered: nginx does not route /retreats/<x> to the server renderer.
+
  */
 export default function RetreatDetail() {
   const { slug = "" } = useParams();
-  const state = usePageData<PublicRetreat>(`retreats:detail:${slug}`, () => retreatsPublicApi.bySlug(slug));
+  const state = usePageData<PublicRetreat>(ssrKeys.retreatDetail(slug), () => retreatsPublicApi.bySlug(slug));
 
   if (state.status === "missing") return <NotFound />;
   if (state.status !== "ready") {

@@ -252,9 +252,9 @@ const FAQS: readonly RetreatFaq[] = [
 
 export const retreat = {
   seo: {
-    title: "Bali Retreat for Women Therapists | FlourisHealer",
+    title: "Bali Retreat for Women Therapists 2027 | FlourisHealer",
     description:
-      "A luxury wellness retreat in Ubud, Bali for women therapists and other mental health and wellness professionals, hosted by Yvette. June 15–20, 2027.",
+      "Join Yvette Howard, LCSW, in Ubud, Bali, June 15–20, 2027, for a private villa retreat for women in mental health and wellness. Explore rooms and pricing.",
   },
 
   /**

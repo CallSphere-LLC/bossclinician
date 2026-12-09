@@ -9,7 +9,7 @@ import {
   RETREAT_CALL_URL,
   type RetreatPhoto,
 } from "@/content/retreats";
-import { faqPageNode } from "@/seo/schema";
+import { breadcrumbNode, faqPageNode, ORGANIZATION_ID } from "@/seo/schema";
 import { useHeadContext } from "@/ssr/context";
 import "./retreats.css";
 
@@ -228,10 +228,16 @@ export default function Retreats() {
         canonicalPath="/retreats"
         image={r.about.photo.src}
         jsonLd={[
+          breadcrumbNode(origin, [
+            { name: "Upcoming retreats", path: "/upcoming-retreats" },
+            { name: "FlourisHealer Bali 2027", path: "/retreats" },
+          ]),
           faqPageNode(origin, "/retreats", [...r.faq.questions]),
           {
             "@type": "Event",
-            name: "FlourisHealer Retreats",
+            "@id": `${origin}/retreats#event`,
+            name: "FlourisHealer Bali 2027",
+            description: r.hero.lede,
             startDate: "2027-06-15",
             endDate: "2027-06-20",
             url: `${origin}/retreats`,
@@ -251,10 +257,11 @@ export default function Retreats() {
             },
             organizer: {
               "@type": "Organization",
+              "@id": `${origin}/${ORGANIZATION_ID}`,
               name: "Boss Clinician",
               url: origin,
             },
-            maximumAttendeeCapacity: 12,
+            maximumAttendeeCapacity: 11,
             offers: {
               "@type": "Offer",
               price: "5500",
