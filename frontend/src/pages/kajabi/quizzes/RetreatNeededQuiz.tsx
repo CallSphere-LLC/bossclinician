@@ -68,6 +68,7 @@ export default function RetreatNeededQuiz() {
                 <p key={line}>{line}</p>
               ))}
               <p className="rq-time">{RETREAT_QUIZ_PAGE.time}</p>
+              <p><a className="retreat-text-link" href="/retreats">Explore the FlourisHealer Bali retreat for women in mental health and wellness</a></p>
             </div>
           </div>
         </section>
