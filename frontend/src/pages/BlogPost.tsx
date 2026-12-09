@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
@@ -213,6 +213,12 @@ export default function BlogPost() {
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.bodyMd}</ReactMarkdown>
             </div>
 
+            {post.slug === "how-to-stop-seeing-25-clients-a-week-and-still-hit-your-income-goals" && (
+              <p className="copy-luxe mt-8">
+                Looking for time away from the provider role? Explore{" "}
+                <Link className="underline" to="/retreats">Yvette’s FlourisHealer Bali retreat for women therapists</Link>.
+              </p>
+            )}
             <div aria-hidden className="rule-faint mt-10 w-full" />
 
             <div className="mt-6">

@@ -43,9 +43,11 @@ interface SsrBundle {
     courses(): string;
     resources(): string;
     blogList(tag?: string): string;
+    podcast(slug: string): string;
     blogPost(slug: string): string;
     courseDetail(slug: string): string;
     loungePricing(): string;
+    retreatDetail(slug: string): string;
     upcomingRetreats(): string;
   };
 }

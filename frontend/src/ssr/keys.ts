@@ -13,10 +13,12 @@ export const ssrKeys = {
   resources: () => "resources",
   /** The archive listing. One key per tag filter — they are different pages. */
   blogList: (tag?: string) => `blog:list:${tag ?? ""}`,
+  podcast: (slug: string) => `podcast:${slug}`,
   blogPost: (slug: string) => `blog:post:${slug}`,
   courseDetail: (slug: string) => `course:${slug}`,
   /** /lounge: founding/standard phase and VIP seats (GET /api/lounge/pricing). */
   loungePricing: () => "lounge:pricing",
   /** /upcoming-retreats: listed, not-yet-ended retreats (GET /api/upcoming-retreats). */
+  retreatDetail: (slug: string) => `retreats:detail:${slug}`,
   upcomingRetreats: () => "retreats:upcoming",
 } as const;

@@ -127,6 +127,7 @@ export function Section({
 /* ── Section header ──────────────────────────────────────────────────── */
 
 interface SectionTitleProps {
+  as?: "h1" | "h2";
   eyebrow?: string;
   /** Plain string, or JSX when part of the line is foiled/italic. */
   title: ReactNode;
@@ -138,6 +139,7 @@ interface SectionTitleProps {
 }
 
 export function SectionTitle({
+  as: Heading = "h2",
   eyebrow,
   title,
   body,
@@ -157,14 +159,14 @@ export function SectionTitle({
       className={cn(align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl", className)}
     >
       {eyebrow && <span className="eyebrow-luxe">{eyebrow}</span>}
-      <h2
+      <Heading
         className={cn(
           "text-balance font-display text-[2rem] font-medium leading-[1.14] text-white sm:text-[2.6rem] lg:text-[3.1rem]",
           titleClassName,
         )}
       >
         {title}
-      </h2>
+      </Heading>
       {body && <p className="copy-luxe mt-5 text-balance">{body}</p>}
       {rule && (
         <GoldRule className={cn("mt-6 sm:mt-8", align === "center" ? "mx-auto" : "")} />
