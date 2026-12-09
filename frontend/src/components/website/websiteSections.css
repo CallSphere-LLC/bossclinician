@@ -102,3 +102,18 @@
 .website-html-section :where(img, video) {
   max-width: 100%;
 }
+
+/* The site and console assign their own heading colors. Within a full HTML
+   page, use the author's inherited colors and ordinary document heading sizes.
+   Native components keep their application theme and authored selectors win. */
+.website-draft-preview[data-custom-body] .website-html-section {
+  font-size: 1rem;
+}
+.website-draft-preview[data-custom-body] .website-html-section
+  :is(h1, h2, h3, h4, h5, h6):not(:where([data-boss-component] *)) {
+  color: inherit;
+  font-family: inherit;
+  font-size: revert;
+  font-weight: revert;
+  margin-block: revert;
+}
