@@ -34,7 +34,8 @@ type SsrKeys = NonNullable<ReturnType<typeof ssrKeys>>;
 type Loader = (req: Request, keys: SsrKeys) => Promise<Record<string, unknown>>;
 
 const websitePublication: Loader = async (req, keys) => {
-  const page = req.params.studioSlug ? "custom:" + req.params.studioSlug : req.path.replace(/^\/|\/$/g, "") || "home";
+  const path = req.path.replace(/^\/|\/$/g, "");
+  const page = req.params.studioSlug ? "custom:" + req.params.studioSlug : path === "retreats/bali-2027" ? "retreats" : path || "home";
   return typeof keys.websitePublication === "function"
     ? { [keys.websitePublication(page)]: isWebsitePageKey(page) ? await loadWebsitePublication(page) : null }
     : {};
@@ -112,6 +113,7 @@ const ROUTES: { path: string; load?: Loader }[] = [
   { path: "/ceu-terms-boss-clinician" },
   { path: "/contact", load: websitePublication },
   { path: "/retreats", load: websitePublication },
+  { path: "/retreats/bali-2027", load: websitePublication },
   {
     path: "/retreats/:slug",
     load: async (req, keys) => ({

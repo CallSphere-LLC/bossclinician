@@ -337,14 +337,22 @@ function pricingLabel(offer: OfferRow): string {
 
 function pricingOptionJson(offer: OfferRow, id: number | null, label: string, recommended: boolean) {
   const priced = toPricedOffer(offer);
+  const billing = billingToJson(offer, priced);
+  const quotedAmounts = [offer.amount_cents, offer.deposit_cents, billing.planTotalCents, billing.finalInstallmentCents];
+  // Older labels sometimes contain prices, even though the authoritative
+  // amounts are computed from the payment configuration.
+  const labelAmounts = [...label.matchAll(/[$€£]\s*(\d[\d,]*(?:\.\d{1,2})?)/g)]
+    .map(([, value]) => Math.round(Number(value.replace(/,/g, "")) * 100));
+  const stalePlanLabel = offer.pricing_type === "payment_plan" &&
+    labelAmounts.some((amount) => !quotedAmounts.includes(amount));
   return {
     id,
-    label,
+    label: !label || stalePlanLabel ? pricingLabel(offer) : label,
     recommended,
     currency: offer.currency || "usd",
     amountCents: offer.amount_cents,
     depositCents: offer.deposit_cents ?? 0,
-    billing: billingToJson(offer, priced),
+    billing,
     quote: totalToJson(computeOrderTotal({ offer: priced })),
   };
 }
@@ -831,7 +839,8 @@ export async function buildOfferView(
       ...(baseStandIn || phasedOffer ? [] : [pricingOptionJson(offer, null, pricingLabel(offer), !additionalRecommended)]),
       ...offeredPricing.map((option) => {
         const overlaid = optionOverlay(offer, option);
-        return pricingOptionJson(overlaid, option.id, option.label || pricingLabel(overlaid), option.recommended);
+        const recommended = option.recommended || (!additionalRecommended && option.id === baseStandIn?.id);
+        return pricingOptionJson(overlaid, option.id, option.label, recommended);
       }),
     ],
     orderForm: {

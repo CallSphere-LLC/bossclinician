@@ -113,9 +113,23 @@ describe("buildOfferView pricing choices", () => {
   it("selects the stand-in when nothing is recommended or ?option=0 is asked for", async () => {
     const plainCe = { ...CE, recommended: false };
     withOptions([plainCe, EDU]);
-    expect((await buildOfferView(offer(), null)).selectedPricingOptionId).toBe(501);
+    const view = await buildOfferView(offer(), null);
+    expect(view.selectedPricingOptionId).toBe(501);
+    expect(view.pricingOptions).toMatchObject([{ id: 501, recommended: true }, { id: 502, recommended: false }]);
     expect((await buildOfferView(offer(), null, null)).selectedPricingOptionId).toBe(501);
     expect((await buildOfferView(offer(), null, 502)).selectedPricingOptionId).toBe(502);
+  });
+
+  it("shows the calculated billing terms instead of an old amount typed into a plan label", async () => {
+    withOptions([option({
+      id: 503, label: "$398 every month ($1,098 total)", pricing_type: "payment_plan",
+      amount_cents: 36600, interval: "month", installment_count: 3,
+    })]);
+    const view = await buildOfferView(offer(), null);
+    expect(view.pricingOptions).toMatchObject([
+      { id: null, recommended: true },
+      { id: 503, label: "Payment plan", amountCents: 36600, billing: { installmentCount: 3, planTotalCents: 109800 } },
+    ]);
   });
 
   it("keeps the offer's own price as a choice when no option repeats it", async () => {
