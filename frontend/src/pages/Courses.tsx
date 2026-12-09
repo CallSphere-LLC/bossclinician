@@ -396,7 +396,7 @@ function CourseCard({ course, accent }: { course: Course; accent: Accent }) {
         />
       </Link>
 
-      <div className="flex flex-1 flex-col px-6 pb-6 pt-5 sm:px-7 sm:pb-7">
+      <div className="flex flex-1 flex-col px-6 pb-6 pt-5 text-center sm:px-7 sm:pb-7">
         <h3 className="text-balance font-display text-[1.05rem] font-medium leading-[1.32] tracking-[0.04em] text-white sm:text-[1.12rem]">
           <Link to={href} className="hover:text-gold focus-visible:underline">{course.title}</Link>
         </h3>
@@ -415,7 +415,7 @@ function CourseCard({ course, accent }: { course: Course; accent: Accent }) {
           <div aria-hidden className="rule-faint w-full" />
 
           {course.priceText && (
-            <p className="mt-5 font-body text-[1rem] font-bold tabular-nums text-gold">
+            <p className="mt-5 font-body text-xl font-bold leading-tight tabular-nums text-gold">
               {course.priceText}
             </p>
           )}
@@ -454,7 +454,7 @@ function CatalogueSkeleton() {
               className="flex h-full flex-col overflow-hidden"
             >
               <div className="aspect-[16/10] w-full animate-pulse bg-white/[0.05] motion-reduce:animate-none" />
-              <div className="flex flex-1 flex-col gap-3 px-6 pb-6 pt-5 sm:px-7 sm:pb-7">
+              <div className="flex flex-1 flex-col items-center gap-3 px-6 pb-6 pt-5 sm:px-7 sm:pb-7">
                 <div className="h-4 w-3/4 animate-pulse rounded bg-white/[0.07] motion-reduce:animate-none" />
                 <div className="h-3 w-1/2 animate-pulse rounded bg-white/[0.05] motion-reduce:animate-none" />
                 <div className="mt-2 h-2.5 w-full animate-pulse rounded bg-white/[0.04] motion-reduce:animate-none" />
