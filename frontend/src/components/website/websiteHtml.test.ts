@@ -36,3 +36,24 @@ describe("sanitizeWebsiteHtml", () => {
     expect(websiteHtmlStyles(css, "page")).toBe("#page .page-card{padding:1rem}");
   });
 });
+
+describe("sales-page backgrounds", () => {
+  it("resolves local background images in CSS and inline styles", () => {
+    const origin = "https://www.bossclinician.com";
+    const style = "background:linear-gradient(black,transparent), url('/images/club/sunrise.jpg') center/cover;position:relative";
+    const html = '<style>.photo{' + style + '}</style><section style="' + style + '"></section>';
+    expect(websiteHtmlStyles(html, "draft", origin)).toContain('url("' + origin + '/images/club/sunrise.jpg")');
+    expect(sanitizeWebsiteHtml(html, true, "draft", origin)).toContain(origin + "/images/club/sunrise.jpg");
+    expect(websiteHtmlStyles('<style>.bad{background:url(https://other.example/photo.jpg);background-image:url(/images/../account/a.jpg);position:fixed}</style>', "draft", origin)).toBe("");
+  });
+  it("keeps silent looping backgrounds distinct from playable content", () => {
+    for (const preview of [true, false]) {
+      const background = sanitizeWebsiteHtml('<video autoplay muted loop src="/videos/quote.mp4"></video>', preview);
+      for (const attr of ["autoplay", "muted", "loop", "playsinline"]) expect(background).toContain(attr);
+      expect(background).not.toContain("controls");
+      const normal = sanitizeWebsiteHtml('<video autoplay src="/videos/lesson.mp4"></video>', preview);
+      expect(normal).toContain("controls");
+      expect(normal).not.toContain("autoplay");
+    }
+  });
+});
