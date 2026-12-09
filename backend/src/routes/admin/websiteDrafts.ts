@@ -27,15 +27,17 @@ const pageColors = websiteColors.extend({ titleBackground: hexColor, titleText: 
 
 const sectionSchema = z.object({
   id: z.string().uuid(),
-  kind: z.enum(["text", "html", "image", "gallery", "video", "offer", "roadmap", "resources", "faq", "button"]),
+  kind: z.enum(["text", "html", "image", "gallery", "video", "offer", "roadmap", "resources", "faq", "button", "calculator"]),
   heading: z.string().max(200),
-  body: z.string().max(6000),
+  body: z.string().max(200000),
   media: z.string().max(4000),
   alt: z.string().max(300),
   label: z.string().max(120),
   destination: z.string().max(2000),
   appearance: z.enum(["ivory", "tinted", "dark"]).optional(),
   colors: websiteColors.optional(),
+}).refine((section) => section.kind === "html" || section.body.length <= 6000, {
+  path: ["body"], message: "Section text must be at most 6000 characters",
 });
 const saveSchema = z.object({
   revision: z.number().int().min(0),
@@ -133,3 +135,24 @@ websiteDraftsRouter.post(
     res.json(draftResponse(result.rows[0]));
   }),
 );
+
+websiteDraftsRouter.get("/:page/sales/history", asyncHandler(async (req, res) => {
+  const key = draftKey(req.params.page, "sales");
+  const result = await pool.query(
+    `SELECT revision, published_at AS "publishedAt" FROM website_publication_history
+     WHERE draft_key = $1 ORDER BY revision DESC`, [key],
+  );
+  res.json(result.rows);
+}));
+
+websiteDraftsRouter.get("/:page/sales/history/:revision", asyncHandler(async (req, res) => {
+  const key = draftKey(req.params.page, "sales");
+  const revision = z.coerce.number().int().positive().max(2147483647).safeParse(req.params.revision);
+  if (!revision.success) throw badRequest("Invalid revision");
+  const result = await pool.query(
+    "SELECT document FROM website_publication_history WHERE draft_key = $1 AND revision = $2",
+    [key, revision.data],
+  );
+  if (!result.rows.length) throw badRequest("Unknown published version");
+  res.json(result.rows[0].document);
+}));

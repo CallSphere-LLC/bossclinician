@@ -88,3 +88,16 @@
 }
 .website-draft-gallery img { scroll-snap-align: start; }
 .website-draft-cta { display: inline-block; }
+
+.website-draft-preview[data-custom-body] > section:has(> .website-html-section) {
+  padding: 0;
+  border: 0;
+}
+.website-html-section {
+  display: flow-root;
+  contain: paint;
+  min-width: 0;
+}
+.website-html-section :where(img, video) {
+  max-width: 100%;
+}

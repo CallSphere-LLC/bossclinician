@@ -7,6 +7,7 @@ import { WebsiteSections, type DraftSection, type WebsiteDraft } from "@/compone
 import { useAuth } from "@/hooks/useAuth";
 import { isStandaloneWebsitePage, websitePages, websitePath } from "@/components/website/websitePages";
 import { Button, Card, ErrorNotice, Field, Input, PageHeader, Skeleton, Textarea } from "./ui/primitives";
+import { PublicationHistory } from "./ui/PublicationHistory";
 import { useConfirm } from "./ui/Dialog";
 import { BuilderSelect } from "./ui/BuilderSelect";
 import { WebsiteColorFields } from "./ui/WebsiteColorFields";
@@ -25,6 +26,7 @@ const kinds = {
   resources: "Resources",
   faq: "FAQ",
   button: "Button",
+  calculator: "Club curriculum calculator",
 };
 const options = (values: Readonly<Record<string, string>>) =>
   Object.entries(values).map(([value, label]) => ({ value, label }));
@@ -173,6 +175,20 @@ export default function WebsiteDrafts() {
     setDraft({ ...draft, sections });
   }
 
+  async function startHtmlPage() {
+    if (!draft || saving || surface !== "sales") return;
+    if (draft.sections.length && !await confirm({
+      title: "Start a full HTML page?",
+      description: "This replaces the sections in your editor with one HTML field. Your saved draft changes only when you choose Save draft.",
+      confirmLabel: "Replace editor sections",
+      destructive: true,
+    })) return;
+    setDraft({ ...draft, placement: "replace", sections: [{
+      id: crypto.randomUUID(), kind: "html", heading: "", body: "", media: "", alt: "", label: "", destination: "",
+    }] });
+    setView("edit");
+  }
+
   function addSection() {
     setDraft((current) => current && ({
       ...current,
@@ -186,7 +202,7 @@ export default function WebsiteDrafts() {
   return (
     <div className="website-builder space-y-6">
       <PageHeader eyebrow="Website" title="Website builder"
-        description="Edit your private draft, preview it, then save your changes. For an existing sales page, this builder edits the sections you add here."
+        description="Edit your private draft, preview it, then save your changes. Use a full HTML page or compose individual sections."
         actions={<>
           <Button type="button" variant="secondary" disabled={loading || !draft}
             onClick={() => setView(view === "edit" ? "preview" : "edit")}>
@@ -235,11 +251,19 @@ export default function WebsiteDrafts() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {published && <a href={publicSiteUrl(websitePath(page))} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 px-2 text-sm underline">Open published page <ExternalLink size={14} aria-hidden /></a>}
+            <a href="/admin/media" target="_blank" rel="noopener noreferrer" className="text-sm underline">Open media library</a>
+            {(published || !isStandaloneWebsitePage(page)) && <a href={publicSiteUrl(websitePath(page))} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 px-2 text-sm underline">View current website <ExternalLink size={14} aria-hidden /></a>}
             {canPublish && published && <Button type="button" variant="secondary" disabled={dirty || saving} onClick={() => void changePublication("withdraw")}>Take offline</Button>}
             {canPublish && <Button type="button" disabled={dirty || saving || draft.revision === 0 || draft.sections.length === 0 || draft.publishedRevision === draft.revision} onClick={() => void changePublication("publish")}>Publish sections</Button>}
           </div>
         </Card>
+      )}
+      {surface === "sales" && draft && !loading && (
+        <PublicationHistory key={page} page={page} publishedRevision={draft.publishedRevision}
+          disabled={dirty || saving} onRestore={(document) => {
+            setDraft({ ...document, revision: draft.revision, publishedAt: draft.publishedAt, publishedRevision: draft.publishedRevision });
+            setView("preview");
+          }} />
       )}
       {loading && <Skeleton className="h-48 w-full" />}
       {!loading && !draft && <Button type="button" onClick={() => setAttempt(attempt + 1)}>Retry loading</Button>}
@@ -249,7 +273,10 @@ export default function WebsiteDrafts() {
             <h2 className="font-semibold text-ink">This draft has no sections yet</h2>
             <p className="text-sm text-ink-soft">Add a section to start editing. Save draft becomes available after you make a change.</p>
           </div>
-          <Button type="button" onClick={addSection} disabled={saving}><Plus />Add first section</Button>
+          <div className="flex flex-wrap gap-2">
+            {surface === "sales" && <Button type="button" onClick={() => void startHtmlPage()} disabled={saving}>Paste full HTML page</Button>}
+            <Button type="button" variant="secondary" onClick={addSection} disabled={saving}><Plus />Add first section</Button>
+          </div>
         </Card>
       )}
       {!loading && draft && view === "edit" && (
@@ -277,6 +304,7 @@ export default function WebsiteDrafts() {
                   <Button type="button" variant="ghost" size="sm" aria-label="Remove section" onClick={() => setDraft({ ...draft, sections: draft.sections.filter((item) => item.id !== section.id) })}><Trash2 /></Button>
                 </div>
               </div>
+              {section.kind === "calculator" ? <p>The Club curriculum slider uses the same calculation as the original Club page.</p> : <>
               <div className="website-builder-section-fields">
                 <Field label={section.kind === "faq" ? "Question" : "Heading"}>
                   <Input maxLength={200} value={section.heading} onChange={(e) => updateSection(section.id, "heading", e.target.value)} />
@@ -287,10 +315,10 @@ export default function WebsiteDrafts() {
               </div>
               <Field label={section.kind === "faq" ? "Answer" : section.kind === "html" ? "HTML code" : "Content"}
                 hint={section.kind === "html"
-                  ? "Paste HTML for headings, links, images, lists and layout. Scripts, forms and embeds are removed."
+                  ? "Paste a complete HTML document or fragment (up to 200,000 characters). Use class selectors, inline styles, width-based media queries, native video and checkout links. On the Club page, insert <div data-boss-component=\"club-calculator\"></div> for the curriculum calculator. Scripts, forms and iframes are removed."
                   : ["resources", "roadmap"].includes(section.kind) ? "Enter one item per line." : undefined}>
                 <Textarea rows={section.kind === "html" ? 10 : 3} className={section.kind === "html" ? "font-mono" : undefined}
-                  spellCheck={section.kind !== "html"} maxLength={6000} value={section.body} onChange={(e) => updateSection(section.id, "body", e.target.value)} />
+                  spellCheck={section.kind !== "html"} maxLength={section.kind === "html" ? 200000 : 6000} value={section.body} onChange={(e) => updateSection(section.id, "body", e.target.value)} />
               </Field>
               <WebsiteColorFields colors={section.colors} onChange={(colors) => updateSectionColors(section.id, colors)} />
               {["image", "gallery", "video"].includes(section.kind) && <>
@@ -307,8 +335,14 @@ export default function WebsiteDrafts() {
                   <Input maxLength={2000} value={section.destination} onChange={(e) => updateSection(section.id, "destination", e.target.value)} />
                 </Field>
               </>}
+              </>}
             </Card>
           ))}
+          {surface === "sales" && draft.sections.length > 0 &&
+            !(draft.sections.length === 1 && draft.sections[0].kind === "html" &&
+              (draft.placement === "replace" || isStandaloneWebsitePage(page))) && (
+              <Button type="button" variant="secondary" onClick={() => void startHtmlPage()}>Paste full HTML page</Button>
+            )}
           <Card className="website-builder-new-page p-4 sm:p-5">
             <BuilderSelect label="Section type" value={kind} onChange={(value) => setKind(value as SectionKind)}
               choices={options(kinds)} />

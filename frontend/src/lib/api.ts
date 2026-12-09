@@ -325,6 +325,11 @@ export const adminApi = {
       method: "PUT", body: JSON.stringify(draft),
     }),
 
+  websiteDraftHistory: (page: string) =>
+    request<{ revision: number; publishedAt: string }[]>(`/admin/website-drafts/${encodeURIComponent(page)}/sales/history`),
+  websiteDraftVersion: (page: string, revision: number) =>
+    request<WebsiteDocument>(`/admin/website-drafts/${encodeURIComponent(page)}/sales/history/${revision}`),
+
   websiteDraftPublication: (page: string, draft: WebsiteDraft, action: "publish" | "withdraw") =>
     request<WebsiteDraft>(`/admin/website-drafts/${encodeURIComponent(page)}/sales/publication`, {
       method: "POST",
