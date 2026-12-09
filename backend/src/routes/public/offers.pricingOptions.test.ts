@@ -4,7 +4,7 @@ const { query } = vi.hoisted(() => ({ query: vi.fn() }));
 vi.mock("../../db/pool", () => ({ pool: { query, connect: vi.fn() } }));
 vi.mock("../../stripe/client", () => ({ stripe: vi.fn() }));
 
-import { buildOfferView, optionDuplicatingBasePrice, type OfferPricingOptionRow, type OfferRow } from "./offers";
+import { buildOfferQuote, buildOfferView, optionDuplicatingBasePrice, selectOfferPricing, type OfferPricingOptionRow, type OfferRow } from "./offers";
 
 /** Offer 121's shape: its own price is $77, and two options sit beside it. */
 function offer(overrides: Partial<OfferRow> = {}): OfferRow {
@@ -99,6 +99,30 @@ describe("optionDuplicatingBasePrice", () => {
 });
 
 describe("buildOfferView pricing choices", () => {
+  it("omits a retired base price and makes its eligible replacement the default", async () => {
+    const retired = offer({ base_price_active: false });
+    withOptions([EDU]);
+    const view = await buildOfferView(retired, null, null);
+    expect(view.amountCents).toBe(5700);
+    expect(view.selectedPricingOptionId).toBe(502);
+    expect(view.pricingOptions).toMatchObject([{ id: 502, amountCents: 5700, recommended: true }]);
+    await expect(selectOfferPricing(retired, null)).rejects.toThrow(/no longer available/);
+    await expect(buildOfferQuote(retired, { pricingOptionId: null }, null, { skipDeliverability: true }))
+      .rejects.toThrow(/no longer available/);
+  });
+
+  it("selects the recommended active option before other alternatives", async () => {
+    withOptions([EDU, { ...CE, amount_cents: 99700 }]);
+    const view = await buildOfferView(offer({ base_price_active: false }), null);
+    expect(view.selectedPricingOptionId).toBe(501);
+    expect(view.amountCents).toBe(99700);
+  });
+
+  it("keeps checkout unavailable when the retired base has no alternative", async () => {
+    withOptions([]);
+    await expect(buildOfferView(offer({ base_price_active: false }), null)).rejects.toThrow(/no longer available/);
+  });
+
   it("leaves out the offer's own price when an option repeats it", async () => {
     withOptions([CE, EDU]);
     const view = await buildOfferView(offer(), null);

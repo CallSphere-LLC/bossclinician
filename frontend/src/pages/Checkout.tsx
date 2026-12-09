@@ -611,6 +611,7 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
   const [customErrors, setCustomErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [hasExpressPaymentMethods, setHasExpressPaymentMethods] = useState(false);
   const [formNotice, setFormNotice] = useState<string | null>(null);
   const [previewNotice, setPreviewNotice] = useState<string | null>(null);
   const requirements = useCheckoutRequirements({ offer, pricingType: pricingOption.billing.pricingType, pricingOptionId: pricingOption.id, preview: Boolean(preview) });
@@ -1195,6 +1196,9 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
                   <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
                     <ExpressCheckoutElement
                       options={{buttonHeight: 48, layout: {maxColumns: 2, maxRows: 2}, paymentMethods: {applePay: "auto", googlePay: "auto"}}}
+                      onReady={({ availablePaymentMethods }) => {
+                        setHasExpressPaymentMethods(Object.values(availablePaymentMethods ?? {}).some(Boolean));
+                      }}
                       onClick={(event) => {
                         if (submitting || quoteState.pending || !validate()) {
                           setFormNotice("Complete your details and accept any required terms before opening your wallet.");
@@ -1204,6 +1208,7 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
                       onConfirm={(event) => { void handleSubmit(undefined, event); }}
                     />
                     <PaymentElement
+                      className={hasExpressPaymentMethods ? "mt-4" : undefined}
                       options={paymentElementOptions(orderForm.collectAddress, orderForm.collectPhone)}
                       onChange={() => setPaymentError(null)}
                     />
@@ -1276,7 +1281,7 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
             )}
 
             {showPayPal && (
-              <div className="mt-4">
+              <div className="mt-6">
                 <p aria-hidden className="mb-3 flex items-center gap-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-orchid-faint">
                   <span className="h-px flex-1 bg-white/10" />or<span className="h-px flex-1 bg-white/10" />
                 </p>
@@ -1298,9 +1303,16 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
                 </p>
               </div>
             )}
-            <p className="mt-3 flex items-center justify-center gap-2 text-xs text-orchid-faint">
-              <ShieldCheck aria-hidden className="h-3.5 w-3.5" />
-              {showPayPal ? "Secured by Stripe and PayPal." : "Secured by Stripe."} {typeof checkoutSettings.supportEmail === "string" && checkoutSettings.supportEmail ? <a href={`mailto:${checkoutSettings.supportEmail}`}>Questions? Email us.</a> : "Questions before you buy? We're one email away."}
+            <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs leading-relaxed text-orchid-faint">
+              <span className="inline-flex items-center gap-2">
+                <ShieldCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                {showPayPal ? "Secured by Stripe and PayPal." : "Secured by Stripe."}
+              </span>
+              {typeof checkoutSettings.supportEmail === "string" && checkoutSettings.supportEmail ? (
+                <a href={`mailto:${checkoutSettings.supportEmail}`} className="underline underline-offset-2">Questions? Email us.</a>
+              ) : (
+                <span>Questions before you buy? We're one email away.</span>
+              )}
             </p>
 
             <p aria-live="polite" className="sr-only">

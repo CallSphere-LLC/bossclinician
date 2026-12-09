@@ -295,6 +295,8 @@ export interface Offer {
   currency: string;
   pricingType: PricingType;
   amountCents: number;
+  /** Legacy offers show their main price unless the owner retires it. */
+  basePriceActive?: boolean;
   depositCents?: number;
   minAmountCents: number;
   interval: BillingInterval | null;
@@ -391,6 +393,7 @@ export interface OfferPricingOption {
   active: boolean;
   salesStartAt?: string | null;
   salesEndAt?: string | null;
+  pricePhase?: "founding" | "standard" | null;
   sort: number;
 }
 
@@ -406,6 +409,7 @@ export interface OfferInput {
   thumbnailUrl: string;
   pricingType: PricingType;
   amountCents: number;
+  basePriceActive?: boolean;
   depositCents?: number;
   minAmountCents: number;
   interval: BillingInterval | null;
