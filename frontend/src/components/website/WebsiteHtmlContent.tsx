@@ -9,7 +9,7 @@ export function WebsiteHtmlContent({ body, sectionId, page, preview }: {
 }) {
   const scope = "boss-html-" + sectionId.replace(/[^a-z0-9-]/gi, "");
   const markup = useMemo(() => ({ __html: sanitizeWebsiteHtml(body, preview, scope, publicSiteUrl("")) }), [body, preview, scope]);
-  const css = useMemo(() => websiteHtmlStyles(body, scope), [body, scope]);
+  const css = useMemo(() => websiteHtmlStyles(body, scope, publicSiteUrl("")), [body, scope]);
   const content = useRef<HTMLDivElement>(null);
   const [calculator, setCalculator] = useState<Element | null>(null);
   useEffect(() => {

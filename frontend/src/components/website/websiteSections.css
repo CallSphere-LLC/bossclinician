@@ -117,3 +117,21 @@
   font-weight: revert;
   margin-block: revert;
 }
+
+/* The embedded calculator appears on light sales-page backgrounds. */
+.website-html-section .club-draft-calculator {
+  background: #faf6ec;
+  color: #17243c;
+  border: 1px solid #d7c9af;
+}
+.website-html-section .club-draft-calculator :is(label, span, p) {
+  color: #17243c;
+}
+.website-html-section .club-draft-calculator .text-foil {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+.website-html-section .club-draft-calculator::before,
+.website-html-section .club-draft-calculator::after {
+  display: none;
+}

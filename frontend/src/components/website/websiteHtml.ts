@@ -13,44 +13,64 @@ const properties = (
   "margin-inline-end margin-block-start margin-block-end padding padding-top padding-bottom padding-left " +
   "padding-right padding-block padding-inline padding-block-start padding-block-end padding-inline-start " +
   "padding-inline-end border border-top border-bottom border-left border-right border-width border-style " +
-  "border-color border-radius box-shadow text-shadow overflow overflow-x overflow-y opacity list-style-type"
+  "border-color border-radius box-shadow text-shadow overflow overflow-x overflow-y opacity list-style-type position inset top right bottom left z-index background-size background-position background-repeat"
 ).split(" ");
 const allowedProperties = new Set(properties);
-// Restrict functions as well as property names. URL and escaped tokens never reach a stylesheet.
+// Only known formatting functions may appear in ordinary values.
 function allowedValue(value: string) {
   if (!/^[a-z0-9#.,%+*/() '"_-]+$/i.test(value) || value.includes("/*")) return false;
   const functions = value.match(/[a-z][a-z0-9-]*\s*\(/gi) || [];
   return functions.every((fn) => /^(var|rgb|rgba|hsl|hsla|calc|min|max|clamp|repeat|minmax|fit-content|linear-gradient|radial-gradient)\($/i.test(fn));
 }
 
-function declarations(container: Container, scope = "content") {
+// Allow background photos from the public website's image and upload directories.
+function backgroundValue(value: string, publicOrigin: string) {
+  const urlFunction = /url\(\s*(["']?)([^()"'\s]+)\1\s*\)/gi;
+  const images: string[] = [];
+  const remaining = value.replace(urlFunction, (_, _quote, path: string) => {
+    const relative = path.replace(/^https:\/\/(?:www\.)?bossclinician\.com(?=\/)/i, "");
+    if (!/^\/(?:images|uploads)\/[a-z0-9_./-]+\.(?:jpe?g|webp|png|gif|avif)$/i.test(relative) ||
+        relative.split("/").some(part => part === ".." || part === ".")) return "!";
+    images.push('url("' + publicOrigin + relative + '")');
+    return " ";
+  });
+  if (!images.length || !allowedValue(remaining || " ")) return undefined;
+  let index = 0;
+  return value.replace(urlFunction, () => images[index++]);
+}
+
+function declarations(container: Container, scope = "content", publicOrigin = "") {
   return (container.nodes ?? []).flatMap((node) => {
-    if (node.type !== "decl" || !allowedValue(node.value)) return [];
+    if (node.type !== "decl") return [];
+    if (node.prop === "position" && !/^(?:relative|absolute|static)$/.test(node.value)) return [];
+    const safeValue = allowedValue(node.value) ? node.value :
+      /^(?:background|background-image)$/.test(node.prop) ? backgroundValue(node.value, publicOrigin) : undefined;
+    if (!safeValue) return [];
     const variable = /^--[a-z][a-z0-9-]*$/i.test(node.prop);
     if (!variable && !allowedProperties.has(node.prop)) return [];
     const property = variable ? "--" + scope + node.prop : node.prop;
-    const value = node.value.replace(/var\(\s*(--[a-z][a-z0-9-]*)/gi, "var(--" + scope + "$1");
+    const value = safeValue.replace(/var\(\s*(--[a-z][a-z0-9-]*)/gi, "var(--" + scope + "$1");
     return [property + ":" + value];
   }).join(";");
 }
 
-function scopedCss(container: Container, scope: string, mediaAllowed: boolean): string {
+function scopedCss(container: Container, scope: string, mediaAllowed: boolean, publicOrigin: string): string {
   return (container.nodes ?? []).map((node) => {
     if (node.type === "atrule" && mediaAllowed && node.name === "media" &&
         /^(?:screen\s+and\s+)?\(\s*(?:min|max)-width\s*:\s*\d+(?:\.\d+)?(?:px|em|rem)\s*\)$/i.test(node.params)) {
-      return "@container " + node.params.replace(/^screen\s+and\s+/i, "") + "{" + scopedCss(node, scope, false) + "}";
+      return "@container " + node.params.replace(/^screen\s+and\s+/i, "") + "{" + scopedCss(node, scope, false, publicOrigin) + "}";
     }
     if (node.type !== "rule") return "";
     // Each selector starts inside the wrapper. Sibling combinators and pseudo-elements are excluded.
     const selectors = node.selectors.filter((s) => /^(?:[a-zA-Z.*#][\w.*#-]*(?::(?:hover|focus|focus-visible|active|first-child|last-child))?)(?:(?:\s*>\s*|\s+)[a-zA-Z.*#][\w.*#-]*(?::(?:hover|focus|focus-visible|active|first-child|last-child))?)*$/.test(s) || s === ":root")
       .map((s) => s.replace(/^(?:(?:html\s+)?body|html|:root)(?=$|\s|>)/i, "").trim())
       .map((s) => "#" + scope + (s ? " " + s.replace(/([.#])([\w-]+)/g, "$1" + scope + "-$2") : ""));
-    const body = declarations(node, scope);
+    const body = declarations(node, scope, publicOrigin);
     return body && selectors.length ? selectors.join(",") + "{" + body + "}" : "";
   }).join("");
 }
 
-export function websiteHtmlStyles(html: string, scope: string): string {
+export function websiteHtmlStyles(html: string, scope: string, publicOrigin = ""): string {
   if (!/^[a-z][\w-]*$/i.test(scope)) return "";
   let collected = "";
   let block = "";
@@ -61,7 +81,7 @@ export function websiteHtmlStyles(html: string, scope: string): string {
     onclosetag(name) {
       if (name !== "style" || !inStyle) return;
       inStyle = false;
-      try { collected += scopedCss(postcss.parse(block), scope, true); } catch { /* Ignore malformed style blocks. */ }
+      try { collected += scopedCss(postcss.parse(block), scope, true, publicOrigin); } catch { /* Ignore malformed style blocks. */ }
     },
   });
   parser.end(html);
@@ -82,7 +102,7 @@ export function sanitizeWebsiteHtml(html: string, preview: boolean, scope?: stri
       div: [{ name: "data-boss-component", values: ["club-calculator"] }],
       a: preview ? ["title"] : ["href", "title"],
       img: ["src", "alt", "title", "width", "height", "loading"],
-      video: ["src", "poster", "controls", "playsinline", "preload"],
+      video: ["src", "poster", "controls", "playsinline", "preload", "autoplay", "muted", "loop"],
       source: ["src", "type"],
       ol: ["start"],
       th: ["scope", "rowspan", "colspan"],
@@ -105,14 +125,22 @@ export function sanitizeWebsiteHtml(html: string, preview: boolean, scope?: stri
         if (attrs.style) {
           try {
             const rule = postcss.parse("a{" + attrs.style + "}").first;
-            attrs.style = rule?.type === "rule" ? declarations(rule, scope) : "";
+            attrs.style = rule?.type === "rule" ? declarations(rule, scope, publicOrigin) : "";
           } catch { delete attrs.style; }
           if (!attrs.style) delete attrs.style;
         }
         for (const key of ["src", "poster"]) {
           if (publicOrigin && /^\/(?!\/)/.test(attrs[key] ?? "") && !attrs[key].includes("\\")) attrs[key] = publicOrigin + attrs[key];
         }
-        if (tagName === "video") Object.assign(attrs, { controls: "", playsinline: "", preload: "metadata" });
+        if (tagName === "video") {
+          const background = "autoplay" in attrs && "muted" in attrs && "loop" in attrs;
+          if (!background) {
+            delete attrs.autoplay;
+            attrs.controls = "";
+          }
+          attrs.playsinline = "";
+          attrs.preload = "metadata";
+        }
         return { tagName: tagName === "body" ? "div" : tagName, attribs: attrs };
       },
     },
