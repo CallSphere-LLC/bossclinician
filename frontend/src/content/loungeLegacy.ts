@@ -55,9 +55,9 @@ export const lounge = {
 
   goodNews: {
     eyebrow: "The good news?",
-    title: "Getting booked was one challenge. Building a practice you can actually sustain is another.",
+    title: "Getting booked is one challenge. Building a practice you can actually sustain is another.",
     paragraphs: [
-      "You already proved you can build demand. Now the work is making sure the business underneath that demand supports your income, your capacity, and the life you want long-term.",
+      "Whether you are building demand or already have a steady caseload, your next decisions should reflect what your practice needs. Now the work is making sure the business underneath that demand supports your income, your capacity, and the life you want long-term.",
       "What you may be missing is a closer look at the model underneath the caseload: your rates, insurance relationships, systems, income sources, and how much of the business still depends on your own clinical output.",
       "Whether that means negotiating higher reimbursement from the panels you keep, reducing the ones that underpay you, building more private-pay business, improving systems, reducing your caseload, or delegating more, the goal is to help you identify the move that makes the most sense for your practice.",
     ],
@@ -68,7 +68,7 @@ export const lounge = {
   possible: {
     title: "Here's what becomes possible",
     paragraphs: [
-      "Right now, your practice may be full — but still require too much of you to keep working. You may be making decisions from fear instead of data, staying clinically maxed out because your income depends on it, and carrying systems that stop the moment you step away.",
+      "Your practice may have openings you need to fill, or a full calendar that still requires too much of you to keep working. You may be making decisions from fear instead of data, staying clinically maxed out because your income depends on it, and carrying systems that stop the moment you step away.",
       "The goal is to build a practice that supports your income, your energy, and the life you want long-term.",
     ],
     items: [
@@ -149,7 +149,7 @@ export const lounge = {
     ],
     pivot: "The Lounge starts there",
     after: [
-      "This isn't about adding more clients. It's about redesigning the practice you already built so it can support your income, your energy, and your future.",
+      "This is about identifying whether you need more clients, a stronger income model, or both. It's about redesigning the practice you already built so it can support your income, your energy, and your future.",
       "And unlike another course you finish and forget, the Lounge gives you a curriculum, live strategy support, tools, and a community to help you actually implement the changes.",
     ],
   },
@@ -187,7 +187,7 @@ export const lounge = {
     title: "Your practice will keep changing. The Lounge changes with you.",
     paragraphs: [
       "The Practice Elevation curriculum gives you the foundation, but sustainability isn't a one-time project. You return.",
-      "As your rates, capacity, goals, family, and career change, you'll revisit your numbers, reassess your practice health, update your business plan, and decide what needs to change next.",
+      "One month, a referral source slows down. A few months later, you’re deciding whether a panel still makes financial sense. Then you want to take time away from sessions without rearranging your entire week. Return to your dashboard, update your business plan and bring the decision in front of you to a monthly Strategy Session. You don’t have to start over every time your practice enters a new season.",
       "That's why the Lounge doesn't end when you finish the curriculum. The same framework looks different when your practice does.",
     ],
   },
@@ -286,7 +286,7 @@ export const lounge = {
       },
       {
         q: "Are CEUs included?",
-        a: "Select trainings linked inside the curriculum carry NBCC-approved continuing education hours, and they're marked inside the Lounge. Yvette is an NBCC-approved continuing education provider. The full membership is professional development for your practice; the CEU-bearing trainings are a bonus layer on top of it.",
+        a: "Yes. Active Lounge Member and VIP memberships include Audit Proof Your Practice (1.5 NBCC CE hours) and Credentialing with Confidence (1.75 NBCC clock hours), totaling 3.25 NBCC continuing education hours upon successful completion of both courses’ requirements. Confirm acceptance with your licensing board, including acceptance of Audit Proof toward ethics requirements. The membership itself is professional development; credit applies to designated trainings only.",
       },
       {
         q: "Is this a business expense / tax deductible?",
@@ -314,9 +314,9 @@ export const lounge = {
 
   closing: {
     title: "You built the practice.",
-    titleAccent: "Now build one you can actually stay in.",
+    titleAccent: "Now let’s make it work for you.",
     paragraphs: [
-      "You don’t need more clients. You need the practice you already built to support your income, energy, life, and future — consistently, sustainably, and on your terms.",
+      "Whether you need more consistent referrals, better-paying appointments, stronger systems or more room in your schedule, the next step starts with understanding what your practice actually needs.",
       "The Lounge is where that work happens. In sequence. With a strategist, a community, and a structured curriculum that stays relevant as long as your practice keeps growing.",
     ],
     memberNote: "Founding rate. Limited seats, then the monthly rate rises to $247.",
