@@ -27,6 +27,13 @@ Complete both trainings and their requirements to earn a combined 3.25 NBCC cont
 Boss Clinician, LLC has been approved by NBCC as an Approved Continuing Education Provider, ACEP No. 7998. Programs that do not qualify for NBCC credit are clearly identified. Boss Clinician, LLC is solely responsible for all aspects of the programs.
 $copy$;
 BEGIN
+  -- CI and fresh installations run migrations before importing the catalog.
+  -- Only activate the coordinated release when both imported courses exist.
+  IF (SELECT count(*) FROM courses
+       WHERE slug IN ('audit-proof-your-practice-on-demand', 'credential-with-confidence')) <> 2 THEN
+    RETURN;
+  END IF;
+
   FOR tier IN
     SELECT * FROM (VALUES
       ('the-lounge', 'member', 'the-lounge-purchase'),
