@@ -1,3 +1,4 @@
+import { NbccApproval } from "@/components/ce/NbccApproval";
 import { ProgramFounderVideo } from "@/components/luxe/ProgramFounderVideo";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
@@ -218,8 +219,8 @@ export default function Lounge() {
 
       <LuxePageHero
         eyebrow="BOSS CLINICIAN LOUNGE | MEMBERSHIP"
-        title="Your Practice Is Working."
-        titleAccent="But Can You Keep Working Like This?"
+        title="Before You Add Another Client to Your Calendar,"
+        titleAccent="Let’s Talk About What’s Actually Keeping You From Paying Yourself More."
         tone="violet"
         align="left"
         aside={
@@ -236,7 +237,7 @@ export default function Lounge() {
         lede={
           <>
             {/* Row 245: her approved “I help” statement, then the supporting copy. */}
-            <span className="block">Build a plan to pay yourself consistently and make room for time away from sessions, even when your income depends on a packed calendar.</span>
+            <span className="block">Build a plan for steadier referrals, consistent owner pay and time away from sessions — whether your calendar has gaps or is already packed.</span>
             <span className="mt-5 block">
               The Boss Clinician Lounge is a business coaching membership for mental health professionals who already own a private practice. Work with Yvette Howard, LCSW, on referral relationships, practice finances, and the day-to-day routines that help you take time off without adding clinical hours.
             </span>
@@ -287,7 +288,7 @@ export default function Lounge() {
       <ProgramFaq eyebrow={lounge.faq.eyebrow} title={lounge.faq.title} items={lounge.faq.items}>
         <Cta label={lounge.faq.cta} to={JOIN_ANCHOR} />
       </ProgramFaq>
-      <ClosingSection />
+      <ClosingSection pricing={pricing} />
     </>
   );
 }
@@ -352,9 +353,9 @@ function LoungePracticeReframe() {
       <Section surface="raised" space="lg" containerClassName="max-w-5xl">
         <div className="grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
           <div>
-            <SectionTitle title="Maybe You Don’t Need More Clients." />
+            <SectionTitle title="More Clients Might Be the Answer. Or They Might Not." />
             <Prose className="mt-7" paragraphs={[
-              "If you are already seeing 24 clients a week and still do not feel financially stable, another directory may not fix the problem.",
+              "Before you spend another month trying to fill your calendar, let’s figure out whether you need more consistent referrals, better-paying appointments, stronger systems or a different approach to owner pay.",
               "Before you market harder, look at:",
             ]} />
             <MarkedList className="mt-4" variant="check" items={[
@@ -405,6 +406,7 @@ function LoungeDecisions() {
         "Should I go cash pay, stay insurance-based, or build a hybrid model?",
         "Does a group make sense for my client population?",
         "Can supervision become part of my practice without adding more chaos?",
+        "Where should my next five client inquiries come from if I don't want to spend every day creating social media content?",
         "What should I focus on for the next 90 days?",
       ]} />
       <Prose className="mt-7" paragraphs={[
@@ -429,6 +431,9 @@ function LoungeFirstMonth() {
         "reducing your caseload", "increasing owner pay", "changing payer mix", "dropping a low-paying panel",
         "reducing dependence on third-party platforms", "hiring admin support", "building a 3-day workweek",
         "creating a vacation fund", "deciding whether a group or supervision makes sense",
+        "strengthening referral relationships and filling appropriate openings",
+        "improving an underperforming directory profile",
+        "building a more consistent client acquisition plan",
       ]} />
       <Prose className="mt-7" paragraphs={[
         "The goal is not to add more to your plate.",
@@ -638,30 +643,77 @@ function StepIntoSection() {
 
 /* ── 6 · What you get inside ──────────────────────────────────────────── */
 
+const loungeBenefitImages: Record<string, string> = {
+  "Monthly Lounge Strategy Sessions with Yvette": "strategy-session",
+  "The Practice Elevation Signature Curriculum": "practice-elevation",
+  "The Boss Clinician Toolkit": "toolkit",
+  "The Practice Elevation Dashboard": "dashboard",
+  "The Lounge Community": "community",
+  "The Replay Vault": "replay-vault",
+  "The Private Practice Business Plan": "business-plan",
+  "Live Challenge Access": "live-challenges",
+  "From Profile to Profit — Individual Edition": "from-profile-to-profit",
+  "Audit Proof Your Practice — 1.5 NBCC CE hours": "audit-proof",
+  "Credentialing with Confidence — 1.75 NBCC clock hours": "credentialing-with-confidence",
+};
+
+const profileBenefit = {
+  title: "From Profile to Profit — Individual Edition",
+  body: "Refine your directory profile so prospective clients can understand whom you help and how to reach you. The fillable and printable Individual Edition is included in Practice Elevation, alongside the Ideal Client Identifier and Client Consultation Call Script.",
+};
+
+const ceTrainings = [
+  {
+    title: "Audit Proof Your Practice — 1.5 NBCC CE hours",
+    body: "This 90-minute on-demand training with Yvette Howard, LCSW, covers documentation and ethical billing. Earn 1.5 NBCC CE hours by watching the full training, passing the post-test with a score of 75% or higher, and submitting the evaluation. Confirm acceptance toward ethics requirements with your licensing board.",
+  },
+  {
+    title: "Credentialing with Confidence — 1.75 NBCC clock hours",
+    body: "Learn the insurance enrollment process, including NPI, CAQH, payer requirements and application tracking, alongside ethical billing practices. Earn 1.75 NBCC clock hours by watching both video trainings in full, passing the 15-question post-test with at least 80%, and completing the program evaluation.",
+  },
+];
+
+function LoungeBenefitCards({ items }: { items: { title: string; body: string }[] }) {
+  return (
+    <RevealGroup as="ul" className="mt-12 grid list-none grid-cols-1 gap-6 md:grid-cols-2">
+      {items.map((item, index) => (
+        <RevealItem key={item.title} as="li" className="h-full">
+          <GlassCard as="article" accent={accentAt(index)} className="flex h-full flex-col p-7 sm:p-8">
+            <img
+              src={`/images/lounge/revision/${loungeBenefitImages[item.title]}.webp`}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="aspect-[4/3] w-full rounded-lg object-contain"
+            />
+            <h3 className="mt-4 text-balance font-display text-[1.3rem] font-medium leading-[1.28] text-white">
+              {item.title}
+            </h3>
+            <GoldRule width="w-10" className="mt-5" />
+            <p className="copy-luxe mt-5 text-pretty text-[0.95rem]">{item.body}</p>
+          </GlassCard>
+        </RevealItem>
+      ))}
+    </RevealGroup>
+  );
+}
+
 function InsideSection() {
   return (
-    <Section surface="raised" space="lg" aurora="plum" auroraIntensity={0.4} aria-label={lounge.inside.title}>
-      <SectionTitle title={lounge.inside.title} />
-      <RevealGroup as="ul" className="mt-12 grid list-none grid-cols-1 gap-6 md:grid-cols-2">
-        {lounge.inside.items.map((item, i) => (
-          <RevealItem key={item.title} as="li" className="h-full">
-            <GlassCard as="article" accent={accentAt(i)} className="flex h-full flex-col p-7 sm:p-8">
-              <span
-                aria-hidden
-                className="text-foil font-display text-[1.9rem] font-medium leading-none"
-              >
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h3 className="mt-4 text-balance font-display text-[1.3rem] font-medium leading-[1.28] text-white">
-                {item.title}
-              </h3>
-              <GoldRule width="w-10" className="mt-5" />
-              <p className="copy-luxe mt-5 text-pretty text-[0.95rem]">{item.body}</p>
-            </GlassCard>
-          </RevealItem>
-        ))}
-      </RevealGroup>
-    </Section>
+    <>
+      <Section surface="raised" space="lg" aurora="plum" auroraIntensity={0.4} aria-label={lounge.inside.title}>
+        <SectionTitle title={lounge.inside.title} />
+        <LoungeBenefitCards items={[...lounge.inside.items, profileBenefit]} />
+      </Section>
+      <Section surface="base" space="lg" aria-label="Continuing education">
+        <SectionTitle title="Elevate your business while earning 3.25 NBCC CE hours" />
+        <Prose className="mt-7" paragraphs={[
+          "Earn up to 3.25 NBCC continuing education hours through two included on-demand trainings. Credit requires successful completion of each course’s requirements. Both trainings are included with active Lounge Member and VIP memberships. Confirm credit acceptance with your licensing board.",
+        ]} />
+        <LoungeBenefitCards items={ceTrainings} />
+        <NbccApproval className="mx-auto mt-9 max-w-3xl" />
+      </Section>
+    </>
   );
 }
 
@@ -765,7 +817,7 @@ function FitSection() {
             <h3 className="font-display text-[1.4rem] font-medium text-white">It is not for someone who:</h3>
             <GoldRule width="w-10" className="mt-5" />
             <MarkedList items={[
-              "has not started a practice yet", "only wants more referrals", "wants guaranteed income results",
+              "has not started a practice yet", "wants guaranteed referrals without implementing a client acquisition strategy", "wants guaranteed income results",
               "wants someone to do everything for them", "refuses to look at the numbers",
               "wants a quick fix without implementation", "only wants another certification to collect",
             ]} variant="cross" className="mt-7" />
@@ -942,7 +994,7 @@ function MembershipPricingSection({ pricing }: { pricing: LoungePricingStatus })
 
 /* ── 12 · The close ───────────────────────────────────────────────────── */
 
-function ClosingSection() {
+function ClosingSection({ pricing }: { pricing: LoungePricingStatus }) {
   const reduce = useEntranceMotion();
 
   return (
@@ -977,8 +1029,8 @@ function ClosingSection() {
           {lounge.closing.memberNote && <p className="copy-luxe mt-4 max-w-xs text-pretty text-xs">{lounge.closing.memberNote}</p>}
         </div>
         <div className="flex flex-1 flex-col items-center">
-          <LuxeButton variant="foil" size="lg" to={LOUNGE_VIP_ROUTE} className="w-full tracking-[0.16em] sm:w-auto">
-            {lounge.pricing.tiers[1].cta}
+          <LuxeButton variant="foil" size="lg" {...(pricing.vip.waitlist ? { href: loungeMembershipV2Enabled ? "#vip-waitlist" : JOIN_ANCHOR } : { to: LOUNGE_VIP_ROUTE })} className="w-full tracking-[0.16em] sm:w-auto">
+            {pricing.vip.waitlist ? "JOIN THE VIP WAITLIST" : lounge.pricing.tiers[1].cta}
           </LuxeButton>
           {lounge.closing.vipNote && <p className="copy-luxe mt-4 max-w-xs text-pretty text-xs">{lounge.closing.vipNote}</p>}
         </div>
