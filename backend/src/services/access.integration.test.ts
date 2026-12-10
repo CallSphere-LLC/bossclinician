@@ -62,6 +62,18 @@ describeDb("access grants (integration)", () => {
     expect(await access.hasCourseAccess(memberId, b.courseId)).toBe(true);
   });
 
+  it("expires one bundled entitlement after twelve calendar months while preserving lifetime study access", async () => {
+    const memberId = await insertMember(client, "club-term@test.invalid");
+    const study = await insertCourseProduct(client, "club-study");
+    const term = await insertCourseProduct(client, "club-term");
+    const offerId = await insertOffer(client, "club-mixed", [study.productId, term.productId]);
+    await client.query("UPDATE offer_products SET access_term_months=12 WHERE offer_id=$1 AND product_id=$2", [offerId, term.productId]);
+    await access.grantOfferAccess({ memberId, offerId, grantedAt: new Date("2027-03-01T12:00:00Z") });
+    const grants = await client.query("SELECT product_id, expires_at FROM access_grants WHERE member_id=$1", [memberId]);
+    expect(grants.rows.find(row => row.product_id === study.productId).expires_at).toBeNull();
+    expect(grants.rows.find(row => row.product_id === term.productId).expires_at.toISOString()).toBe("2028-03-01T12:00:00.000Z");
+  });
+
   it("refuses a member with no grant", async () => {
     const memberId = await insertMember(client, "no-grant@test.invalid");
     const p = await insertCourseProduct(client, "unowned");

@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
 import { pool } from "../db/pool";
-import { accessExpiresAt } from "./pricing";
+import { accessExpiresAt, addInterval } from "./pricing";
 import { dispatchEvent } from "./webhooksOut";
 import { notifyPurchaseAccessSafely } from "./purchaseNotifications";
 
@@ -27,6 +27,7 @@ export interface GrantAccessInput {
   source?: GrantSource;
   /** Days from now until access lapses. null/undefined = never. */
   expiresAfterDays?: number | null;
+  accessTermMonths?: number | null;
   /** Defaults to now. Passed explicitly when backfilling so drip dates line up. */
   grantedAt?: Date;
   /** Runs inside a caller's transaction when given — webhooks need this. */
@@ -67,7 +68,9 @@ export async function grantAccess(input: GrantAccessInput): Promise<AccessGrant>
   const ownedClient = input.client ? null : await pool.connect();
   const db = input.client ?? ownedClient!;
   const grantedAt = input.grantedAt ?? new Date();
-  const expiresAt = accessExpiresAt(grantedAt, input.expiresAfterDays ?? null);
+  const expiresAt = input.accessTermMonths
+    ? addInterval(grantedAt, "month", input.accessTermMonths)
+    : accessExpiresAt(grantedAt, input.expiresAfterDays ?? null);
   try {
     if (ownedClient) await ownedClient.query("BEGIN");
     // Row locks cannot lock a row that does not exist. This transaction-scoped
@@ -96,6 +99,8 @@ export async function grantAccess(input: GrantAccessInput): Promise<AccessGrant>
        expires_at      = CASE
                            WHEN access_grants.expires_at IS NULL THEN NULL
                            WHEN EXCLUDED.expires_at IS NULL THEN NULL
+                           WHEN $9 AND EXCLUDED.order_id IS NOT NULL AND access_grants.order_id = EXCLUDED.order_id
+                             THEN access_grants.expires_at
                            ELSE GREATEST(access_grants.expires_at, EXCLUDED.expires_at)
                          END,
        updated_at      = now()
@@ -109,6 +114,7 @@ export async function grantAccess(input: GrantAccessInput): Promise<AccessGrant>
         input.source ?? "purchase",
         grantedAt,
         expiresAt,
+        input.accessTermMonths != null,
       ]
     );
 
@@ -190,14 +196,14 @@ export async function grantOfferAccess(input: {
          AND (po.pricing_type = 'subscription'
               OR (po.pricing_type = 'payment_plan' AND o.plan_access_open_ended))
     ) THEN NULL ELSE o.access_expires_after_days END`;
-  const res = await db.query<{ product_id: number; access_expires_after_days: number | null }>(
-    `SELECT DISTINCT p.id AS product_id, ${expiryDays} AS access_expires_after_days
+  const res = await db.query<{ product_id: number; access_expires_after_days: number | null; access_term_months: number | null }>(
+    `SELECT DISTINCT p.id AS product_id, ${expiryDays} AS access_expires_after_days, op.access_term_months
        FROM offers o
        JOIN offer_products op ON op.offer_id = o.id
        JOIN products p        ON p.id = op.product_id
       WHERE o.id = $1
       UNION
-     SELECT DISTINCT bi.product_id, ${expiryDays} AS access_expires_after_days
+     SELECT DISTINCT bi.product_id, ${expiryDays} AS access_expires_after_days, op.access_term_months
        FROM offers o
        JOIN offer_products op       ON op.offer_id = o.id
       JOIN product_bundle_items bi ON bi.bundle_product_id = op.product_id
@@ -221,6 +227,7 @@ export async function grantOfferAccess(input: {
       subscriptionId: input.subscriptionId ?? null,
       source: input.source ?? "purchase",
       expiresAfterDays: row.access_expires_after_days,
+      accessTermMonths: row.access_term_months,
       grantedAt: input.grantedAt,
       client: input.client,
     });
