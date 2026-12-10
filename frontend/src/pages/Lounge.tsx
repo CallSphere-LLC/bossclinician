@@ -211,7 +211,7 @@ export default function Lounge() {
     <>
       <Seo
         title={lounge.seo.title}
-        description="Build a financially secure private practice without relying on a packed caseload. The Lounge helps established clinicians make clearer business decisions."
+        description={lounge.seo.description}
         image={PORTRAIT}
         jsonLd={[productNode(origin, pricing), faqPageNode(origin, "/lounge", lounge.faq.items)]}
       />
@@ -238,7 +238,7 @@ export default function Lounge() {
             {/* Row 245: her approved “I help” statement, then the supporting copy. */}
             <span className="block">Build a plan to pay yourself consistently and make room for time away from sessions, even when your income depends on a packed calendar.</span>
             <span className="mt-5 block">
-              You built the practice. Now a cancellation can change your week’s income, a day off can create a week of catch-up, or the referrals you need can feel less predictable than you expected. The Lounge helps you look at the numbers, client flow, and routines behind that pressure—and decide what to change first.
+              The Boss Clinician Lounge is a business coaching membership for mental health professionals who already own a private practice. Work with Yvette Howard, LCSW, on referral relationships, practice finances, and the day-to-day routines that help you take time off without adding clinical hours.
             </span>
           </>
         }

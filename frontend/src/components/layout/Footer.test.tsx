@@ -33,8 +33,8 @@ describe("footer next step (row 245)", () => {
     expect(render("/lounge")).toContain("Watch the Free Freedom Masterclass");
     expect(render("/lounge")).toContain('href="/freedom-masterclass"');
     const retreat = render("/retreats/");
-    expect(retreat).toContain('href="#reserve"');
-    expect(retreat).toContain("Explore Room Options");
+    expect(retreat).toContain('href="/checkout/bali-private-room"');
+    expect(retreat).toContain("Reserve My Private Suite");
     expect(retreat).toContain('href="https://tidycal.com/profitwithyvette/retreat"');
     expect(retreat).toContain("Talk With Yvette About the Retreat");
     expect(retreat).not.toContain("Find My Next Step");

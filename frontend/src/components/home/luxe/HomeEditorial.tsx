@@ -89,7 +89,7 @@ export function HomeRetreatFeature() {
       <div className="text-center">
         <span className="eyebrow-luxe">FlourisHealer Retreats</span>
         <p className="copy-luxe mx-auto mt-2 max-w-2xl text-pretty">
-          For the woman behind the provider role. Six days in Bali with women in mental health and wellness, with space for rest, connection, and experiences someone else has organized.
+          Spend June 15–20, 2027, at a private villa in Ubud, Bali, with therapists, social workers, and other women in helping professions. Join a group outing or take a quiet afternoon by the pool.
         </p>
         <LuxeButton to="/retreats" variant="outline" className="mt-7">Explore FlourisHealer Retreats</LuxeButton>
       </div>

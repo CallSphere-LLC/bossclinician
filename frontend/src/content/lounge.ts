@@ -9,9 +9,9 @@ export const LOUNGE_VIP_ROUTE = "/checkout/the-lounge-vip";
 
 const replacementLounge = {
   seo: {
-    title: "Sustainable Therapy Practice Growth | The Lounge",
+    title: "Private Practice Business Coaching | Boss Clinician Lounge",
     description:
-      "Ongoing business support, resources, training, and community for established clinicians making their practices more sustainable. Choose monthly or annual membership.",
+      "Business coaching for established mental health private practice owners. Work on steady referrals, practice finances, and a plan for time away from sessions.",
   },
 
   hero: {
@@ -315,6 +315,14 @@ const replacementLounge = {
     eyebrow: "FAQs",
     title: "Frequently asked questions",
     items: [
+      {
+        q: "How can the Lounge help me attract clients more consistently?",
+        a: "Bring a question about where your referrals come from to a Strategy Session. You can work on who you want to reach, how you describe your services, and which referral relationships to develop. You can build a plan that fits your week without posting on social media every day.",
+      },
+      {
+        q: "Can I work on taking time off from my private practice?",
+        a: "Yes. You can use your collected revenue, expenses, and clinical hours to plan what you need to pay yourself. Coaching also gives you a place to work through client scheduling, coverage, and the routines that need to run while you are away.",
+      },
       { q: "What is the 7-day money-back guarantee?", a: "Your initial paid purchase carries a full refund if you email support@bossclinician.com within seven calendar days of your first payment, by 11:59 p.m. Pacific Time, whether or not you have viewed or downloaded resources. It is a paid purchase, not a free trial, and it does not restart on renewals. An approved refund ends your enrollment and any future payments." },
       {
         "q": "What is the membership commitment?",

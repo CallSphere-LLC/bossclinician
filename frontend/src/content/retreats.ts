@@ -185,7 +185,7 @@ const FAQS: readonly RetreatFaq[] = [
   },
   {
     q: "Who is this retreat designed for?",
-    a: "This retreat is designed for women healthcare and mental health professionals who spend their careers caring for, supporting, and holding space for others, including therapists, nurses, nurse practitioners, physicians, allied health professionals, and other women in helping professions. This retreat is about stepping away from the roles you carry every day and allowing yourself to receive.",
+    a: "This retreat is designed for women healthcare and mental health professionals who spend their careers caring for, supporting, and holding space for others, including therapists, social workers, nurses, nurse practitioners, physicians, allied health professionals, and other women in helping professions. This retreat is about stepping away from the roles you carry every day and allowing yourself to receive.",
   },
   {
     q: "What is the total group size?",
@@ -252,9 +252,9 @@ const FAQS: readonly RetreatFaq[] = [
 
 export const retreat = {
   seo: {
-    title: "Bali Retreat for Women Therapists 2027 | FlourisHealer",
+    title: "Bali Retreat for Women in Helping Professions | FlourisHealer",
     description:
-      "Join Yvette Howard, LCSW, in Ubud, Bali, June 15–20, 2027, for a private villa retreat for women in mental health and wellness. Explore rooms and pricing.",
+      "Join therapists, social workers, and women in healthcare and wellness at a private villa in Ubud, Bali, June 15–20, 2027. View suite pricing and reserve your room.",
   },
 
   /**
@@ -268,9 +268,9 @@ export const retreat = {
     tagline: "Release. Restore. Reconnect.",
     title: "You Spend Your Days Making Room for Other People.",
     titleAccent: "This Is Time Set Aside for You.",
-    lede: "A six-day, five-night Bali retreat for women in mental health and wellness who want room to rest, enjoy themselves, and connect beyond the provider role.",
+    lede: "A six-day, five-night Bali retreat for women in helping professions. Join therapists, social workers, and women in healthcare and wellness for villa meals, time by the pool, and days exploring Ubud together.",
     when: "June 15–20, 2027 • Ubud, Bali",
-    exploreCta: "Explore the Retreat",
+    exploreCta: "Reserve My Private Suite",
     questionsCta: "Have Questions? Talk With Yvette",
     /** The Imagine band's button to the reservation block. */
     reserveCta: "RESERVE YOUR PLACE",

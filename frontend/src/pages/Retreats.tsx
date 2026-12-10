@@ -283,7 +283,7 @@ export default function Retreats() {
           <p className="retreat-hero-lede">{r.hero.lede}</p>
           <p className="retreat-strip">{r.hero.when}</p>
           <div className="retreat-actions">
-            <a href="#about" className="retreat-button">
+            <a href="#reserve" className="retreat-button">
               {r.hero.exploreCta}
             </a>
           </div>
