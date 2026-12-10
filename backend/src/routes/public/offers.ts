@@ -67,6 +67,7 @@ export interface OfferRow {
   currency: string;
   pricing_type: PricingType;
   amount_cents: number;
+  base_price_active?: boolean;
   deposit_cents?: number;
   sales_start_at?: string | null;
   sales_end_at?: string | null;
@@ -101,7 +102,7 @@ export interface OfferRow {
 }
 
 const OFFER_COLUMNS = `id, title, slug, description, checkout_headline, thumbnail_url,
-                       currency, pricing_type, amount_cents, deposit_cents, min_amount_cents, interval,
+                       currency, pricing_type, amount_cents, base_price_active, deposit_cents, min_amount_cents, interval,
                        interval_count, installment_count, trial_days, collect_tax,
                        collect_address, collect_phone, custom_fields, terms_url,
                        require_terms, allow_gifting, redirect_url, thank_you_page_id,
@@ -261,7 +262,8 @@ function optionOverlay(offer: OfferRow, option: OfferPricingOptionRow): OfferRow
 
 /**
  * Resolves a shopper's choice from rows owned by this offer. `undefined` means
- * use the recommended option; `null` explicitly selects the original price.
+ * use the recommended available price; `null` explicitly selects the original
+ * price and fails if that price has been taken off checkout.
  */
 export async function selectOfferPricing(
   offer: OfferRow,
@@ -274,22 +276,21 @@ export async function selectOfferPricing(
   // founding closes, nor become buyable if the owner switches the phase's
   // options off. Unphased rows on it are not sold either.
   const phased = tierForSlug(offer.slug) !== null;
-  if (pricingOptionId === null && !phased) return { ...offer, pricing_option_id: null };
+  const baseAvailable = !phased && offer.base_price_active !== false;
+  if (pricingOptionId === null && baseAvailable) return { ...offer, pricing_option_id: null };
   const options = await loadOfferPricingOptions(offer.id, db, viewer);
-  if (phased) {
-    const sellable = options.filter((entry) => entry.price_phase);
-    const chosen = pricingOptionId === undefined
-      ? sellable.find((entry) => entry.recommended) ?? optionDuplicatingBasePrice(offer, sellable) ?? sellable[0]
-      : sellable.find((entry) => entry.id === pricingOptionId);
-    if (!chosen) throw badRequest("That payment option is no longer available. Refresh the page to see the current price.");
-    return optionOverlay(offer, chosen);
+  const sellable = phased ? options.filter((entry) => entry.price_phase) : options;
+  if (pricingOptionId === undefined) {
+    const defaultOption = sellable.find((entry) => entry.recommended) ??
+      (phased ? optionDuplicatingBasePrice(offer, sellable) : undefined) ??
+      (baseAvailable ? undefined : sellable[0]);
+    if (defaultOption) return optionOverlay(offer, defaultOption);
+    if (baseAvailable) return { ...offer, pricing_option_id: null };
+  } else {
+    const chosen = sellable.find((entry) => entry.id === pricingOptionId);
+    if (chosen) return optionOverlay(offer, chosen);
   }
-  if (pricingOptionId === null) return { ...offer, pricing_option_id: null };
-  const option = pricingOptionId === undefined
-    ? options.find((entry) => entry.recommended)
-    : options.find((entry) => entry.id === pricingOptionId);
-  if (pricingOptionId !== undefined && !option) throw badRequest("That payment option is no longer available.");
-  return option ? optionOverlay(offer, option) : { ...offer, pricing_option_id: null };
+  throw badRequest("That payment option is no longer available. Refresh the page to see the current price.");
 }
 
 /**
@@ -337,14 +338,22 @@ function pricingLabel(offer: OfferRow): string {
 
 function pricingOptionJson(offer: OfferRow, id: number | null, label: string, recommended: boolean) {
   const priced = toPricedOffer(offer);
+  const billing = billingToJson(offer, priced);
+  const quotedAmounts = [offer.amount_cents, offer.deposit_cents, billing.planTotalCents, billing.finalInstallmentCents];
+  // Older labels sometimes contain prices, even though the authoritative
+  // amounts are computed from the payment configuration.
+  const labelAmounts = [...label.matchAll(/[$€£]\s*(\d[\d,]*(?:\.\d{1,2})?)/g)]
+    .map(([, value]) => Math.round(Number(value.replace(/,/g, "")) * 100));
+  const stalePlanLabel = offer.pricing_type === "payment_plan" &&
+    labelAmounts.some((amount) => !quotedAmounts.includes(amount));
   return {
     id,
-    label,
+    label: !label || stalePlanLabel ? pricingLabel(offer) : label,
     recommended,
     currency: offer.currency || "usd",
     amountCents: offer.amount_cents,
     depositCents: offer.deposit_cents ?? 0,
-    billing: billingToJson(offer, priced),
+    billing,
     quote: totalToJson(computeOrderTotal({ offer: priced })),
   };
 }
@@ -647,8 +656,8 @@ async function loadUpsells(offerId: number): Promise<UpsellRow[]> {
             d.slug AS downsell_slug, d.title AS downsell_title,
             d.amount_cents AS downsell_amount_cents
        FROM offer_upsells u
-       JOIN offers o ON o.id = u.upsell_offer_id AND o.status = 'published'
-       LEFT JOIN offers d ON d.id = u.downsell_offer_id AND d.status = 'published'
+       JOIN offers o ON o.id = u.upsell_offer_id AND o.status = 'published' AND o.base_price_active
+       LEFT JOIN offers d ON d.id = u.downsell_offer_id AND d.status = 'published' AND d.base_price_active
       WHERE u.offer_id = $1
       ORDER BY u.step`,
     [offerId]
@@ -783,15 +792,13 @@ export async function buildOfferView(
   ]);
   // The Lounge sells only its phased options (see selectOfferPricing).
   const phasedOffer = seatTier !== null;
+  const baseAvailable = !phasedOffer && offer.base_price_active !== false;
   const offeredPricing = phasedOffer ? additionalPricing.filter((option) => option.price_phase) : additionalPricing;
-  // An option that repeats the offer's own price stands in for it (see
-  // optionDuplicatingBasePrice), so the buyer never sees the same price twice.
-  // Anything that would have selected the offer's own price — no recommended
-  // option, or an old `?option=0` link — selects that option instead; it
-  // charges the same amount, and the checkout posts its id.
-  const baseStandIn = phasedOffer
-    ? optionDuplicatingBasePrice(offer, offeredPricing) ?? offeredPricing[0]
-    : optionDuplicatingBasePrice(offer, offeredPricing);
+  // A matching option replaces the duplicate base choice. When the base is
+  // retired or the offer is phased, a sellable option also supplies the default.
+  const baseStandIn = !baseAvailable && !phasedOffer
+    ? offeredPricing[0]
+    : optionDuplicatingBasePrice(offer, offeredPricing) ?? (phasedOffer ? offeredPricing[0] : undefined);
   let selectedOffer =
     requestedOptionId === undefined
       ? await selectOfferPricing(offer, undefined, pool, viewer)
@@ -803,7 +810,7 @@ export async function buildOfferView(
   const additionalRecommended = offeredPricing.some((option) => option.recommended);
   // QA rows 202-203: null unless the owner has switched something on for this offer.
   const checkoutRequirements = await publicCheckoutRequirements(offer.id, [
-    ...(phasedOffer ? [] : [{ ...offer, pricing_option_id: null }]),
+    ...(baseAvailable ? [{ ...offer, pricing_option_id: null }] : []),
     ...offeredPricing.map((option) => optionOverlay(offer, option)),
   ]);
 
@@ -828,10 +835,11 @@ export async function buildOfferView(
     billing: billingToJson(selectedOffer, priced),
     selectedPricingOptionId: selectedOffer.pricing_option_id ?? null,
     pricingOptions: [
-      ...(baseStandIn || phasedOffer ? [] : [pricingOptionJson(offer, null, pricingLabel(offer), !additionalRecommended)]),
+      ...(!baseAvailable || baseStandIn ? [] : [pricingOptionJson(offer, null, pricingLabel(offer), !additionalRecommended)]),
       ...offeredPricing.map((option) => {
         const overlaid = optionOverlay(offer, option);
-        return pricingOptionJson(overlaid, option.id, option.label || pricingLabel(overlaid), option.recommended);
+        const recommended = option.recommended || (!additionalRecommended && option.id === baseStandIn?.id);
+        return pricingOptionJson(overlaid, option.id, option.label, recommended);
       }),
     ],
     orderForm: {

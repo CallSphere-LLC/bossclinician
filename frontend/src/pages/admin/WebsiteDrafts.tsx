@@ -54,6 +54,10 @@ export default function WebsiteDrafts() {
   const { user } = useAuth();
   const canPublish = (user?.role === "owner" || user?.role === "admin") && surface === "sales";
   const published = draft?.publishedRevision != null;
+  const htmlPlacement = surface === "sales" && !isStandaloneWebsitePage(page)
+    && draft?.sections.length === 1 && draft.sections[0].kind === "html"
+    ? draft.placement ?? "after"
+    : null;
   const dirty = draft !== null && JSON.stringify(draft) !== saved;
   const invalidColors = draft != null && [draft.colors, ...draft.sections.map((section) => section.colors)]
     .some((colors) => Object.values(colors ?? {}).some((color) => !websiteColorPattern.test(color)));
@@ -133,7 +137,7 @@ export default function WebsiteDrafts() {
       description: publish
         ? draft.placement === "replace"
           ? "The saved layout will replace the existing page body and its buttons. Check the published page after continuing."
-          : "Visitors will see the saved sections at " + websitePath(page) + "."
+          : "Visitors will see the saved sections " + (draft.placement === "before" ? "above" : "below") + " the existing page at " + websitePath(page) + "."
         : "The saved draft will stay in the Studio for editing.",
       confirmLabel: publish ? "Publish sections" : "Take offline",
       destructive: !publish,
@@ -267,6 +271,13 @@ export default function WebsiteDrafts() {
       )}
       {loading && <Skeleton className="h-48 w-full" />}
       {!loading && !draft && <Button type="button" onClick={() => setAttempt(attempt + 1)}>Retry loading</Button>}
+      {draft && htmlPlacement && htmlPlacement !== "replace" && (
+        <Card className="flex flex-wrap items-center justify-between gap-2 border-gold/30 p-4 text-sm text-ink">
+          <p>This HTML is set to appear {htmlPlacement === "before" ? "above" : "below"} the existing page. The preview shows your HTML section.</p>
+          <Button type="button" size="sm" variant="secondary" disabled={saving}
+            onClick={() => setDraft({ ...draft, placement: "replace" })}>Replace the page body</Button>
+        </Card>
+      )}
       {!loading && draft && draft.sections.length === 0 && (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
           <div>
@@ -291,6 +302,9 @@ export default function WebsiteDrafts() {
                 choices={options({ after: "Below the existing page", before: "Above the existing page", replace: "Replace the page body" })} />
             )}
             <div className="col-span-full">
+              {page === "club" && surface === "sales" && (
+                <p className="mb-3 text-sm text-ink-soft">Pricing entered in HTML is page copy. Verify the actual payment options in Preview checkout before publishing.</p>
+              )}
               <WebsiteColorFields page colors={draft.colors} onChange={(colors) => setDraft({ ...draft, colors })} />
             </div>
           </Card>

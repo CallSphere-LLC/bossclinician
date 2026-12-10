@@ -1,10 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
+import sanitizeHtml from "sanitize-html";
 import { pool } from "../../db/pool";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { badRequest, conflict } from "../../utils/httpError";
 import { requirePermission } from "../../services/permissions";
 import { isWebsitePageKey } from "../../services/websitePublications";
+import { buildOfferView, loadPublishedOffer } from "../public/offers";
 
 const surfaces = new Set(["sales", "checkout", "confirmation", "email"]);
 
@@ -113,6 +115,43 @@ const publicationSchema = z.object({
   action: z.enum(["publish", "withdraw"]),
 });
 
+type CheckoutPrice = {
+  amountCents: number;
+  depositCents: number;
+  billing: { planTotalCents?: number; finalInstallmentCents?: number };
+};
+
+/** Compare the Club's website price cards against public checkout quotes. */
+async function assertClubPricesMatchCheckout(revision: number): Promise<void> {
+  const result = await pool.query<{ document: z.infer<typeof saveSchema> }>(
+    "SELECT document FROM website_drafts WHERE draft_key = 'club/sales' AND revision = $1",
+    [revision],
+  );
+  const document = result.rows[0]?.document;
+  if (document?.placement !== "replace") return;
+  const cards = document.sections.flatMap(section => {
+    if (section.kind !== "html") return [];
+    return [...section.body.matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article\s*>/gi)]
+      .filter(([, attrs]) => /\bclass\s*=\s*["'][^"']*\bbc-pricecard\b[^"']*["']/i.test(attrs))
+      .map(([, , html]) => {
+        const text = sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} });
+        return [...text.matchAll(/\$\s*(\d[\d,]*(?:\.\d{1,2})?)/g)]
+          .map(([, amount]) => Math.round(Number(amount.replace(/,/g, "")) * 100));
+      })
+      .filter(amounts => amounts.length > 0);
+  });
+  if (!cards.length) return;
+  const offer = await loadPublishedOffer("the-club");
+  const view = offer && await buildOfferView(offer, null);
+  const options = (view?.pricingOptions ?? []) as CheckoutPrice[];
+  const matches = cards.every(card => options.some(option => card.every(amount =>
+    [option.amountCents, option.depositCents, option.billing.planTotalCents, option.billing.finalInstallmentCents].includes(amount),
+  )));
+  if (!matches) {
+    throw conflict("The Club sales-page prices differ from live checkout. Compare the payment options in Preview checkout before publishing.");
+  }
+}
+
 websiteDraftsRouter.post(
   "/:page/sales/publication",
   requirePermission("website.publish"),
@@ -121,6 +160,7 @@ websiteDraftsRouter.post(
     if (!isWebsitePageKey(req.params.page) || !payload.success) throw badRequest("Invalid publication request");
     const { revision, publishedRevision, action } = payload.data;
     const publish = action === "publish";
+    if (publish && req.params.page === "club") await assertClubPricesMatchCheckout(revision);
     const result = await pool.query(
       `UPDATE website_drafts SET
          published_document = CASE WHEN $4 THEN document ELSE NULL END,

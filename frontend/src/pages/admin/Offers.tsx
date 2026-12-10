@@ -247,10 +247,11 @@ export default function Offers() {
       {
         id: "price",
         accessorFn: (offer) => offer.amountCents,
-        header: "What they pay",
+        header: "Main price",
         cell: ({ row }) => (
-          <span className="whitespace-nowrap font-semibold text-plum">
-            {priceSummary(row.original)}
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="whitespace-nowrap font-semibold text-plum">{priceSummary(row.original)}</span>
+            {row.original.basePriceActive === false && <Badge tone="slate">Retired</Badge>}
           </span>
         ),
       },

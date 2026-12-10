@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bumpSortWrites, installmentInput, nextUpsellStep, offerPricingErrors } from "./OfferEditor";
+import { bumpSortWrites, installmentInput, nextUpsellStep, offerPricingErrors, optionIsAvailable, pricingOptionLabel } from "./OfferEditor";
 
 describe("offer price validation", () => {
   it("shows a concrete error for a paid offer with no price", () => {
@@ -47,6 +47,21 @@ describe("payment count box", () => {
         installmentCount: installmentInput("1"),
       }),
     ).toEqual({ installmentCount: "Choose at least two payments." });
+  });
+});
+
+describe("payment option display", () => {
+  it("does not repeat a legacy installment amount alongside the configured payment amounts", () => {
+    expect(pricingOptionLabel({ label: "3 payments of $398", pricingType: "payment_plan", installmentCount: 3 })).toBe("3-payment plan");
+    expect(pricingOptionLabel({ label: "3 monthly payments", pricingType: "payment_plan", installmentCount: 3 })).toBe("3 monthly payments");
+  });
+
+  it("requires an active option within its sale window before allowing retirement of the main price", () => {
+    const now = Date.parse("2026-12-09T23:00:00Z");
+    expect(optionIsAvailable({ active: true, salesStartAt: "2026-12-09T23:00:00Z" }, now)).toBe(true);
+    expect(optionIsAvailable({ active: true, salesEndAt: "2026-12-09T23:00:00Z" }, now)).toBe(false);
+    expect(optionIsAvailable({ active: true, salesStartAt: "2026-12-10T23:00:00Z" }, now)).toBe(false);
+    expect(optionIsAvailable({ active: false }, now)).toBe(false);
   });
 });
 

@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import * as Tabs from "@radix-ui/react-tabs";
 import {
   ArrowDown,
@@ -17,6 +17,7 @@ import {
   BadgeDollarSign,
   BellRing,
   ClipboardList,
+  Copy,
   Eye,
   EyeOff,
   FileSignature,
@@ -91,6 +92,7 @@ import {
 } from "@/pages/admin/ui/friendly";
 import { openCheckoutPreview } from "@/components/checkout/checkoutPreview";
 import { CheckoutDescriptionEditor } from "@/components/checkout/CheckoutDescriptionEditor";
+import { tierIdFor } from "@/content/loungePricing";
 import OfferNotificationsTab from "@/pages/admin/OfferNotificationsTab";
 import OfferPaymentLinks from "@/pages/admin/OfferPaymentLinks";
 import OfferContractsTab from "@/pages/admin/OfferContractsTab";
@@ -161,6 +163,7 @@ function draftFrom(offer: OfferDetail): OfferDraft {
     thumbnailUrl: offer.thumbnailUrl,
     pricingType: offer.pricingType,
     amountCents: offer.amountCents,
+    basePriceActive: offer.basePriceActive !== false,
     depositCents: offer.depositCents ?? 0,
     minAmountCents: offer.minAmountCents,
     interval: offer.interval,
@@ -247,6 +250,7 @@ const FIELD_TAB: Record<string, TabKey> = {
   thumbnailUrl: "selling",
   pricingType: "price",
   amountCents: "price",
+  basePriceActive: "price",
   minAmountCents: "price",
   interval: "price",
   intervalCount: "price",
@@ -278,11 +282,15 @@ function MoneyInput({
   onChange,
   placeholder = "497",
   autoFocus,
+  ...labelProps
 }: {
   value: string;
   onChange: (raw: string) => void;
   placeholder?: string;
   autoFocus?: boolean;
+  id?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }) {
   return (
     <div className="relative">
@@ -293,6 +301,7 @@ function MoneyInput({
         $
       </span>
       <Input
+        {...labelProps}
         className="pl-8"
         inputMode="decimal"
         value={value}
@@ -418,17 +427,23 @@ function CadenceSelect({
 /* ── Screen ─────────────────────────────────────────────────────────────── */
 
 export default function OfferEditor() {
-  const params = useParams();
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const offerId = id && id !== "new" ? Number(id) : null;
+  return <OfferEditorForm key={id} offerId={offerId} initialTab={params.get("tab") === "price" ? "price" : "selling"} />;
+}
+
+function OfferEditorForm({ offerId, initialTab }: { offerId: number | null; initialTab: TabKey }) {
   const navigate = useNavigate();
-  const offerId = params.id && params.id !== "new" ? Number(params.id) : null;
 
   const [offer, setOffer] = useState<OfferDetail | null>(null);
   const [draft, setDraft] = useState<OfferDraft | null>(null);
   const [amountInput, setAmountInput] = useState("");
   const [minInput, setMinInput] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [tab, setTab] = useState<TabKey>("selling");
+  const [tab, setTab] = useState<TabKey>(initialTab);
   const [saving, setSaving] = useState(false);
+  const [copying, setCopying] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -607,7 +622,7 @@ export default function OfferEditor() {
         await adminCommerceApi.offerUpdate(offerId, draft);
         setErrors({});
         setDirty(false);
-        toast.success("Saved.");
+        toast.success(offer?.status === "published" ? "Changes saved to the live offer." : "Draft saved.");
         await refresh();
       }
       return true;
@@ -616,6 +631,26 @@ export default function OfferEditor() {
       return false;
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function createPricingDraft() {
+    if (!offer || saving || copying) return;
+    if (dirty && !(await confirm({
+      title: "Create a draft from the saved offer?",
+      description: "The draft starts with the saved prices. Creating it closes this editor and discards unsaved changes.",
+      confirmLabel: "Create draft",
+    }))) return;
+
+    setCopying(true);
+    try {
+      const copy = await adminCommerceApi.offerDuplicate(offer.id);
+      toast.success("Private pricing draft created.");
+      navigate(`/admin/offers/${copy.id}?tab=price`);
+    } catch (err) {
+      toast.error(commerceMessage(err, "offer"));
+    } finally {
+      setCopying(false);
     }
   }
 
@@ -754,7 +789,7 @@ export default function OfferEditor() {
         title={draft.title.trim() || "Your new offer"}
         description={
           offer
-            ? `${priceSummary({ ...draft, currency: offer.currency })} · ${webAddress("checkout", offer.slug)}`
+            ? `Checkout · ${webAddress("checkout", offer.slug)}`
             : "A price and a checkout page for something you've already made."
         }
         actions={
@@ -797,8 +832,8 @@ export default function OfferEditor() {
                   Put it live
                 </Button>
               ))}
-            <Button size="sm" onClick={() => void save()} disabled={saving || (!dirty && !!offer)}>
-              {saving ? "Saving…" : dirty || !offer ? "Save" : "Saved"}
+            <Button size="sm" onClick={() => void save()} disabled={saving || copying || (!dirty && !!offer)}>
+              {saving ? "Saving…" : dirty || !offer ? (live ? "Save live changes" : "Save draft") : "Saved"}
             </Button>
           </>
         }
@@ -860,7 +895,10 @@ export default function OfferEditor() {
               }}
               currency={offer?.currency ?? "usd"}
               offer={offer}
-              onChanged={() => void refresh()}
+              onChanged={refresh}
+              onCreatePricingDraft={live ? () => void createPricingDraft() : undefined}
+              copying={copying}
+              savingOffer={saving}
               confirm={confirm}
             />
             <OfferDeadlineCard
@@ -1160,6 +1198,9 @@ function PriceTab({
   currency,
   offer,
   onChanged,
+  onCreatePricingDraft,
+  copying,
+  savingOffer,
   confirm,
 }: {
   draft: OfferDraft;
@@ -1172,20 +1213,55 @@ function PriceTab({
   onMinInput: (raw: string) => void;
   currency: string;
   offer: OfferDetail | null;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
+  onCreatePricingDraft?: () => void;
+  copying: boolean;
+  savingOffer: boolean;
   confirm: Confirm;
 }) {
   const preview = pricePreview({ ...draft, currency });
+  const priceEditor = useRef<HTMLDivElement>(null);
+  const priceFields = useRef<HTMLDivElement>(null);
+  const phaseManaged = offer !== null && tierIdFor(offer.slug) !== null;
   const [depositInput, setDepositInput] = useState(centsToDollars(draft.depositCents ?? 0));
   useEffect(() => { if ((dollarsToCents(depositInput) ?? 0) !== (draft.depositCents ?? 0)) setDepositInput(centsToDollars(draft.depositCents ?? 0)); }, [draft.depositCents, depositInput]);
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1fr]">
-      <Card>
+      {offer && (
+        <div className="space-y-5 lg:col-span-2">
+          {onCreatePricingDraft && (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+                <div>
+                  <h2 className="font-display text-base text-ink">Test new pricing privately</h2>
+                  <p className="mt-1 max-w-xl text-sm text-ink-soft">
+                    Edit and preview prices in a separate draft. When the prices are ready, enter them on this live offer.
+                  </p>
+                </div>
+                <Button type="button" size="sm" variant="secondary" disabled={copying || savingOffer} onClick={onCreatePricingDraft}>
+                  <Copy />
+                  {copying ? "Creating…" : "Create pricing draft"}
+                </Button>
+              </div>
+            </Card>
+          )}
+          <AdditionalPricingOptions
+            offer={offer}
+            mainPrice={draft}
+            phaseManaged={phaseManaged}
+            onEditMain={() => (priceFields.current?.querySelector("input") ?? priceEditor.current)?.focus()}
+            onSetMainActive={(basePriceActive) => update({ basePriceActive })}
+            onChanged={onChanged}
+            confirm={confirm}
+          />
+        </div>
+      )}
+
+      <Card ref={priceEditor} tabIndex={-1} className="scroll-mt-24">
         <CardHeader
           icon={<BadgeDollarSign className="size-4" />}
-          title="How do they pay?"
-          subtitle="Pick one — you can change it until somebody buys"
+          title={phaseManaged ? "Reference price payment type" : "Main price payment type"}
         />
         <div className="space-y-2.5 p-5">
           {PRICING_CHOICES.map((choice) => {
@@ -1224,8 +1300,8 @@ function PriceTab({
 
       <div className="space-y-5">
         <Card>
-          <CardHeader title="The numbers" subtitle="Type dollars — we'll do the rest" />
-          <div className="grid gap-4 p-5">
+          <CardHeader title={phaseManaged ? "Reference price details" : "Main price details"} />
+          <div ref={priceFields} className="grid gap-4 p-5">
             {draft.pricingType === "one_time" && (
               <Field label="Price" error={errors.amountCents}>
                 <MoneyInput value={amountInput} onChange={onAmountInput} placeholder="3500" />
@@ -1326,18 +1402,20 @@ function PriceTab({
           className="rounded-2xl border border-plum-bright/40 bg-plum-bright/[0.10] px-5 py-4"
         >
           <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-lilac">
-            What the customer sees
+            Main price summary
           </p>
           <p className="mt-1.5 text-sm leading-relaxed text-ink">
-            {preview ?? "Fill in the numbers above and this will say exactly what they'll pay."}
+            {phaseManaged
+              ? "This offer uses pricing phases. Preview checkout to verify the active phase."
+              : draft.basePriceActive === false
+                ? "The main price is retired from checkout. Customers can choose an available payment option."
+                : preview ?? "Enter the price details to see the payment amounts."}
           </p>
         </div>
 
-        {offer ? (
-          <AdditionalPricingOptions offer={offer} onChanged={onChanged} confirm={confirm} />
-        ) : (
+        {!offer && (
           <Card>
-            <div className="p-5 text-sm text-ink-soft">Save this offer once to add another way to pay.</div>
+            <div className="p-5 text-sm text-ink-soft">Save this draft to add payment options.</div>
           </Card>
         )}
 
@@ -1367,6 +1445,7 @@ interface PricingOptionDraft {
   trialDays: number;
   recommended: boolean;
   active: boolean;
+  pricePhase: NonNullable<OfferPricingOption["pricePhase"]> | null;
 }
 
 function toLocalDateInput(value?: string | null): string {
@@ -1375,7 +1454,7 @@ function toLocalDateInput(value?: string | null): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-function pricingOptionDraft(option?: OfferPricingOption): PricingOptionDraft {
+function pricingOptionDraft(option?: OfferPricingOption, phaseManaged = false): PricingOptionDraft {
   return option
     ? {
         planTotal:option.planTotalCents ? centsToDollars(option.planTotalCents) : "",
@@ -1393,11 +1472,12 @@ function pricingOptionDraft(option?: OfferPricingOption): PricingOptionDraft {
         trialDays: option.trialDays,
         recommended: option.recommended,
         active: option.active,
+        pricePhase: option.pricePhase ?? null,
       }
     : {
         planTotal:"",balanceDueBy:"",
         label: "",
-        pricingType: "payment_plan",
+        pricingType: phaseManaged ? "subscription" : "payment_plan",
         amount: "",
         deposit: "",
         salesStart: "",
@@ -1405,26 +1485,72 @@ function pricingOptionDraft(option?: OfferPricingOption): PricingOptionDraft {
         minAmount: "",
         interval: "month",
         intervalCount: 1,
-        installmentCount: 3,
+        installmentCount: phaseManaged ? null : 3,
         trialDays: 0,
         recommended: false,
         active: true,
+        pricePhase: null,
       };
 }
 
-function AdditionalPricingOptions({ offer, onChanged, confirm }: {
+export function optionIsAvailable(
+  option: Pick<OfferPricingOption, "active" | "salesStartAt" | "salesEndAt">,
+  now: number,
+): boolean {
+  return option.active &&
+    (!option.salesStartAt || Date.parse(option.salesStartAt) <= now) &&
+    (!option.salesEndAt || Date.parse(option.salesEndAt) > now);
+}
+
+const PRICING_OPTION_AMOUNT = /[$€£]\s*\d/;
+
+export function pricingOptionLabel(
+  option: Pick<OfferPricingOption, "label" | "pricingType" | "installmentCount" | "balanceDueBy">,
+): string {
+  if (option.pricingType !== "payment_plan" || !PRICING_OPTION_AMOUNT.test(option.label)) return option.label;
+  return option.installmentCount && !option.balanceDueBy ? `${option.installmentCount}-payment plan` : "Payment plan";
+}
+
+function AdditionalPricingOptions({
+  offer, mainPrice, phaseManaged, onEditMain, onSetMainActive, onChanged, confirm,
+}: {
   offer: OfferDetail;
-  onChanged: () => void;
+  mainPrice: OfferDraft;
+  phaseManaged: boolean;
+  onEditMain: () => void;
+  onSetMainActive: (active: boolean) => void;
+  onChanged: () => Promise<void>;
   confirm: Confirm;
 }) {
   const [editing, setEditing] = useState<OfferPricingOption | null>(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<PricingOptionDraft>(() => pricingOptionDraft());
   const [saving, setSaving] = useState(false);
+  const live = offer.status === "published";
+  const mainActive = mainPrice.basePriceActive !== false;
+  const savedMainActive = offer.basePriceActive !== false;
+  const mainSummary = priceSummary({ ...mainPrice, currency: offer.currency });
+  const mainChanged = mainActive !== savedMainActive || mainSummary !== priceSummary(offer) || mainPrice.trialDays !== offer.trialDays;
+  const now = Date.now();
+  const availableOptions = offer.pricingOptions.filter((option) => optionIsAvailable(option, now));
+  const savedRecommendation = offer.pricingOptions.find((option) => option.recommended && option.active);
+  const planPreview = draft.pricingType === "payment_plan" && !draft.balanceDueBy
+    ? pricePreview({
+        pricingType: draft.pricingType,
+        currency: offer.currency,
+        amountCents: dollarsToCents(draft.amount) ?? 0,
+        depositCents: dollarsToCents(draft.deposit) ?? 0,
+        minAmountCents: 0,
+        interval: draft.interval,
+        intervalCount: draft.intervalCount,
+        installmentCount: draft.installmentCount,
+        trialDays: 0,
+      })
+    : null;
 
   function begin(option?: OfferPricingOption) {
     setEditing(option ?? null);
-    setDraft(pricingOptionDraft(option));
+    setDraft(pricingOptionDraft(option, phaseManaged));
     setOpen(true);
   }
 
@@ -1456,6 +1582,14 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
       toast.error("Give this payment option a short label.");
       return;
     }
+    if (phaseManaged && !editing && !draft.pricePhase) {
+      toast.error("Choose the pricing phase for this option.");
+      return;
+    }
+    if (draft.pricingType === "payment_plan" && PRICING_OPTION_AMOUNT.test(draft.label)) {
+      toast.error("Use a label such as 3 monthly payments. Checkout shows the amounts from the pricing fields.");
+      return;
+    }
     if (Object.keys(errors).length > 0) {
       toast.error(Object.values(errors)[0]);
       return;
@@ -1477,14 +1611,15 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
       recommended: draft.recommended,
       active: draft.active,
       sort: editing?.sort ?? offer.pricingOptions.length,
+      ...(phaseManaged && !editing ? { pricePhase: draft.pricePhase } : {}),
     };
     setSaving(true);
     try {
       if (editing) await adminCommerceApi.pricingOptionUpdate(offer.id, editing.id, input);
       else await adminCommerceApi.pricingOptionAdd(offer.id, input);
-      toast.success(editing ? "Payment option updated" : "Payment option added");
+      toast.success(live ? "Live payment option saved." : "Draft payment option saved.");
       setOpen(false);
-      onChanged();
+      await onChanged();
     } catch (err) {
       toast.error(commerceMessage(err, "payment option"));
     } finally {
@@ -1492,89 +1627,156 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
     }
   }
 
-  async function remove(option: OfferPricingOption) {
-    const ok = await confirm({
-      title: `Remove “${option.label}”?`,
-      description: "Existing orders keep their recorded totals. New customers will no longer see this way to pay.",
-      confirmLabel: "Remove option",
-      destructive: true,
-    });
-    if (!ok) return;
+  async function updateOption(option: OfferPricingOption, patch: { active: boolean } | { recommended: boolean }, message: string) {
+    if (saving) return;
+    setSaving(true);
     try {
-      await adminCommerceApi.pricingOptionDelete(offer.id, option.id);
-      toast.success("Payment option removed");
-      onChanged();
+      await adminCommerceApi.pricingOptionUpdate(offer.id, option.id, patch);
+      toast.success(message);
+      await onChanged();
     } catch (err) {
       toast.error(commerceMessage(err, "payment option"));
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function makeMainDefault() {
-    const recommended = offer.pricingOptions.find((option) => option.recommended);
-    if (!recommended) return;
-    try {
-      await adminCommerceApi.pricingOptionUpdate(offer.id, recommended.id, { recommended: false });
-      toast.success("The main price is recommended again");
-      onChanged();
-    } catch (err) {
-      toast.error(commerceMessage(err, "payment option"));
+  async function toggleOption(option: OfferPricingOption) {
+    if (option.active && live) {
+      const ok = await confirm({
+        title: `Retire “${pricingOptionLabel(option)}”?`,
+        description: "Checkout will hide this option immediately. Existing customers keep their agreed payments.",
+        confirmLabel: "Retire option",
+      });
+      if (!ok) return;
     }
+    await updateOption(option, { active: !option.active }, option.active ? "Payment option retired." : "Payment option restored.");
   }
 
   return (
     <Card>
       <CardHeader
         icon={<BadgeDollarSign className="size-4" />}
-        title="Other ways to pay"
-        subtitle="Put a pay-in-full and payment-plan choice on one checkout"
-        action={<Button type="button" size="sm" variant="secondary" onClick={() => begin()}><Plus /> Add option</Button>}
+        title="Checkout payment options"
+        action={<Button type="button" size="sm" variant="secondary" disabled={saving} onClick={() => begin()}><Plus /> Add payment option</Button>}
       />
-      <div className="space-y-2 p-5 pt-0">
-        <div className="flex min-h-12 items-center gap-3 rounded-xl border border-gold/30 bg-gold/[0.06] px-4 py-2.5">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink">Main price</p>
-            <p className="text-xs text-ink-soft">{priceSummary(offer)}</p>
+      <div className="space-y-3 p-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-gold/30 bg-gold/[0.06] px-4 py-3">
+          <div className="min-w-0 flex-1 basis-40">
+            <p className="text-sm font-semibold text-ink">{phaseManaged ? "Reference price" : "Main price"}</p>
+            <p className="mt-0.5 text-xs text-ink-soft">{mainSummary}</p>
           </div>
-          {!offer.pricingOptions.some((option) => option.recommended) ? (
-            <Badge tone="gold">Recommended</Badge>
-          ) : (
-            <Button type="button" size="sm" variant="ghost" onClick={() => void makeMainDefault()}>Recommend</Button>
+          {phaseManaged && <Badge tone="slate">Phase pricing</Badge>}
+          {mainChanged && <Badge tone="slate">Save required</Badge>}
+          {!phaseManaged && (
+            <>
+              {!mainActive && <Badge tone="slate">Retired</Badge>}
+              {mainActive && !savedRecommendation && <Badge tone="gold">Recommended</Badge>}
+              {mainActive && savedMainActive && savedRecommendation && (
+                <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={() => void updateOption(
+                  savedRecommendation, { recommended: false }, "Main price recommended.",
+                )}>
+                  Recommend main price
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={saving || (mainActive && availableOptions.length === 0)}
+                onClick={() => onSetMainActive(!mainActive)}
+              >
+                {mainActive ? "Retire main price" : "Restore main price"}
+              </Button>
+            </>
           )}
+          <Button type="button" size="sm" variant="secondary" onClick={onEditMain}><Pencil />{phaseManaged ? "Edit reference price" : "Edit main price"}</Button>
         </div>
-        {offer.pricingOptions.map((option) => (
-          <div key={option.id} className="flex min-h-12 items-center gap-3 rounded-xl border border-hairline px-4 py-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-ink">{option.label}</p>
-              <p className="text-xs text-ink-soft">{option.balanceDueBy && option.planTotalCents ? `${centsToDollars(option.planTotalCents)} ${option.currency.toUpperCase()} total; monthly payments calculated at enrollment, paid by ${option.balanceDueBy.slice(0,10)}` : priceSummary(option)}</p>
-              {(option.salesStartAt || option.salesEndAt) && <p className="text-xs text-ink-soft">Available {option.salesStartAt ? new Date(option.salesStartAt).toLocaleString() : "now"} until {option.salesEndAt ? new Date(option.salesEndAt).toLocaleString() : "no closing date"}</p>}
+        {!phaseManaged && mainActive && availableOptions.length === 0 && (
+          <p className="text-xs text-ink-soft">Add an available payment option before retiring the main price.</p>
+        )}
+        {offer.pricingOptions.map((option) => {
+          const label = pricingOptionLabel(option);
+          const preview = option.pricingType === "payment_plan" ? pricePreview(option) : null;
+          const total = option.balanceDueBy && option.planTotalCents
+            ? `${money(option.planTotalCents, option.currency)} total, paid by ${option.balanceDueBy.slice(0, 10)}`
+            : preview ?? priceSummary(option);
+          return (
+            <div key={option.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-hairline px-4 py-3">
+              <div className="min-w-0 flex-1 basis-40">
+                <p className="text-sm font-semibold text-ink">{label}</p>
+                <p className="mt-0.5 text-xs text-ink-soft">{total}</p>
+                {(option.salesStartAt || option.salesEndAt) && (
+                  <p className="text-xs text-ink-soft">
+                    Available {option.salesStartAt ? new Date(option.salesStartAt).toLocaleString() : "now"} until {option.salesEndAt ? new Date(option.salesEndAt).toLocaleString() : "no closing date"}
+                  </p>
+                )}
+              </div>
+              {option.pricePhase && <Badge tone="slate">{option.pricePhase === "founding" ? "Founding" : "Standard"}</Badge>}
+              {option.recommended && option.active && <Badge tone="gold">Recommended</Badge>}
+              {!option.active && <Badge tone="slate">Retired</Badge>}
+              {option.active && !option.recommended && (
+                <Button type="button" size="sm" variant="ghost" disabled={saving} aria-label={`Recommend ${label}`} onClick={() => void updateOption(
+                  option, { recommended: true }, "Payment option recommended.",
+                )}>
+                  Recommend
+                </Button>
+              )}
+              <Button type="button" size="sm" variant="ghost" disabled={saving} aria-label={`${option.active ? "Retire" : "Restore"} ${label}`} onClick={() => void toggleOption(option)}>
+                {option.active ? "Retire" : "Restore"}
+              </Button>
+              <Button type="button" size="sm" variant="secondary" disabled={saving} aria-label={`Edit ${label}`} onClick={() => begin(option)}><Pencil /> Edit</Button>
             </div>
-            {option.recommended && <Badge tone="gold">Recommended</Badge>}
-            {!option.active && <Badge tone="slate">Hidden</Badge>}
-            <Button type="button" size="iconSm" variant="ghost" aria-label={`Edit ${option.label}`} onClick={() => begin(option)}><Pencil /></Button>
-            <Button type="button" size="iconSm" variant="dangerGhost" aria-label={`Remove ${option.label}`} onClick={() => void remove(option)}><Trash2 /></Button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <Modal
         open={open}
         onOpenChange={setOpen}
         title={editing ? "Edit payment option" : "Add another way to pay"}
-        description="Customers choose between these options before entering their card."
+        description={live
+          ? "Saving this option updates the live offer. Use a pricing draft to test changes privately."
+          : "Save this option to include it in the draft checkout preview."}
         footer={
           <>
             <Button type="button" size="sm" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" size="sm" form="pricing-option-form" disabled={saving}>{saving ? "Saving…" : "Save option"}</Button>
+            <Button type="submit" size="sm" form="pricing-option-form" disabled={saving}>{saving ? "Saving…" : live ? "Save live option" : "Save option"}</Button>
           </>
         }
       >
         <form id="pricing-option-form" className="space-y-4" onSubmit={submit}>
-          <Field label="Label" hint="shown beside the price">
-            <Input value={draft.label} onChange={(e) => setDraft((current) => ({ ...current, label: e.target.value }))} placeholder="6 monthly payments" autoFocus />
+          <Field label="Label" hint="Checkout displays the payment amounts beside this label.">
+            <Input value={draft.label} onChange={(e) => setDraft((current) => ({ ...current, label: e.target.value }))} placeholder={phaseManaged ? "Monthly membership" : "6 monthly payments"} autoFocus />
           </Field>
-          <Field label="Payment style">
-            <select className={selectStyles} value={draft.pricingType} onChange={(e) => choose(e.target.value as PricingType)}>
-              {PRICING_CHOICES.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+          {phaseManaged && !editing && (
+            <Field label="Pricing phase" hint="This option is available in the selected Lounge pricing phase.">
+              <select
+                className={selectStyles}
+                value={draft.pricePhase ?? ""}
+                required
+                onChange={(e) => {
+                  const phase = e.target.value;
+                  setDraft((current) => ({
+                    ...current,
+                    pricePhase: phase === "founding" || phase === "standard" ? phase : null,
+                  }));
+                }}
+              >
+                <option value="">Choose a phase</option>
+                <option value="founding">Founding</option>
+                <option value="standard">Standard</option>
+              </select>
+            </Field>
+          )}
+          <Field label="Payment style" hint={phaseManaged && editing ? "Add a new option to sell with a different payment style." : undefined}>
+            <select className={selectStyles} value={draft.pricingType} disabled={phaseManaged && Boolean(editing)} onChange={(e) => choose(e.target.value as PricingType)}>
+              {phaseManaged ? (
+                <>
+                  <option value="one_time">Pay in full annually</option>
+                  <option value="subscription">Monthly subscription</option>
+                </>
+              ) : PRICING_CHOICES.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
             </select>
           </Field>
           {draft.pricingType !== "free" && draft.pricingType !== "pwyw" && (
@@ -1585,7 +1787,7 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
           {draft.pricingType === "pwyw" && (
             <Field label="Minimum amount"><MoneyInput value={draft.minAmount} onChange={(minAmount) => setDraft((current) => ({ ...current, minAmount }))} /></Field>
           )}
-          {(draft.pricingType === "subscription" || draft.pricingType === "payment_plan") && (
+          {!phaseManaged && (draft.pricingType === "subscription" || draft.pricingType === "payment_plan") && (
             <CadenceSelect
               label="How far apart?"
               interval={draft.interval}
@@ -1603,9 +1805,13 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
             <Field label="Number of payments" hint={draft.balanceDueBy ? "Calculated automatically for each enrollment when a fixed total and payoff date are set." : "Include the deposit: a deposit plus 6 regular payments is 7 payments"}>
               <Input type="number" min={2} max={60} value={draft.installmentCount ?? ""} onChange={(e) => setDraft((current) => ({ ...current, installmentCount: installmentInput(e.target.value) }))} />
             </Field>
+            {planPreview && <p aria-live="polite" className="rounded-lg border border-hairline bg-cream/50 px-3 py-2 text-sm text-ink">{planPreview}</p>}
             </>
           )}
-          {draft.pricingType === "subscription" && (
+          {phaseManaged && draft.pricingType === "subscription" && (
+            <p className="text-sm text-ink-soft">Payments recur monthly with a six-month minimum.</p>
+          )}
+          {!phaseManaged && draft.pricingType === "subscription" && (
             <Field label="Free trial days"><Input type="number" min={0} max={365} value={draft.trialDays} onChange={(e) => setDraft((current) => ({ ...current, trialDays: Math.min(365, Math.max(0, Number(e.target.value) || 0)) }))} /></Field>
           )}
           <Field label="Available from (optional)" hint={"Times use your browser timezone: " + Intl.DateTimeFormat().resolvedOptions().timeZone}>
@@ -1615,11 +1821,11 @@ function AdditionalPricingOptions({ offer, onChanged, confirm }: {
             <Input type="datetime-local" value={draft.salesEnd} onChange={(e) => setDraft((current) => ({ ...current, salesEnd: e.target.value }))} />
           </Field>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-hairline px-3 text-sm font-medium text-ink">
-            <input type="checkbox" className="size-4 rounded border-hairline text-plum" checked={draft.recommended} onChange={(e) => setDraft((current) => ({ ...current, recommended: e.target.checked }))} />
+            <input type="checkbox" className="size-4 rounded border-hairline text-plum" checked={draft.recommended && draft.active} disabled={!draft.active} onChange={(e) => setDraft((current) => ({ ...current, recommended: e.target.checked }))} />
             Recommend and preselect this option
           </label>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-hairline px-3 text-sm font-medium text-ink">
-            <input type="checkbox" className="size-4 rounded border-hairline text-plum" checked={draft.active} onChange={(e) => setDraft((current) => ({ ...current, active: e.target.checked }))} />
+            <input type="checkbox" className="size-4 rounded border-hairline text-plum" checked={draft.active} onChange={(e) => setDraft((current) => ({ ...current, active: e.target.checked, recommended: e.target.checked && current.recommended }))} />
             Show this option at checkout
           </label>
         </form>

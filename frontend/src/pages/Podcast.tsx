@@ -289,12 +289,16 @@ function EpisodeCard({
 
 function EpisodePage({ show, episode }: { show: PublicPodcast; episode: PublicPodcastEpisode }) {
   const { head, accent } = splitEpisodeTitle(episode.title);
+  const summary = episode.description.trim().slice(0, 300);
+  const description = summary && summary !== show.description.trim().slice(0, 300)
+    ? summary
+    : `Listen to “${episode.title}” from ${show.title}. ${episodeMeta(episode)}`.trim();
 
   return (
     <>
       <Seo
         title={`${episode.title} | ${show.title}`}
-        description={episode.description.slice(0, 300)}
+        description={description}
         image={episode.coverImage || show.coverImage || undefined}
         type="article"
         author={show.author || undefined}

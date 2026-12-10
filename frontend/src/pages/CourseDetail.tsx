@@ -84,7 +84,11 @@ export default function CourseDetail({ slugOverride }: { slugOverride?: string }
       .replace('<span class="btn" aria-disabled="true">Checkout opens after approval</span>', purchase);
     return (
       <>
-        <Seo title="Private Practice Protection Pack: 2027 Expanded Edition" canonicalPath="/courses/private-practice-protection-pack" />
+        <Seo
+          title="Private Practice Protection Pack: 2027 Expanded Edition"
+          description="Bring your clinical, financial, privacy and administrative paperwork together with customizable private practice resources for mental health professionals."
+          canonicalPath="/courses/private-practice-protection-pack"
+        />
         <div className="protection-edition-preview" dangerouslySetInnerHTML={{ __html: asset }} />
       </>
     );
