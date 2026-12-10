@@ -1669,6 +1669,21 @@ export async function sendDueEmail(
         await client.query("COMMIT");
         return {outcome:"exited",detail:"Another active sales sequence",sequenceId:subscription.sequence_id,contactId:subscription.contact_id};
       }
+      if (sequence.sales_family === "club") {
+        // A local calendar day can be 23 hours long. Measure from the actual
+        // preceding promotion, including when a worker delivered it late.
+        const recent = await client.query<{ eligible_at: Date }>(
+          `SELECT last_sales_sent_at + interval '24 hours' AS eligible_at
+             FROM quiz_followup_state
+            WHERE contact_id = $1 AND last_sales_sent_at > $2::timestamptz - interval '24 hours'`,
+          [subscription.contact_id, now]
+        );
+        if (recent.rows[0]) {
+          await client.query("UPDATE sequence_subscriptions SET next_send_at=$2,updated_at=now() WHERE id=$1", [subscription.id, recent.rows[0].eligible_at]);
+          await client.query("COMMIT");
+          return { outcome: "not_due", detail: "Club promotions must be at least 24 hours apart", sequenceId: subscription.sequence_id, contactId: subscription.contact_id };
+        }
+      }
       const today=(await client.query(`SELECT 1 FROM quiz_followup_state WHERE contact_id=$1 AND (last_sales_sent_at AT TIME ZONE 'America/Los_Angeles')::date=($2::timestamptz AT TIME ZONE 'America/Los_Angeles')::date`,[subscription.contact_id,now])).rows[0];
       if (today) {
         await client.query("UPDATE sequence_subscriptions SET next_send_at=$2,updated_at=now() WHERE id=$1",[subscription.id,new Date(now.getTime()+24*60*60*1000)]);
