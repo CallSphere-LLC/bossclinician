@@ -33,8 +33,11 @@ BEGIN
       ('the-lounge-vip', 'vip', 'the-lounge-vip')
     ) AS t(offer_slug, tier_slug, sequence_slug)
   LOOP
-    SELECT id, description INTO STRICT target_offer, old_checkout
+    SELECT id, description INTO target_offer, old_checkout
       FROM offers WHERE slug = tier.offer_slug FOR UPDATE;
+    IF NOT FOUND THEN
+      CONTINUE;
+    END IF;
     FOR benefit IN
       SELECT * FROM (VALUES
         ('audit-proof-ce', 'audit-proof-your-practice-on-demand'),
@@ -77,10 +80,10 @@ BEGIN
        WHERE id = target_offer;
     END IF;
 
-    SELECT e.id, e.body_md INTO STRICT welcome
+    SELECT e.id, e.body_md INTO welcome
       FROM sequence_emails e JOIN email_sequences s ON s.id=e.sequence_id
      WHERE s.slug=tier.sequence_slug AND e.position=1 FOR UPDATE OF e;
-    IF position(heading IN welcome.body_md) = 0 THEN
+    IF FOUND AND position(heading IN welcome.body_md) = 0 THEN
       IF welcome.body_md LIKE '<!--bc:rich-email-->%' THEN
         anchor := '<p>Excited to support you,</p>';
         section := '<p><strong>' || heading || '</strong></p><p>' || intro ||
