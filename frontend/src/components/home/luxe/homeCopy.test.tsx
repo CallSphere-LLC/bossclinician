@@ -30,7 +30,7 @@ describe("home page copy (row 245)", () => {
     const html = render(<LuxeOffers />);
     expect(html).toContain("there’s support for your next step.");
     expect(html).toContain("You want a practice of your own.");
-    expect(html).toContain("You already own the practice.");
+    expect(html).toContain("Business coaching for established mental health private practice owners");
     expect(html).toContain("You’re preparing to hire, or you already have a team.");
     expect(html).toContain("Start your private practice while still covering your bills");
     expect(html).toContain("Build a plan to pay yourself consistently and make room for time away from sessions.");
@@ -43,7 +43,7 @@ describe("home page copy (row 245)", () => {
   it("adds the Picture this block and a separate retreat feature", () => {
     expect(render(<HomePictureThis />)).toContain("What It Looks Like When the Practice Fits Your Life.");
     const retreat = render(<HomeRetreatFeature />);
-    expect(retreat).toContain("For the woman behind the provider role.");
+    expect(retreat).toContain("private villa in Ubud, Bali");
     expect(retreat).toMatch(/href="\/retreats"[^>]*>.*Explore FlourisHealer Retreats/s);
   });
 });

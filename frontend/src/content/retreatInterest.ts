@@ -21,9 +21,9 @@ export const RETREAT_INTEREST_CONSENT =
 
 export const upcomingRetreats = {
   seo: {
-    title: "Upcoming Retreats for Women Therapists | FlourisHealer",
+    title: "Upcoming Retreats for Women in Helping Professions | FlourisHealer",
     description:
-      "Upcoming FlourisHealer retreats hosted by Yvette Howard, LCSW, for women in mental health and wellness, with a sign-up to hear when new retreats are announced.",
+      "Explore FlourisHealer retreats with Yvette Howard, LCSW, for therapists, social workers, and women in healthcare and wellness. See upcoming dates and destinations.",
   },
   hero: {
     brand: "FLOURISHEALER RETREATS",

@@ -64,7 +64,7 @@ const OFFERS: readonly Offer[] = [
     name: "The Lounge",
     tagline: "Build a Financially Secure Practice Without Relying on a Packed Caseload.",
     desc: [
-      "You already own the practice. Now you want to understand what needs to change so your income and schedule feel more sustainable.",
+      "Business coaching for established mental health private practice owners who want steadier referrals, stronger finances, and time away from sessions.",
     ],
     audience: "For: The Established Practice Owner",
     help: "Build a plan to pay yourself consistently and make room for time away from sessions.",

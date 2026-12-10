@@ -193,8 +193,7 @@ export const footer = {
       primary: { label: "Watch the Free Freedom Masterclass", to: "/freedom-masterclass" },
     },
     "/retreats": {
-      // The reservation band on /retreats (pages/Retreats.tsx, id="reserve").
-      primary: { label: "Explore Room Options", href: "#reserve" },
+      primary: { label: "Reserve My Private Suite", to: "/checkout/bali-private-room" },
       secondary: { label: "Talk With Yvette About the Retreat", href: "https://tidycal.com/profitwithyvette/retreat" },
     },
   } satisfies Record<string, FooterNextStep>,

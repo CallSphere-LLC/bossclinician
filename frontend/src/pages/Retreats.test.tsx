@@ -28,9 +28,9 @@ describe("retreat page, 21 Nov 2026 website handoff (row 245 section 10, row 247
       "FLOURISHEALER RETREATS",
       "Release. Restore. Reconnect.",
       "<h1>You Spend Your Days Making Room for Other People.<em>This Is Time Set Aside for You.</em></h1>",
-      "A six-day, five-night Bali retreat for women in mental health and wellness",
+      "A six-day, five-night Bali retreat for women in helping professions",
       "June 15–20, 2027 • Ubud, Bali",
-      "Explore the Retreat",
+      "Reserve My Private Suite",
       "Have Questions? Talk With Yvette",
     ];
     let previous = -1;
