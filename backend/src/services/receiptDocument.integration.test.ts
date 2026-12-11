@@ -340,7 +340,8 @@ describeDb("receipts for one-off orders (integration)", () => {
     const { clearSettingsCache } = await import("./settings");
     clearSettingsCache();
     const withoutLogo = await receipts.loadReceiptDocument({ orderId }, { memberId });
-    expect(withoutLogo?.view.logoDataUri).toBeUndefined();
+    // An unreadable upload falls back to the bundled brand logo, never the broken file.
+    expect(withoutLogo?.view.logoDataUri).toBe((await import("./documentBrand")).brandLogo()?.dataUri);
     expect(receipts.renderReceipt(withoutLogo!.view)).not.toContain("<img");
     expect((await receipts.renderReceiptPdf(withoutLogo!)).subarray(0, 5).toString("latin1")).toBe("%PDF-");
   });
