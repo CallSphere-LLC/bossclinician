@@ -1,5 +1,5 @@
--- 270_retire_private_practice_planner.sql
--- PRODUCTION RELEASE ONLY, and only in the same release that publishes Business Essentials (269).
+-- 276_retire_private_practice_planner.sql
+-- PRODUCTION RELEASE ONLY, and only in the same release that publishes Business Essentials (275).
 -- Yvette 2026-12-10 7:07 PM PST: "unpublish the older $39 Private Practice Planner
 -- from public sale once the new Business Essentials collection goes live".
 --
@@ -23,7 +23,7 @@ UPDATE offers SET status = 'archived', updated_at = now()
  WHERE slug = 'the-private-practice-planner' AND status <> 'archived';
 
 INSERT INTO redirects (from_path, to_path, status_code, note)
-SELECT v.from_path, '/business-essentials', 301, 'Retired $39 Private Practice Planner (migration 270)'
+SELECT v.from_path, '/business-essentials', 301, 'Retired $39 Private Practice Planner (migration 276)'
   FROM (VALUES
     ('/checkout/the-private-practice-planner'),
     ('/courses/the-private-practice-planner'),
@@ -38,4 +38,4 @@ COMMIT;
 
 -- Rollback (if ever needed):
 --   UPDATE offers   SET status='published' WHERE slug='the-private-practice-planner';
---   DELETE FROM redirects WHERE note = 'Retired $39 Private Practice Planner (migration 270)';
+--   DELETE FROM redirects WHERE note = 'Retired $39 Private Practice Planner (migration 276)';

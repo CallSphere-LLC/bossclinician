@@ -1,4 +1,4 @@
--- 269_business_essentials.sql
+-- 275_business_essentials.sql
 -- Boss Clinician Business Essentials (Yvette 2026-12-08 / 2026-12-10).
 --   Planner $37  -> product business-planner-2027   (download: protected Planner PDF)
 --   Tracker $97  -> product business-tracker        (download: Quick-Start Guide PDF
