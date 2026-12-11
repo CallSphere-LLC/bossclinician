@@ -142,7 +142,7 @@ export async function sendMailStrict(input: SendMailInput): Promise<{ messageId:
   const info = await t.sendMail({
     from: input.from || env.smtp.from,
     to: input.to,
-    replyTo: input.replyTo || undefined,
+    replyTo: input.replyTo || env.smtp.replyTo || undefined,
     subject: input.subject,
     text: input.text,
     html: input.html ?? `<p>${input.text}</p>`,

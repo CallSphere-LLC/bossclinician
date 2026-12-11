@@ -142,6 +142,9 @@ export const env = {
     user: process.env.SMTP_USER ?? "",
     pass: process.env.SMTP_PASS ?? "",
     from: process.env.SMTP_FROM ?? "Boss Clinician <no-reply@bossclinician.com>",
+    // Optional default Reply-To for mail sent without one (receipts, password
+    // resets): the From domain may have no mailbox of its own. Unset = none.
+    replyTo: (process.env.SMTP_REPLY_TO ?? "").trim(),
   },
   notifyEmail: process.env.NOTIFY_EMAIL ?? "",
 
