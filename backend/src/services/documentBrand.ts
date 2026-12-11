@@ -13,15 +13,16 @@ import type { ReceiptLogo } from "./receiptLogo";
  */
 
 export const DOC = {
-  navy: "#313D5A",
-  plum: "#5C457D",
-  gold: "#C9A84C",
-  goldDeep: "#8A6A1F",
-  cream: "#F7F2EB",
-  ink: "#1E1828",
-  body: "#3E364A",
-  muted: "#6B6478",
-  rule: "#E6DED2",
+  // One standard with the emails: values from email/standardSignature.ts (the retreat shell).
+  navy: "#2a1a3e",
+  plum: "#76501b",
+  gold: "#b8913f",
+  goldDeep: "#76501b",
+  cream: "#f6f1ea",
+  ink: "#2a1a3e",
+  body: "#2a1a3e",
+  muted: "#5b5068",
+  rule: "#e8e0d4",
   paid: "#2F6B4F",
   paidTint: "#EAF3EE",
   due: "#8A5A12",

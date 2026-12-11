@@ -1,3 +1,4 @@
+import { standardSignatureHtml } from "../email/standardSignature";
 import crypto from "crypto";
 import type Stripe from "stripe";
 import type { PoolClient } from "pg";
@@ -890,17 +891,11 @@ export function retreatEmailHtml(input: RetreatEmailShell): string {
     : input.supportEmail
       ? `<br>Questions? Reply to this email or write to <a href="mailto:${escapeHtml(input.supportEmail)}" style="color:${LINK};">${escapeHtml(input.supportEmail)}</a>.`
       : `<br>Questions? Reply to this email.`;
-  const signature =
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:30px 0 0;"><tr>` +
-    `<td width="120" valign="top" style="width:120px;padding:20px 16px 0 0;border-top:1px solid ${GOLD};">` +
-    `<img src="${escapeHtml(retreatEmailLogoUrl())}" width="120" alt="Boss Clinician" style="display:block;border:0">` +
-    `</td>` +
-    `<td valign="top" style="padding:20px 0 0;border-top:1px solid ${GOLD};font-family:${SANS};font-size:13px;line-height:1.6;color:${SOFT};">` +
-    `<strong style="font-size:14px;color:${INK};">${escapeHtml(SIGNATURE_NAME)}</strong>` +
-    `<br>On behalf of ${escapeHtml(SIGNATURE_BEHALF)}` +
-    `<br>Boss Clinician &middot; <a href="${BRAND_SITE}" style="color:${LINK};">bossclinician.com</a>` +
-    support +
-    `</td></tr></table>`;
+  const signature = standardSignatureHtml({
+    logoUrl: retreatEmailLogoUrl(),
+    siteUrl: BRAND_SITE,
+    support: owner ? "none" : input.supportEmail || "reply",
+  });
 
   return [
     `<!doctype html>`,

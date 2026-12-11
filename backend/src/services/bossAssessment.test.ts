@@ -138,7 +138,7 @@ describe("bossAssessmentEmail", () => {
 
   it("uses the standard frame without adding promotional buttons or links", () => {
     const { text, html } = render();
-    expect([...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["https://site.test", "https://site.test", "https://site.test"]);
+    expect([...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["https://www.bossclinician.com", "https://site.test"]);
     expect(text).not.toMatch(/https?:\/\//);
     expect(html).toContain('max-width:600px');
     expect(html).toContain('font-size:16px');

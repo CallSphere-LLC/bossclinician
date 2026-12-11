@@ -23,7 +23,7 @@ const plain = [
 
 describe("brandedEmailHtml", () => {
   it("frames plain paragraphs with the logo, every word, the link and a preheader", () => {
-    const html = brandedEmailHtml({ bodyHtml: plain, subject: "Confirm your email address", preheader: "Confirm your email.", siteUrl: SITE });
+    const html = brandedEmailHtml({ bodyHtml: plain, subject: "Confirm your email address", heading: "Confirm your email address", preheader: "Confirm your email.", siteUrl: SITE });
     expect(html).toContain("<!doctype html>");
     expect(html).toContain('data-bc-shell="1"');
     expect(html).toContain(BRAND_LOGO_URL);
@@ -31,7 +31,8 @@ describe("brandedEmailHtml", () => {
     expect(html).toContain("Hi Sample,");
     expect(html).toContain('href="https://www.bossclinician.com/verify-email?token=abc"');
     expect(html).toContain("<title>Confirm your email address</title>");
-    expect(html).toContain(">Confirm your email.&#8203;");
+    expect(html).toContain(">Confirm your email.</div>");
+    expect(html).toContain("Confirm your email address</h1>");
   });
 
   it("ends with the standard signature exactly once and drops the body's own sign-off", () => {
@@ -89,5 +90,14 @@ describe("preheaderFrom", () => {
   it("skips the greeting and bare links", () => {
     expect(preheaderFrom("Hi Sample,\n\nhttps://x.test/verify\n\nYou're all set.")).toBe("You're all set.");
     expect(preheaderFrom("")).toBe("");
+  });
+});
+
+describe("headingFromSubject", () => {
+  it("keeps words, drops amounts, order numbers and review prefixes", async () => {
+    const { headingFromSubject } = await import("./brandShell");
+    expect(headingFromSubject("Your receipt (order #1) — $5.00")).toBe("Your receipt");
+    expect(headingFromSubject("[Review sample] Welcome to The Lounge")).toBe("Welcome to The Lounge");
+    expect(headingFromSubject("Payment plan defaulted: $40 outstanding")).toBe("");
   });
 });

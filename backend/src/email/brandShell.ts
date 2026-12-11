@@ -15,26 +15,36 @@
  * returned untouched, so nothing is ever framed twice.
  */
 
+import {
+  BRAND_SITE,
+  SIGNATURE_BEHALF,
+  SIGNATURE_NAME,
+  STANDARD_SIGNATURE,
+  STD,
+  standardButtonHtml,
+  standardHeadingHtml,
+  standardSignatureHtml,
+} from "./standardSignature";
+
+export { SIGNATURE_BEHALF, SIGNATURE_NAME, STANDARD_SIGNATURE };
+
+/** The site palette names, mapped onto the one email standard. */
 export const BRAND = {
-  navy: "#313D5A",
-  plum: "#5C457D",
-  gold: "#C9A84C",
-  goldDeep: "#7A5A1E",
-  cream: "#F7F2EB",
-  ink: "#1E1828",
-  body: "#3E3748",
-  muted: "#6F6878",
-  hairline: "#E8E0D4",
-  card: "#FFFFFF",
+  navy: STD.ink,
+  plum: STD.link,
+  gold: STD.gold,
+  goldDeep: STD.link,
+  cream: STD.page,
+  ink: STD.ink,
+  body: STD.ink,
+  muted: STD.muted,
+  hairline: STD.hairline,
+  card: STD.card,
 } as const;
 
-export const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-export const SERIF = "Georgia, 'Times New Roman', Times, serif";
-export const BRAND_LOGO_URL = "https://www.bossclinician.com/images/boss-clinician-logo.png";
-export const SIGNATURE_NAME = "Boss Clinician AI Assistant";
-export const SIGNATURE_BEHALF = "Yvette Howard, LCSW";
-/** The standard signature, as one line. Appears exactly once in every framed email. */
-export const STANDARD_SIGNATURE = `${SIGNATURE_NAME}, on behalf of ${SIGNATURE_BEHALF}`;
+export const SANS = STD.sans;
+export const SERIF = STD.serif;
+export const BRAND_LOGO_URL = `${BRAND_SITE}/images/boss-clinician-logo.png`;
 
 function escapeAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -55,12 +65,7 @@ export function isAlreadyLaidOut(html: string): boolean {
 }
 
 function button(href: string, label: string): string {
-  return (
-    `<table role="presentation" data-bc-btn="1" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 26px;">` +
-    `<tr><td align="center" bgcolor="${BRAND.navy}" style="border-radius:8px;background-color:${BRAND.navy};">` +
-    `<a href="${href}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:15px;` +
-    `font-weight:700;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:8px;">${label}</a></td></tr></table>`
-  );
+  return standardButtonHtml(href, label);
 }
 
 /** A paragraph that holds one link and nothing else is the action of the email. */
@@ -88,7 +93,7 @@ export function stripTrailingSignOff(html: string): string {
 export function styleBody(html: string): string {
   const td = `font-family:${SANS};font-size:15px;line-height:1.5;color:${BRAND.body};border-bottom:1px solid ${BRAND.hairline};`;
   return html
-    .replace(/<p>/gi, `<p style="margin:0 0 18px;font-family:${SANS};font-size:16px;line-height:1.65;color:${BRAND.body};">`)
+    .replace(/<p>/gi, `<p style="margin:0 0 16px;font-family:${SANS};font-size:16px;line-height:1.6;color:${BRAND.ink};">`)
     .replace(/<h([1-3])>/gi, (_m, n: string) =>
       `<h${n} style="margin:8px 0 14px;font-family:${SERIF};font-size:${n === "1" ? 26 : n === "2" ? 22 : 18}px;line-height:1.3;font-weight:700;color:${BRAND.navy};">`)
     .replace(/<a\s+href="([^"]+)"\s*>/gi, (_m, href: string) =>
@@ -132,6 +137,10 @@ export interface BrandedEmailInput {
   unsubscribeUrl?: string;
   /** Why the reader got this; defaults to the account line. */
   reason?: string;
+  /** The heading above the gold rule, as in the retreat emails. */
+  heading?: string;
+  /** "reply" (default), "none" for owner mail, or a support address. */
+  support?: string;
 }
 
 /** Builds the branded document. A full document passed in is returned unchanged. */
@@ -157,43 +166,19 @@ export function brandedEmailHtml(input: BrandedEmailInput): string {
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>${escapeText(input.subject || "Boss Clinician")}</title>
-<style>
-  @media only screen and (max-width: 620px) {
-    .bc-card { padding: 28px 22px 26px !important; }
-    .bc-outer { padding: 20px 10px 28px !important; }
-  }
-</style>
 </head>
-<body style="margin:0;padding:0;background-color:${BRAND.cream};-webkit-text-size-adjust:100%;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${preheader}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BRAND.cream}" style="background-color:${BRAND.cream};">
-<tr><td align="center" class="bc-outer" style="padding:20px 16px 40px;">
-  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
-    <tr><td align="center" style="padding:0 0 14px;">
-      <a href="${escapeAttr(site)}" target="_blank" style="text-decoration:none;">
-        <img src="${BRAND_LOGO_URL}" width="168" alt="Boss Clinician" style="display:block;width:168px;max-width:60%;height:auto;border:0;font-family:${SERIF};font-size:24px;font-weight:700;color:${BRAND.navy};">
-      </a>
-    </td></tr>
-    <tr><td bgcolor="${BRAND.card}" style="background-color:${BRAND.card};border:1px solid ${BRAND.hairline};border-top:4px solid ${BRAND.gold};border-radius:12px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-        <tr><td class="bc-card" style="padding:38px 44px 34px;">
+<body style="margin:0;padding:0;background-color:${STD.page};-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${preheader}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${STD.page}" style="background-color:${STD.page};">
+<tr><td align="center" style="padding:28px 12px 32px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+<tr><td bgcolor="${STD.card}" style="background-color:${STD.card};border:1px solid ${STD.hairline};border-radius:10px;padding:32px 28px 28px;">
+${input.heading ? standardHeadingHtml(input.heading) : ""}
 ${body}
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 0;">
-            <tr><td style="padding:20px 0 0;border-top:1px solid ${BRAND.hairline};font-family:${SANS};font-size:14px;line-height:1.6;color:${BRAND.muted};">
-              <span style="font-size:15px;font-weight:700;color:${BRAND.navy};">${SIGNATURE_NAME}</span><br>
-              On behalf of ${SIGNATURE_BEHALF}<br>
-              <a href="${escapeAttr(site)}" target="_blank" style="color:${BRAND.plum};text-decoration:none;font-weight:600;">${escapeText(host)}</a>
-            </td></tr>
-          </table>
-        </td></tr>
-      </table>
-    </td></tr>
-    <tr><td align="center" style="padding:24px 24px 0;font-family:${SANS};font-size:12px;line-height:1.7;color:${BRAND.muted};">
-      ${reason} <a href="${escapeAttr(site)}" style="color:${BRAND.muted};text-decoration:underline;">${escapeText(host)}</a>.
-      Replies reach a real person.<br>
-      Boss Clinician, LLC${unsubscribe}
-    </td></tr>
-  </table>
+${standardSignatureHtml({ logoUrl: BRAND_LOGO_URL, siteUrl: site, support: input.support ?? "reply" })}
+</td></tr>
+<tr><td align="center" style="padding:18px 16px 0;font-family:${STD.sans};font-size:12px;line-height:1.6;color:${STD.muted};">${reason} <a href="${escapeAttr(site)}" style="color:${STD.muted};">${escapeText(host)}</a>.${unsubscribe}</td></tr>
+</table>
 </td></tr>
 </table>
 </body>
@@ -213,8 +198,15 @@ export interface BrandShellInput {
   unsubscribeUrl?: string;
 }
 
+/** The subject as a heading: words only, no order numbers or amounts in the serif. */
+export function headingFromSubject(subject: string): string {
+  const words = subject.replace(/^\[[^\]]*\]\s*/, "").split(/\s+(?:—|-)\s+|\s*\(/)[0].replace(/:\s*$/, "").trim();
+  return /\d|\$/.test(words) || words.length > 70 ? "" : words;
+}
+
 export function brandEmailHtml(input: BrandShellInput): string {
   return brandedEmailHtml({
+    heading: headingFromSubject(input.subject),
     bodyHtml: input.html,
     subject: input.subject,
     preheader: input.preheader?.trim() || preheaderFrom(input.text ?? ""),
