@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-const transportSend = vi.fn();
+const transportSend = vi.hoisted(() => vi.fn());
 vi.mock("nodemailer", () => ({
   default: { createTransport: () => ({ sendMail: (...a: unknown[]) => transportSend(...a) }) },
 }));
@@ -8,14 +8,14 @@ vi.mock("../db/pool", () => ({ pool: { query: vi.fn() } }));
 vi.mock("./recipientGuard", () => ({ assertRecipientAllowed: () => undefined }));
 vi.mock("./sesValidation", () => ({ assertDeliverableRecipient: async () => undefined }));
 
-const smtp = {
+const smtp = vi.hoisted(() => ({
   host: "email-smtp.us-east-1.amazonaws.com",
   port: 587,
   user: "u",
   pass: "p",
   from: "Yvette <yvette@mail.example.com>",
   replyTo: "",
-};
+}));
 vi.mock("../config/env", () => ({
   env: { nodeEnv: "test", smtp, ses: { transactionalConfigSet: "", marketingConfigSet: "", snsTopicArn: "" } },
 }));
