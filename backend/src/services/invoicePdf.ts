@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit";
 import { formatAmount } from "../utils/money";
 import type { BusinessDetails } from "./businessIdentity";
+import { BRAND_LEGAL_NAME, BRAND_SUPPORT_EMAIL, BRAND_WEBSITE, DOC, drawDocFooter, drawDocHeader, drawLabel, drawStamp } from "./documentBrand";
 
 /**
  * The receipt a customer keeps, as a PDF attached to their confirmation email.
@@ -19,10 +20,6 @@ import type { BusinessDetails } from "./businessIdentity";
  *    a container image and take the receipt down with it.
  */
 
-const INK = "#1A1523";
-const MUTED = "#6B6478";
-const RULE = "#DDD8E4";
-const PLUM = "#4C1D63";
 
 export interface InvoiceLine {
   title: string;
@@ -55,6 +52,8 @@ export interface InvoiceInput {
    * JPEG — the only two formats pdfkit draws. Absent means a text heading.
    */
   logo?: Buffer | null;
+  /** Her refund policy, printed as the terms at the foot. Empty uses the standard line. */
+  terms?: string;
 }
 
 function pdfToBuffer(doc: PDFKit.PDFDocument): Promise<Buffer> {
@@ -84,190 +83,151 @@ export function invoiceFilename(orderId: number, issuedAt: Date): string {
 
 export async function renderInvoicePdf(input: InvoiceInput): Promise<Buffer> {
   const money = (cents: number): string => formatAmount(cents, input.currency);
+  const businessName = input.business.name || BRAND_LEGAL_NAME;
+  const businessEmail = input.business.email || BRAND_SUPPORT_EMAIL;
 
   const doc = new PDFDocument({
     size: "LETTER",
     margin: 0,
     info: {
-      Title: `Receipt ${input.orderId} — ${input.business.name}`,
-      Author: input.business.name,
+      Title: `Receipt ${input.receiptNumber || input.orderId} — ${businessName}`,
+      Author: businessName,
       Subject: `Order ${input.orderId}`,
     },
   });
 
-  const left = 56;
-  const right = doc.page.width - 56;
+  // 0.75in all round: inside every office printer's unprintable edge on both
+  // Letter and A4, which is narrower by 0.2in.
+  const margin = 54;
+  const left = margin;
+  const right = doc.page.width - margin;
   const width = right - left;
-  let y = 56;
 
-  /* ------------------------------------------------------------- the seller */
+  /* -------------------------------------------------------- the letterhead */
 
-  if (input.logo) {
-    // Fitted into a fixed box so a tall logo cannot push the total off the page.
-    // A file that passed the signature check but still will not decode costs the
-    // receipt its logo, never the receipt itself.
-    try {
-      doc.image(input.logo, left, y, { fit: [180, 52] });
-      y += 64;
-    } catch {
-      // Drawn without it.
-    }
-  }
+  let y = drawDocHeader(
+    doc,
+    {
+      logo: input.logo ?? null,
+      businessName,
+      email: businessEmail,
+      addressLines: input.business.addressLines,
+      taxId: input.business.taxId,
+    },
+    margin,
+  );
 
-  doc.font("Helvetica-Bold").fontSize(15).fillColor(PLUM);
-  doc.text(input.business.name.slice(0, 70), left, y, { width });
-  y += 22;
+  /* --------------------------------------------------- title and the stamp */
 
-  doc.font("Helvetica").fontSize(9).fillColor(MUTED);
-  const sellerLines = [
-    input.business.email,
-    ...input.business.addressLines,
-    // Worded exactly as the HTML receipt words it, so the two copies agree.
-    input.business.taxId ? `Tax ID ${input.business.taxId}` : "",
-  ].filter((line) => line !== "");
-  for (const line of sellerLines) {
-    doc.text(line, left, y, { width: width / 2 });
-    y += 12;
-  }
+  const paidDate = longDate(input.issuedAt);
+  doc.font("Helvetica-Bold").fontSize(24).fillColor(DOC.navy).text("Receipt", left, y, { width: 300 });
+  const refs = [
+    input.receiptNumber ? `Receipt no. ${input.receiptNumber}` : "",
+    `Order no. ${input.orderId}`,
+  ].filter((part) => part !== "");
+  doc.font("Helvetica").fontSize(9.5).fillColor(DOC.muted).text(refs.join("   ·   "), left, y + 32, { width: 320 });
+  drawStamp(doc, "PAID", paidDate, right, y + 2, "paid");
+  y += 72;
 
-  y += 18;
-  doc.moveTo(left, y).lineTo(right, y).lineWidth(0.75).strokeColor(RULE).stroke();
-  y += 24;
+  /* ------------------------------------------------------ who, when, how */
 
-  /* ------------------------------------------------------------- the headline */
+  const colGap = 18;
+  const colWidth = (width - colGap * 2) / 3;
+  const cols = [left, left + colWidth + colGap, left + (colWidth + colGap) * 2];
+  const top = y;
 
-  doc.font("Helvetica-Bold").fontSize(18).fillColor(INK);
-  doc.text("Your purchase is confirmed", left, y, { width });
-  y += 26;
+  drawLabel(doc, "Billed to", cols[0], top, colWidth);
+  let ly = top + 14;
+  const buyer = [input.buyerName, input.buyerEmail, ...input.buyerAddressLines].filter((line) => line !== "").slice(0, 6);
+  buyer.forEach((line, index) => {
+    doc.font(index === 0 ? "Helvetica-Bold" : "Helvetica").fontSize(9.5).fillColor(index === 0 ? DOC.ink : DOC.body);
+    doc.text(line.slice(0, 60), cols[0], ly, { width: colWidth, lineBreak: false, ellipsis: true });
+    ly += 13;
+  });
 
-  doc.font("Helvetica").fontSize(9).fillColor(MUTED);
-  doc.text("Amount paid", left, y);
-  doc.font("Helvetica-Bold").fontSize(20).fillColor(INK);
-  doc.text(money(input.totalCents), left, y + 12);
-  y += 52;
+  const field = (x: number, fy: number, label: string, value: string): number => {
+    drawLabel(doc, label, x, fy, colWidth);
+    doc.font("Helvetica").fontSize(9.5).fillColor(DOC.ink).text(value.slice(0, 60) || "—", x, fy + 14, { width: colWidth });
+    return fy + 36;
+  };
+  let my = field(cols[1], top, "Date paid", paidDate);
+  my = field(cols[1], my, "Payment method", input.paymentMethod || "—");
+  let ry = field(cols[2], top, "Order number", String(input.orderId));
+  ry = field(cols[2], ry, "Transaction", input.transactionReference || "—");
 
-  /* ------------------------------------------- who bought it, and the refs */
-
-  const columnWidth = width / 2 - 12;
-  const rightColumn = left + width / 2 + 12;
-  const blockTop = y;
-
-  doc.font("Helvetica-Bold").fontSize(9).fillColor(INK);
-  doc.text("Purchased by", left, y, { width: columnWidth });
-  doc.font("Helvetica").fontSize(9).fillColor(MUTED);
-  let leftY = y + 14;
-  for (const line of [input.buyerName, input.buyerEmail, ...input.buyerAddressLines]
-    .filter((line) => line !== "")
-    .slice(0, 7)) {
-    doc.text(line.slice(0, 90), left, leftY, { width: columnWidth });
-    leftY += 12;
-  }
-
-  doc.font("Helvetica-Bold").fontSize(9).fillColor(INK);
-  doc.text("Details", rightColumn, blockTop, { width: columnWidth });
-  doc.font("Helvetica").fontSize(9).fillColor(MUTED);
-  let rightY = blockTop + 14;
-  const references: [string, string][] = [
-    ["Date", longDate(input.issuedAt)],
-    ...(input.receiptNumber ? [["Receipt no.", input.receiptNumber] as [string, string]] : []),
-    ["Order no.", String(input.orderId)],
-    ["Transaction no.", input.transactionReference || "—"],
-    ["Payment method", input.paymentMethod || "—"],
-  ];
-  for (const [label, value] of references) {
-    doc.text(`${label}: ${value.slice(0, 60)}`, rightColumn, rightY, { width: columnWidth });
-    rightY += 12;
-  }
-
-  y = Math.max(leftY, rightY) + 22;
+  y = Math.max(ly, my, ry) + 18;
 
   /* ------------------------------------------------------------ the items */
 
-  doc.moveTo(left, y).lineTo(right, y).lineWidth(0.75).strokeColor(RULE).stroke();
-  y += 12;
+  const qtyWidth = 44;
+  const amtWidth = 96;
+  const descWidth = width - qtyWidth - amtWidth - 24;
+  const qtyX = left + 12 + descWidth;
+  const amtX = right - 12 - amtWidth;
 
-  doc.font("Helvetica-Bold").fontSize(9).fillColor(MUTED);
-  doc.text("OFFER", left, y, { width: width - 110 });
-  doc.text("AMOUNT", right - 110, y, { width: 110, align: "right" });
-  y += 16;
-  doc.moveTo(left, y).lineTo(right, y).lineWidth(0.75).strokeColor(RULE).stroke();
-  y += 12;
+  doc.rect(left, y, width, 24).fill(DOC.cream);
+  drawLabel(doc, "Description", left + 12, y + 8.5, descWidth);
+  drawLabel(doc, "Qty", qtyX, y + 8.5, qtyWidth, "right");
+  drawLabel(doc, "Amount", amtX, y + 8.5, amtWidth, "right");
+  y += 24;
 
-  doc.font("Helvetica").fontSize(10).fillColor(INK);
   // Bounded so a bundle with fifty products cannot push the total off the page.
   // The count of what was dropped still prints, because a receipt that silently
   // omits a line the customer paid for is one they are right to query.
   const shown = input.lines.slice(0, 12);
   for (const line of shown) {
-    doc.font("Helvetica").fontSize(10).fillColor(INK);
-    doc.text(line.title.slice(0, 70), left, y, { width: width - 120 });
-    doc.text(money(line.amountCents), right - 110, y, { width: 110, align: "right" });
-    y += 14;
-    if (line.quantity > 1) {
-      doc.font("Helvetica").fontSize(8).fillColor(MUTED);
-      doc.text(`Quantity: ${line.quantity}`, left, y, { width: width - 120 });
-      y += 12;
-    }
-    y += 4;
+    const title = line.title.slice(0, 90);
+    doc.font("Helvetica").fontSize(10);
+    const rowHeight = Math.max(30, doc.heightOfString(title, { width: descWidth }) + 18);
+    doc.fillColor(DOC.ink).text(title, left + 12, y + 9.5, { width: descWidth });
+    doc.fillColor(DOC.body).text(String(line.quantity), qtyX, y + 9.5, { width: qtyWidth, align: "right" });
+    doc.font("Helvetica-Bold").fillColor(DOC.ink).text(money(line.amountCents), amtX, y + 9.5, { width: amtWidth, align: "right" });
+    y += rowHeight;
+    doc.moveTo(left, y).lineTo(right, y).lineWidth(0.5).strokeColor(DOC.rule).stroke();
   }
   if (input.lines.length > shown.length) {
-    doc.font("Helvetica-Oblique").fontSize(8).fillColor(MUTED);
-    doc.text(`and ${input.lines.length - shown.length} more item(s)`, left, y);
-    y += 14;
+    doc.font("Helvetica-Oblique").fontSize(8.5).fillColor(DOC.muted);
+    doc.text(`and ${input.lines.length - shown.length} more item(s)`, left + 12, y + 8);
+    y += 22;
   }
-
-  y += 6;
-  doc.moveTo(left, y).lineTo(right, y).lineWidth(0.75).strokeColor(RULE).stroke();
-  y += 12;
 
   /* ------------------------------------------------------------ the totals */
 
   // Subtotal and tax always print, $0.00 included, matching the HTML receipt: a
   // receipt handed to an accountant has to show that no tax was charged rather
   // than leave it to be inferred. The discount prints only when there was one.
-  const summary: [string, string, boolean][] = [];
-  summary.push(["Subtotal", money(input.subtotalCents), false]);
+  y += 14;
+  const boxWidth = 240;
+  const bx = right - boxWidth;
+  const summary: [string, string][] = [["Subtotal", money(input.subtotalCents)]];
   if (input.discountCents > 0) {
-    const label = input.couponCode ? `Coupon: ${input.couponCode}` : "Discount";
-    summary.push([label, `-${money(input.discountCents)}`, false]);
+    summary.push([input.couponCode ? `Coupon: ${input.couponCode}` : "Discount", `-${money(input.discountCents)}`]);
   }
-  summary.push(["Tax", money(input.taxCents), false]);
-  summary.push(["Total paid", money(input.totalCents), true]);
-
-  for (const [label, value, bold] of summary) {
-    doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(bold ? 11 : 10);
-    doc.fillColor(bold ? INK : MUTED);
-    doc.text(label.slice(0, 50), left, y, { width: width - 120 });
-    doc.fillColor(INK);
-    doc.text(value, right - 110, y, { width: 110, align: "right" });
-    y += bold ? 18 : 15;
+  summary.push(["Tax", money(input.taxCents)]);
+  for (const [label, value] of summary) {
+    doc.font("Helvetica").fontSize(9.5).fillColor(DOC.body).text(label.slice(0, 40), bx + 12, y, { width: 130 });
+    doc.font("Helvetica-Bold").fontSize(9.5).fillColor(DOC.ink).text(value, right - 12 - amtWidth, y, { width: amtWidth, align: "right" });
+    y += 17;
   }
+  y += 4;
+  doc.roundedRect(bx, y, boxWidth, 34, 4).fill(DOC.navy);
+  doc.font("Helvetica-Bold").fontSize(10.5).fillColor("#FFFFFF").text("Total paid", bx + 12, y + 11.5, { width: 120 });
+  doc.font("Helvetica-Bold").fontSize(13).fillColor("#FFFFFF").text(money(input.totalCents), right - 12 - 120, y + 10, { width: 120, align: "right" });
+  y += 34;
 
   /* ------------------------------------------------------------- the footer */
 
-  // Her own note sits directly above the standard line, bounded to four lines of
-  // small type so it can never reach up into the totals.
+  // Her own note sits under the totals, bounded so it can never reach the footer.
   const footerNote = (input.business.footerNote ?? "").trim();
   if (footerNote !== "") {
-    doc.font("Helvetica").fontSize(8).fillColor(INK);
-    const noteHeight = Math.min(doc.heightOfString(footerNote, { width, align: "center" }), 44);
-    doc.text(footerNote, left, doc.page.height - 80 - noteHeight, {
-      width,
-      height: 44,
-      align: "center",
-      ellipsis: true,
-    });
+    doc.font("Helvetica").fontSize(8.5).fillColor(DOC.body);
+    doc.text(footerNote, left, Math.max(y + 26, doc.page.height - margin - 190), { width: width * 0.6, height: 44, ellipsis: true });
   }
 
-  doc.font("Helvetica").fontSize(8).fillColor(MUTED);
-  doc.text(
-    `Keep this receipt for your records. Questions about this order? Write to ${
-      input.business.email || "us"
-    } and quote order ${input.orderId}.`,
-    left,
-    doc.page.height - 72,
-    { width, align: "center" }
-  );
+  const terms = (input.terms ?? "").trim() ||
+    "Keep this receipt for your records. Digital programs and memberships are delivered to your Boss Clinician account; " +
+    `questions about this order go to ${businessEmail} — please quote order ${input.orderId}.`;
+  drawDocFooter(doc, margin, `${businessName}  ·  ${BRAND_WEBSITE}  ·  ${businessEmail}`, terms);
 
   return pdfToBuffer(doc);
 }

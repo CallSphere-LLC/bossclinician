@@ -4,6 +4,7 @@ import { formatAmount } from "../utils/money";
 import { loadBusinessDetails, type BusinessDetails } from "./businessIdentity";
 import { invoiceFilename, renderInvoicePdf, type InvoiceInput } from "./invoicePdf";
 import { loadReceiptLogo } from "./receiptLogo";
+import { BRAND_LEGAL_NAME, BRAND_SUPPORT_EMAIL, BRAND_WEBSITE, DOC, brandLogo } from "./documentBrand";
 import { readSetting } from "./settings";
 
 /**
@@ -106,6 +107,8 @@ export interface ReceiptView {
    * identified as PNG or JPEG. Absent means the business name heads the page.
    */
   logoDataUri?: string;
+  /** "Visa ending 4242". Absent prints what the payment was for instead. */
+  paymentMethod?: string;
 }
 
 function formatDate(value: string | null): string {
@@ -133,12 +136,11 @@ export function renderReceipt(view: ReceiptView): string {
 
   const lines = view.lines
     .map(
-      (line) => `      <tr>
-        <td>${escapeHtml(line.title)}${
-          line.quantity > 1 ? ` <span class="qty">&times;${escapeHtml(String(line.quantity))}</span>` : ""
-        }</td>
-        <td class="num">${money(line.amountCents)}</td>
-      </tr>`
+      (line) => `        <tr>
+          <td>${escapeHtml(line.title)}</td>
+          <td class="qty">${escapeHtml(String(line.quantity))}</td>
+          <td class="num">${money(line.amountCents)}</td>
+        </tr>`
     )
     .join("\n");
 
@@ -157,98 +159,140 @@ export function renderReceipt(view: ReceiptView): string {
     .filter((row) => row !== "")
     .join("\n");
 
-  const addressBlock = view.business.addressLines
-    .map((line) => `      <div>${escapeHtml(line)}</div>`)
+  const businessName = view.business.name || BRAND_LEGAL_NAME;
+  const businessEmail = view.business.email || BRAND_SUPPORT_EMAIL;
+  const bizLines = [
+    ...view.business.addressLines.map((line) => `        <div>${escapeHtml(line)}</div>`),
+    `        <div>${BRAND_WEBSITE}</div>`,
+    `        <div>${escapeHtml(businessEmail)}</div>`,
+    view.business.taxId ? `        <div>Tax ID ${escapeHtml(view.business.taxId)}</div>` : "",
+  ]
+    .filter((line) => line !== "")
     .join("\n");
 
-  const paidLine = view.paid
-    ? `Paid ${escapeHtml(formatDate(view.paidAt) || formatDate(view.issuedAt))}`
-    : "Not yet paid";
+  const date = formatDate(view.paidAt) || formatDate(view.issuedAt);
+  const paidLine = view.paid ? `Paid ${escapeHtml(date)}` : "Not yet paid";
 
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(view.title)} ${escapeHtml(view.reference)} &middot; ${escapeHtml(view.business.name)}</title>
+<title>${escapeHtml(view.title)} ${escapeHtml(view.reference)} &middot; ${escapeHtml(businessName)}</title>
 <style>
-  :root { color-scheme: light; }
-  body { margin: 0; padding: 40px 24px; background: #f6f5f2; color: #1c1917;
-         font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  .sheet { max-width: 640px; margin: 0 auto; background: #fff; border-radius: 14px;
-           padding: 40px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  header { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap;
-           border-bottom: 1px solid #e7e5e4; padding-bottom: 24px; }
-  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
-  .muted { color: #78716c; font-size: 14px; }
-  .biz { text-align: right; font-size: 14px; color: #57534e; }
-  .biz strong { display: block; color: #1c1917; font-size: 15px; }
-  .meta { display: flex; gap: 40px; flex-wrap: wrap; margin: 24px 0 8px; font-size: 14px; }
-  .meta h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
-             color: #a8a29e; margin: 0 0 4px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 24px; font-size: 15px; }
-  td { padding: 10px 0; border-bottom: 1px solid #f0efed; vertical-align: top; }
-  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .qty { color: #a8a29e; font-size: 13px; }
-  .totals td { border: none; padding: 6px 0; color: #57534e; }
-  .totals .total td { border-top: 1px solid #e7e5e4; padding-top: 14px;
-                      font-weight: 600; font-size: 17px; color: #1c1917; }
-  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px;
-          background: #ecfdf5; color: #065f46; }
-  .pill.unpaid { background: #fef3c7; color: #92400e; }
-  footer { margin-top: 32px; padding-top: 20px; border-top: 1px solid #e7e5e4;
-           font-size: 13px; color: #78716c; }
-  .policy { margin-top: 10px; white-space: pre-line; }
-  .note { margin-top: 10px; white-space: pre-line; color: #44403c; }
-  .logo { display: block; max-width: 200px; max-height: 64px; margin: 0 0 16px; }
-  @media print { body { background: #fff; padding: 0; } .sheet { box-shadow: none; padding: 0; } }
+  :root { color-scheme: light; --navy: ${DOC.navy}; --plum: ${DOC.plum}; --gold: ${DOC.gold}; --cream: ${DOC.cream};
+          --ink: ${DOC.ink}; --body: ${DOC.body}; --muted: ${DOC.muted}; --rule: ${DOC.rule}; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 48px 20px; background: var(--cream); color: var(--body);
+         font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  ::selection { background: rgba(201,168,76,.35); color: var(--ink); }
+  .sheet { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 6px;
+           padding: 52px 56px 40px; box-shadow: 0 1px 2px rgba(30,24,40,.06), 0 12px 32px -12px rgba(30,24,40,.18); }
+  .letterhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+                padding-bottom: 22px; border-bottom: 1.5px solid var(--gold); }
+  .logo { display: block; max-width: 200px; max-height: 76px; }
+  .wordmark { font-size: 20px; font-weight: 700; color: var(--plum); }
+  .biz { text-align: right; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+  .biz strong { display: block; color: var(--ink); font-size: 13.5px; }
+  .titlebar { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin: 30px 0 28px; }
+  h1 { margin: 0 0 6px; font-size: 30px; line-height: 1.1; letter-spacing: -.01em; color: var(--navy); }
+  .refs { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 8px 16px; border: 1.5px solid ${DOC.paid}; border-radius: 6px;
+          background: ${DOC.paidTint}; color: ${DOC.paid}; font-weight: 700; font-size: 13px;
+          letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .pill.unpaid { border-color: ${DOC.due}; background: ${DOC.dueTint}; color: ${DOC.due}; }
+  .meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 24px; margin-bottom: 30px; }
+  .meta h2 { margin: 0 0 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .meta div { color: var(--ink); overflow-wrap: anywhere; }
+  .meta .who { font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .items th { background: var(--cream); padding: 10px 14px; font-size: 10.5px; font-weight: 700;
+              letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: left; }
+  .items th:not(:first-child), .items td:not(:first-child) { text-align: right; white-space: nowrap; }
+  .items td { padding: 14px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink); }
+  .items td.qty { color: var(--body); width: 60px; }
+  .num { text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .totals { width: 320px; max-width: 100%; margin: 18px 0 0 auto; }
+  .totals td { padding: 6px 14px; color: var(--body); }
+  .totals td.num { color: var(--ink); }
+  .totals .total td { background: var(--navy); color: #fff; font-weight: 700; font-size: 16px; padding: 12px 14px; }
+  .totals .total td:first-child { border-radius: 4px 0 0 4px; font-size: 14px; }
+  .totals .total td:last-child { border-radius: 0 4px 4px 0; }
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--muted); }
+  footer h2 { margin: 0 0 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .policy { margin-top: 14px; white-space: pre-line; }
+  .note { margin-top: 10px; white-space: pre-line; color: var(--body); }
+  .brandline { margin-top: 18px; text-align: center; font-size: 11.5px; }
+  @media (max-width: 620px) {
+    body { padding: 0; background: #fff; }
+    .sheet { padding: 28px 20px 28px; border-radius: 0; box-shadow: none; }
+    .letterhead { flex-direction: column; gap: 14px; }
+    .biz { text-align: left; }
+    .titlebar { flex-direction: column; gap: 12px; margin: 22px 0 22px; }
+    h1 { font-size: 26px; }
+    .meta { grid-template-columns: 1fr 1fr; }
+    .meta > :first-child { grid-column: 1 / -1; }
+    .items th, .items td { padding-left: 8px; padding-right: 8px; }
+  }
+  @media print {
+    @page { size: auto; margin: 0.6in; }
+    body { background: #fff; padding: 0; }
+    .sheet { box-shadow: none; padding: 0; max-width: none; }
+    .totals .total td, .items th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
 </style>
 </head>
 <body>
   <div class="sheet">
-    <header>
+    <header class="letterhead">
       <div>
 ${
   // Only ever a data: URI of sniffed PNG/JPEG bytes — the page's policy allows
   // nothing else — and escaped all the same.
   view.logoDataUri && view.logoDataUri.startsWith("data:image/")
-    ? `        <img class="logo" src="${escapeHtml(view.logoDataUri)}" alt="${escapeHtml(view.business.name)}">`
-    : ""
+    ? `        <img class="logo" src="${escapeHtml(view.logoDataUri)}" alt="${escapeHtml(businessName)}">`
+    : `        <div class="wordmark">${escapeHtml(businessName)}</div>`
 }
+      </div>
+      <div class="biz">
+        <strong>${escapeHtml(businessName)}</strong>
+${bizLines}
+      </div>
+    </header>
+
+    <div class="titlebar">
+      <div>
         <h1>${escapeHtml(view.title)}</h1>
-        <div class="muted">${escapeHtml(view.reference)}${
+        <div class="refs">${escapeHtml(view.reference)}${
           view.orderNumber && view.reference !== `#${view.orderNumber}`
             ? ` &middot; Order no. ${escapeHtml(view.orderNumber)}`
             : ""
         }</div>
-        <div style="margin-top:10px"><span class="pill${view.paid ? "" : " unpaid"}">${paidLine}</span></div>
       </div>
-      <div class="biz">
-        <strong>${escapeHtml(view.business.name)}</strong>
-${addressBlock}
-${view.business.email ? `      <div>${escapeHtml(view.business.email)}</div>` : ""}
-${view.business.taxId ? `      <div>Tax ID ${escapeHtml(view.business.taxId)}</div>` : ""}
-      </div>
-    </header>
+      <span class="pill${view.paid ? "" : " unpaid"}">${paidLine}</span>
+    </div>
 
     <div class="meta">
       <div>
         <h2>Billed to</h2>
-        ${view.billedToName ? `<div>${escapeHtml(view.billedToName)}</div>` : ""}
+        ${view.billedToName ? `<div class="who">${escapeHtml(view.billedToName)}</div>` : ""}
         <div>${escapeHtml(view.billedToEmail)}</div>
       </div>
       <div>
         <h2>Date</h2>
-        <div>${escapeHtml(formatDate(view.paidAt) || formatDate(view.issuedAt))}</div>
+        <div>${escapeHtml(date)}</div>
       </div>
       <div>
-        <h2>For</h2>
-        <div>${escapeHtml(view.description)}</div>
+        <h2>${view.paymentMethod ? "Payment method" : "For"}</h2>
+        <div>${escapeHtml(view.paymentMethod || view.description)}</div>
       </div>
     </div>
 
-    <table>
+    <table class="items">
+      <thead><tr><th>Description</th><th>Qty</th><th>Amount</th></tr></thead>
+      <tbody>
 ${lines}
+      </tbody>
     </table>
 
     <table class="totals">
@@ -256,9 +300,9 @@ ${totals}
     </table>
 
     <footer>
-      Thank you. Keep this receipt for your records &mdash; ${escapeHtml(view.business.name)}.
 ${view.business.footerNote ? `      <div class="note">${escapeHtml(view.business.footerNote)}</div>` : ""}
-${view.refundPolicy ? `      <div class="policy">${escapeHtml(view.refundPolicy)}</div>` : ""}
+${view.refundPolicy ? `      <div class="policy"><h2>Terms</h2>${escapeHtml(view.refundPolicy)}</div>` : ""}
+      <div class="brandline">Thank you. Keep this receipt for your records &mdash; ${escapeHtml(businessName)} &middot; ${BRAND_WEBSITE}</div>
     </footer>
   </div>
 </body>
@@ -537,7 +581,7 @@ export async function loadReceiptDocument(
   ]);
 
   const business = await loadBusinessDetails();
-  const logo = await loadReceiptLogo(business.logoUrl);
+  const logo = (await loadReceiptLogo(business.logoUrl)) ?? brandLogo();
   const currency = safeCurrency(row.order_currency ?? row.invoice_currency);
 
   /*
@@ -621,6 +665,7 @@ export async function loadReceiptDocument(
     card?.payment_method_brand ?? "",
     card?.payment_method_last4 ?? ""
   );
+  view.paymentMethod = method || (totalCents === 0 ? "No payment due" : "");
 
   return {
     invoiceId: row.invoice_id,
@@ -661,6 +706,7 @@ export async function loadReceiptDocument(
             totalCents,
             currency,
             logo: logo?.bytes ?? null,
+            terms: refundPolicy,
           },
   };
 }
@@ -679,7 +725,7 @@ export async function sampleReceiptDocument(): Promise<ReceiptDocument> {
     loadBusinessDetails(),
     readSetting("customer_payments"),
   ]);
-  const logo = await loadReceiptLogo(business.logoUrl);
+  const logo = (await loadReceiptLogo(business.logoUrl)) ?? brandLogo();
   const issuedAt = new Date();
   const lines: ReceiptLine[] = [{ title: "Sample purchase", quantity: 1, amountCents: 1900 }];
 
@@ -693,7 +739,7 @@ export async function sampleReceiptDocument(): Promise<ReceiptDocument> {
       business,
       title: asText(settings.receiptTitle).slice(0, 60) || "Receipt",
       refundPolicy: asText(settings.refundPolicy).slice(0, 600),
-      billedToName: "A sample customer",
+      billedToName: "Sample Client",
       billedToEmail: "customer@example.com",
       reference: "R-SAMPLE",
       description: "Sample purchase",
@@ -708,6 +754,7 @@ export async function sampleReceiptDocument(): Promise<ReceiptDocument> {
       taxCents: 0,
       totalCents: 1900,
       logoDataUri: logo?.dataUri,
+      paymentMethod: "Visa ending 4242",
     },
     pdf: {
       business,
@@ -715,7 +762,7 @@ export async function sampleReceiptDocument(): Promise<ReceiptDocument> {
       receiptNumber: "R-SAMPLE",
       transactionReference: "SAMPLE",
       issuedAt,
-      buyerName: "A sample customer",
+      buyerName: "Sample Client",
       buyerEmail: "customer@example.com",
       buyerAddressLines: [],
       paymentMethod: "Visa ending 4242",
@@ -727,6 +774,7 @@ export async function sampleReceiptDocument(): Promise<ReceiptDocument> {
       totalCents: 1900,
       currency: "usd",
       logo: logo?.bytes ?? null,
+      terms: asText(settings.refundPolicy).slice(0, 600),
     },
   };
 }

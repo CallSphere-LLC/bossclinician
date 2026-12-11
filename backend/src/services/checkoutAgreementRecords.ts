@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import PDFDocument from "pdfkit";
+import { renderSigningRecordPdf } from "./signingRecordPdf";
 import { pool } from "../db/pool";
 import { env, stripeTestMode } from "../config/env";
 import { sendMail, type MailAttachment } from "../email/mailer";
@@ -289,29 +289,23 @@ export function enrollmentTermLines(terms: EnrollmentTerms): Array<[string, stri
 
 /** One signature's full record as a PDF: who, what, when, and the terms accepted. */
 export function renderSigningRecord(signature: SignatureRow): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const pdf = new PDFDocument({ margin: 50 });
-    const chunks: Buffer[] = [];
-    pdf.on("data", (chunk: Buffer) => chunks.push(chunk));
-    pdf.on("end", () => resolve(Buffer.concat(chunks)));
-    pdf.on("error", reject);
-    pdf.fontSize(18).text("Boss Clinician signing record").moveDown();
-    pdf.fontSize(10)
-      .text(`Agreement: ${signature.contract_title} (version ${signature.contract_id})`)
-      .text(`Original PDF SHA-256: ${signature.pdf_sha256}`)
-      .moveDown();
-    pdf.text(`Signed by: ${signature.signed_name} (${signature.signed_email})`)
-      .text(`Signed at (UTC): ${new Date(signature.signed_at).toISOString()}, before payment`)
-      .text(`Order: ${signature.order_id ?? "Unavailable"}`)
-      .text(`Disclosure version: ${signature.disclosure_version}`)
-      .text(`Signer IP: ${signature.signer_ip || "Unavailable"}`)
-      .text(`Browser: ${signature.signer_user_agent || "Unavailable"}`)
-      .moveDown();
-    pdf.text(signature.disclosure_text).moveDown().text(signature.intent_text).moveDown();
-    pdf.fontSize(12).text("Enrollment record").moveDown(0.5);
-    for (const [label, value] of enrollmentTermLines(signature.enrollment_terms)) pdf.fontSize(10).text(`${label}: ${value}`);
-    pdf.moveDown().fontSize(10).text(`Record hash: ${signature.evidence_sha256}`);
-    pdf.end();
+  return renderSigningRecordPdf({
+    title: signature.contract_title,
+    versionLabel: `Agreement version ${signature.contract_id}`,
+    pdfSha256: signature.pdf_sha256,
+    signedName: signature.signed_name,
+    signedEmail: signature.signed_email,
+    signedAt: new Date(signature.signed_at),
+    signedAtNote: "before payment",
+    orderNumber: signature.order_id === null || signature.order_id === undefined ? "Unavailable" : String(signature.order_id),
+    disclosureVersion: signature.disclosure_version,
+    signerIp: signature.signer_ip || "Unavailable",
+    signerUserAgent: signature.signer_user_agent || "Unavailable",
+    disclosureText: signature.disclosure_text,
+    intentText: signature.intent_text,
+    enrollment: enrollmentTermLines(signature.enrollment_terms),
+    evidenceSha256: signature.evidence_sha256,
+    evidenceLabel: "Record hash",
   });
 }
 

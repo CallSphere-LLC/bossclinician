@@ -1,5 +1,4 @@
 import { Router, type Request } from 'express';
-import PDFDocument from 'pdfkit';
 import { z } from 'zod';
 import { pool } from '../../db/pool';
 import { asyncHandler } from '../../utils/asyncHandler';
@@ -8,6 +7,7 @@ import { serveContractPdf } from '../../services/contractStorage';
 import { appendContractEvent, DISCLOSURE_VERSION, ELECTRONIC_CONSENT, SIGNING_INTENT } from '../../services/contractAudit';
 import { denyImpersonation } from '../../middleware/memberAuth';
 import { enrollmentTermLines } from '../../services/checkoutAgreementRecords';
+import { renderSigningRecordPdf } from '../../services/signingRecordPdf';
 
 export const memberContractsRouter = Router();
 const memberIdOf = (req: Request): number => { if (!req.member) throw unauthorized('Sign in to view contracts'); return req.member.id; };
@@ -77,19 +77,21 @@ memberContractsRouter.get('/contracts/:id/evidence', asyncHandler(async (req,res
   res.setHeader('Content-Type','application/pdf');
   res.setHeader('Content-Disposition',`attachment; filename="contract-signing-record-${row.id}.pdf"`);
   res.setHeader('Cache-Control','private, no-store');
-  const pdf = new PDFDocument({margin:50});
-  pdf.pipe(res);
-  pdf.fontSize(18).text('Boss Clinician signing record').moveDown();
-  pdf.fontSize(10).text(`Contract: ${row.title}`).text(`Original PDF SHA-256: ${row.pdf_sha256}`).moveDown();
-  pdf.text(`Signed by: ${row.signed_name} (${row.signed_email})`)
-    .text(`Signed at (UTC): ${new Date(row.signed_at).toISOString()}`)
-    .text(`Disclosure version: ${row.disclosure_version || signedData.disclosureVersion || 'Unavailable'}`)
-    .text(`Signer IP: ${row.signer_ip || 'Unavailable'}`)
-    .text(`Browser: ${row.signer_user_agent || 'Unavailable'}`).moveDown();
-  pdf.text(signedData.disclosureText || ELECTRONIC_CONSENT).moveDown().text(signedData.intentText || SIGNING_INTENT).moveDown();
-  if (signedData.enrollmentTerms) { pdf.fontSize(12).text('Enrollment record').moveDown(0.5); for (const [label,value] of enrollmentTermLines(signedData.enrollmentTerms)) pdf.fontSize(10).text(`${label}: ${value}`); pdf.moveDown(); }
-  pdf.text(`Final audit hash: ${row.evidence_sha256}`).moveDown();
-  pdf.fontSize(12).text('Audit events').moveDown(0.5);
-  for (const event of events.rows) pdf.fontSize(9).text(`${event.event_type} | ${new Date(event.occurred_at).toISOString()} | ${event.event_hash}`);
-  pdf.end();
+  const pdf = await renderSigningRecordPdf({
+    title: row.title,
+    pdfSha256: row.pdf_sha256,
+    signedName: row.signed_name,
+    signedEmail: row.signed_email,
+    signedAt: new Date(row.signed_at),
+    disclosureVersion: row.disclosure_version || signedData.disclosureVersion || 'Unavailable',
+    signerIp: row.signer_ip || 'Unavailable',
+    signerUserAgent: row.signer_user_agent || 'Unavailable',
+    disclosureText: signedData.disclosureText || ELECTRONIC_CONSENT,
+    intentText: signedData.intentText || SIGNING_INTENT,
+    enrollment: signedData.enrollmentTerms ? enrollmentTermLines(signedData.enrollmentTerms) : [],
+    evidenceSha256: row.evidence_sha256,
+    evidenceLabel: 'Final audit hash',
+    events: events.rows.map((event) => ({ type: String(event.event_type), at: new Date(event.occurred_at), hash: String(event.event_hash) })),
+  });
+  res.end(pdf);
 }));
