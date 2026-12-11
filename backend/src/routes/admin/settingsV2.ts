@@ -5,6 +5,7 @@ import { badRequest, notFound } from "../../utils/httpError";
 import { env } from "../../config/env";
 import { pool } from "../../db/pool";
 import { sendMailStrict } from "../../email/mailer";
+import { brandEmailHtml } from "../../email/brandShell";
 import { escapeHtml } from "../../email/templates";
 import { recordAdminAction } from "../../services/adminAudit";
 import { requirePermission } from "../../services/permissions";
@@ -321,7 +322,7 @@ adminSettingsV2Router.post(
         to,
         subject: "Your email settings are working",
         text,
-        html: `<p>${escapeHtml(text).replace(/\n/g, "<br>")}</p>`,
+        html: brandEmailHtml({ html: `<p>${escapeHtml(text).replace(/\n/g, "<br>")}</p>`, subject: "Your email settings are working", text, siteUrl: env.publicSiteUrl }),
       });
       sent = true;
     } catch (err) {

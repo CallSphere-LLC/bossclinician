@@ -145,7 +145,7 @@ export async function sendMailStrict(input: SendMailInput): Promise<{ messageId:
     replyTo: input.replyTo || env.smtp.replyTo || undefined,
     subject: input.subject,
     text: input.text,
-    html: input.html ?? `<p>${input.text}</p>`,
+    html: input.html ?? brandEmailHtml({ html: textToParagraphs(input.text), subject: input.subject, text: input.text, preheader: input.preheader, siteUrl: env.publicSiteUrl }),
     attachments: input.attachments,
     headers,
   });

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { env } from "../config/env";
 import { pool } from "../db/pool";
 import { sendMailStrict } from "./mailer";
+import { brandEmailHtml, isFullDocument } from "./brandShell";
 import type { MergeLinks } from "./mergeValues";
 import { assertRecipientAllowed } from "./recipientGuard";
 import { assertDeliverableRecipient, InvalidEmailRecipientError } from "./sesValidation";
@@ -738,7 +739,12 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
 
   // First in the HTML, ahead of the logo, so it is what the inbox shows.
   const preheader = (input.preheader ?? "").trim();
-  if (preheader) html = preheaderHtml(preheader) + html;
+  if (!isMarketing && !isFullDocument(html)) {
+    // Transactional mail (coaching reminders, automation and sequence sends
+    // marked transactional) takes the same branded frame as the mailer path.
+    // Marketing keeps the composer's own layout and is never framed here.
+    html = brandEmailHtml({ html, subject: input.subject, text, preheader, siteUrl: env.publicSiteUrl });
+  } else if (preheader) html = preheaderHtml(preheader) + html;
 
   if (isMarketing) {
     if (input.contactId === null || input.contactId === undefined) {
