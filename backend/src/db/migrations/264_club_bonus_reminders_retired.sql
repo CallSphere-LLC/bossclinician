@@ -4,7 +4,7 @@
 -- active, so the disabled rows alone would not stop it: pause the sequence and
 -- end any open subscription. Rows are kept for history. No-op if absent.
 UPDATE email_sequences SET status = 'paused', updated_at = now()
- WHERE slug = 'club-bonus-reminders' AND status <> 'paused';
+ WHERE slug = 'club-bonus-reminders' AND status = 'active';
 UPDATE sequence_emails e SET enabled = false, updated_at = now()
   FROM email_sequences s
  WHERE s.id = e.sequence_id AND s.slug = 'club-bonus-reminders' AND e.enabled;
