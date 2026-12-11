@@ -72,7 +72,7 @@ export const courses: Course[] = [
     description:
       "A 3-step mini course: From Employee to Business Owner, Choosing Your Niche & Business Model, and the First 3 Clients Blueprint.",
     priceText: "",
-    image: "/images/b638c609d53c.webp",
+    image: "/images/starter-suite/starter-suite-bundle-v2-1448.webp",
     url: "/courses/private-practice-starter-suite",
     features: [
       "From Employee to Business Owner, so you will shift from an employee mindset into a business owner mindset.",

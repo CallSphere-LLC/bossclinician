@@ -176,8 +176,8 @@ export const avatarSections: AvatarSectionData[] = [
           ctaLabel: "Explore the Starter Suite",
           href: "/courses/private-practice-starter-suite",
           image: {
-            src: "/images/b638c609d53c.webp",
-            alt: "Private Practice Starter Suite videos and worksheets shown on a desktop, laptop, tablet and phone",
+            src: "/images/starter-suite/starter-suite-bundle-v2-1448.webp",
+            alt: "Private Practice Starter Suite: course on a laptop and tablet with the Resource Workbook and three implementation worksheets",
           },
         },
         {

@@ -9,6 +9,7 @@ import { enableEntrances } from "./hooks/useEntranceMotion";
 import { SSR_PAYLOAD_ID, SsrProvider, type SsrPayload, type SsrRuntime } from "./ssr/context";
 import { preloadPublicRoute } from "./ssr/preload";
 import "./index.css";
+import "./content/starter/source.css";
 // Server-rendered routes whose stylesheet must ship in the entry CSS.
 // Imported from a page alone, Vite splits these into the route's JS chunk,
 // so the SSR document paints /blog, /retreats and /boardroom unstyled until

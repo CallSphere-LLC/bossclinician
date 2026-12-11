@@ -238,7 +238,7 @@ export const starterConfirmed = {
   seo: {
     title: "Attention! Your Private Practice Starter Suite is Confirmed",
     description: "Check your email for confirmation and get your private practice started",
-    image: `${IMG}/starterconfirmed/og.png`,
+    image: `/images/starter-suite/starter-suite-bundle-v2-1448.webp`,
   },
   upsell: {
     title: "You're On The Right Path To Getting Your Practice Started… But Let’s Take It to the Next Level!",

@@ -53,22 +53,20 @@ describe("imported sales page purchase boundaries", () => {
   it("starter suite follows live pricing and drops source-only compare-at lines", () => {
     const slug="private-practice-starter-suite";
     const source=render(fixture(slug,true,false,2700));
-    expect(source).toContain("ONLY $27 TODAY");
+    expect(source).toContain("GET THE STARTER SUITE — $27");
+    expect(source).toContain("One-time purchase");
     expect(source).not.toContain("USUALLY $197");
     expect(source).not.toContain("SAVING $170");
     expect(source).toContain('href="/checkout/'+slug+'"');
     expect(source).not.toMatch(/__SOURCE_|resource_redirect\/offers|thrivecart.com|bossclinician\.com\/offers/);
     const live=render(fixture(slug,true,false,3300));
-    expect(live).toContain("ONLY $33 TODAY");
-    expect(live).toContain("TRAINING FOR $33");
-    expect(live).not.toContain("ONLY $27 TODAY");
-    expect(live).not.toContain("USUALLY $197");
-    expect(live).not.toContain("SAVING $170");
+    expect(live).toContain("GET THE STARTER SUITE — $33");
+    expect(live).not.toContain("$27");
     expect(render(fixture(slug,true,true))).toContain('href="/library/'+slug+'"');
     const unavailable=render(fixture(slug,false));
     expect(unavailable).not.toContain('href="/checkout/');
     expect(unavailable).toContain('aria-disabled="true"');
-    expect(unavailable).toContain("Start Today With Clarity");
+    expect(unavailable).toContain("Your first business decisions start here.");
   });
   it("drops value and comparison claims and uses the current support address (22 Nov 2026, items 5-6)", () => {
     for (const slug of [...slugs, "private-practice-starter-suite"]) {
@@ -78,14 +76,32 @@ describe("imported sales page purchase boundaries", () => {
     }
     expect(render(fixture("from-profile-to-profit"))).toContain("support@bossclinician.com");
   });
-  it("starter suite keeps the owner's source sections and removed bonus", () => {
+  it("starter suite carries the Dec 2026 owner package: checklist, mockups, portrait, testimonials", () => {
     const html=render(fixture("private-practice-starter-suite"));
-    for(const text of ["Check All Of The Questions","CAN YOU RELATE?","IMAGINE THIS:","3 Power-Packed Video Lessons",
-      "ACTION ORIENTED RESOURCES!","What Students Are Saying","Meet Yvette Howard","Everything You’ll Get",
-      "Frequently Asked Questions","DISCLAIMER:"]) expect(html).toContain(text);
+    for(const text of ["Does this sound like you?","What you’ll work through","From Employee to Business Owner",
+      "Choosing Your Niche &amp; Business Model","First 3 Clients Blueprint","Put what you learn into practice",
+      "Two included bonuses","Meet your strategist","What Clinicians Say About Working With Yvette",
+      "Sharon S LPC","Kristan L LCSW","Deanna H LCSW","Frequently asked questions",'href="/club"']) expect(html).toContain(text);
+    // six independent checkboxes, unique ids, nothing submitted
+    const boxes=html.match(/<input type="checkbox" id="ss-q\d"/g) ?? [];
+    expect(boxes).toHaveLength(6);
+    expect(new Set(boxes).size).toBe(6);
+    expect(html).not.toMatch(/<form|data-track-answer/);
+    // branded package artwork replaces the generic clipboard and clock icons
+    for(const img of ["starter-suite-worksheets-v2-1448.webp","starter-suite-bonuses-v2-1448.webp","starter-suite-bundle-v2-1448.webp","yvette-howard.webp"]) expect(html).toContain(img);
+    expect(html).not.toMatch(/8467adb4b077|c87ff2058488/);
+    // 2026-12-11: Yvette's new bundle mockup is the one Starter image (hero + final section); old art retired
+    expect(html.match(/src="\/images\/starter-suite\/starter-suite-bundle-v2-1448\.webp"/g) ?? []).toHaveLength(2);
+    expect(html).not.toMatch(/starter-suite-course-art|b638c609d53c|starter-suite-(worksheets|bonuses)-1400/);
+    for(const img of html.match(/<img[^>]*>/g) ?? []) expect(img).toMatch(/\salt="[^"]+"/);
     expect(html).not.toContain("Pricing Formula Cheat Sheet");
-    expect(html).toContain('data-source-video="3mmz1sj272"');
-    expect(html).toContain('data-source-video="vy92lsus9y"');
+    expect(html).not.toMatch(/\bCEUs?\b|\bCE (credit|hour)|continuing education/i);
+    expect(html).toContain("previous coaching clients of Yvette Howard");
+    expect(html).toContain("not results of purchasing the Starter Suite alone");
+    expect(html).not.toMatch(/®|&reg;|&#174;/);
+    // light site theme paints sections white at (0,2,2); the page keeps its own bands above that
+    const css=readFileSync(new URL("../../content/starter/source.css",import.meta.url),"utf8");
+    for(const sel of [".bc-starter section.dark.dark",".bc-starter section.tint.tint",".bc-starter section.light.light"]) expect(css).toContain(sel);
     expect(html).not.toContain("<iframe");
   });
   it("bundles static local assets with scoped styling and preserved source sections", () => {
@@ -95,7 +111,7 @@ describe("imported sales page purchase boundaries", () => {
       expect(html).not.toMatch(/<script|<iframe|<form|\son[a-z]+=/i);
       expect(html).not.toMatch(/src=["']https?:/);
       expect(css).not.toMatch(/url\(["']?https?:/);
-      expect(css).toContain("."+name+"-sales-page");
+      expect(css).toContain(name==="starter" ? ".bc-starter" : "."+name+"-sales-page");
       expect(html).not.toContain('id="section-header"');
     }
     const doctor=readFileSync(new URL("../../content/doctor/source.css",import.meta.url),"utf8");
@@ -107,7 +123,7 @@ describe("imported sales page purchase boundaries", () => {
       "provider-partnership-guide": {has:["Know What to Say When You Reach Out to Referral Partners."],not:["effortlessly","with ease","heavy lifting","your easiest"]},
       "private-practice-protection-pack": {has:["Editable Forms to Help You Organize Your Practice Paperwork."],not:["FULL COMPLIANCE","lawsuits","legally secure","legally sound","Legally-Sound","Stay Compliant","ensure compliance","for full compliance"]},
       "from-profile-to-profit": {has:["Write a Directory Profile That Helps the Right Client Recognize Your Support."],not:["autopilot","constant flow","should only do what they know","every single day"]},
-      "private-practice-starter-suite": {has:["Choose Your First Steps Toward Private Practice.","Access the training after purchase."],not:["next 2 minutes","risking their license","losing their income","signing your first paying client","land your first paying clients"]},
+      "private-practice-starter-suite": {has:["let’s figure out what you actually need to do first.","Access through your Boss Clinician library."],not:["next 2 minutes","risking their license","losing their income","signing your first paying client","land your first paying clients"]},
     };
     for (const [slug,{has,not}] of Object.entries(copy)) {
       const html=render(fixture(slug,true,false,slug==="private-practice-starter-suite"?2700:9700));
