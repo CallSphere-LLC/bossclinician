@@ -13,6 +13,7 @@ interface TestimonialVideoProps {
   /** Phone / Save-Data source. */
   src540: string;
   poster: string;
+  containPoster?: boolean;
   /** Names the player to a screen reader, e.g. "Mike's testimonial". */
   title: string;
   /** Same-origin English WebVTT captions, when available. */
@@ -38,7 +39,7 @@ interface TestimonialVideoProps {
  * The frame is a `data-media-surface`: footage is dark in both themes, and the
  * hairline and scrim over it have to stay the dark-theme ones in light theme.
  */
-export function TestimonialVideo({ src720, src540, poster, title, captions, className }: TestimonialVideoProps) {
+export function TestimonialVideo({ src720, src540, poster, title, captions, className, containPoster }: TestimonialVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
 
@@ -73,7 +74,7 @@ export function TestimonialVideo({ src720, src540, poster, title, captions, clas
           preload="none"
           aria-label={title}
           onPlay={() => setStarted(true)}
-          className="absolute inset-0 size-full object-cover"
+          className={cn("absolute inset-0 size-full", containPoster && !started ? "object-contain" : "object-cover")}
         >
           {captions && <track kind="captions" src={captions} srcLang="en" label="English" />}
         </video>

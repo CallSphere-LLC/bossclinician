@@ -26,7 +26,8 @@ describe("approved row 234 media", () => {
   for (const program of ["club", "lounge"] as const) {
     it(`${program} is click-to-play, same-origin, and preserves its action`, () => {
       const html = render(<ProgramFounderVideo program={program} />);
-      expect(html).toContain(`poster="/videos/${program}-vsl-approved-v1-poster.jpg"`);
+      // Lounge uses its owner-approved intro poster (12-11), shown whole (contain) until play.
+      expect(html).toContain(program === "lounge" ? 'poster="/images/lounge/revision/lounge-intro-poster.png"' : `poster="/videos/${program}-vsl-approved-v1-poster.jpg"`);
       expect(html).toContain('preload="none"');
       expect(html).toContain("Play Yvette");
       expect(html).not.toMatch(/autoplay|drive.google|<iframe|<video[^>]* src=/i);

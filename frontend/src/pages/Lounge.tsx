@@ -309,15 +309,61 @@ function FoundingBand() {
 
 function PictureThisSection() {
   const reduce = useEntranceMotion();
+  const statements = lounge.pictureThis.body.split(/(?<=\.) /);
+  const finalStatement = statements.pop();
 
+  // One full-bleed photograph behind the whole section (owner, MSG 21): the
+  // woman sits right of centre, the ocean and sun stay open on the far right,
+  // and a navy-to-plum wash carries the text on the left. Phones and tablets put
+  // the photo behind the whole section under a dark gradient.
   return (
-    <Section surface="raised" space="lg" aria-label={lounge.pictureThis.title} containerClassName="max-w-3xl">
-      <SectionTitle title={lounge.pictureThis.title} />
-      <motion.div {...rise(reduce, 0.1)} className="mt-10">
-        <GlassCard accent="plum" interactive={false} className="p-7 sm:p-10">
-          <p className="copy-luxe text-pretty">{lounge.pictureThis.body}</p>
-        </GlassCard>
-      </motion.div>
+    <Section
+      surface="deep"
+      space="lg"
+      aria-label={lounge.pictureThis.title}
+      data-media-surface
+      className="min-h-[40rem] bg-[#100b20] md:min-h-[44rem] lg:flex lg:items-center"
+      containerClassName="max-w-6xl w-full"
+      backdrop={
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* Desktop: a softened full-width underlayer of the same photograph
+              so its colour runs edge to edge behind the copy. */}
+          <div className="absolute inset-0 hidden bg-[url('/images/lounge/revision/picture-this-sunset.png')] bg-cover bg-[center_40%] opacity-60 blur-xl lg:block" />
+          {/* Phones + tablets: the photo fills the whole section behind the
+              copy (owner 12-11: one cohesive section, not a photo above text).
+              Desktop: sharp photo on the right two-thirds, left edge faded,
+              so she sits right of the copy with the sun on the far right. */}
+          <img
+            src="/images/lounge/revision/picture-this-sunset.png"
+            alt=""
+            width={1199}
+            height={1312}
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover object-[62%_40%] md:object-[58%_42%] lg:inset-y-0 lg:left-auto lg:right-0 lg:h-full lg:w-[66%] lg:object-[24%_44%] lg:[mask-image:linear-gradient(to_right,transparent,black_28%)]"
+          />
+          {/* Phones + tablets: dark gradient over the whole photo so the copy reads on it. */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#100b20]/70 via-[#160f2e]/72 via-45% to-[#100b20]/90 lg:hidden" />
+          {/* Desktop: navy at the text edge, plum through the middle, clear
+              over the woman, the ocean and the sun. */}
+          <div className="absolute inset-0 hidden bg-gradient-to-r from-[#100b20]/95 from-[30%] via-[#1d1238]/45 via-[48%] to-transparent to-[64%] lg:block" />
+          <div className="absolute inset-x-0 bottom-0 hidden h-28 bg-gradient-to-t from-[#100b20]/70 to-transparent lg:block" />
+        </div>
+      }
+    >
+      <div className="relative pb-4 pt-6 lg:max-w-[44%] lg:py-14">
+        <SectionTitle title={lounge.pictureThis.title} align="left" />
+        <motion.div {...rise(reduce, 0.1)} className="mt-6 space-y-3 sm:mt-8 sm:space-y-4">
+          {statements.map((statement) => (
+            <p key={statement} className="max-w-xl text-pretty text-[1.05rem] leading-relaxed text-white/95 [text-shadow:0_1px_12px_rgba(16,11,32,0.6)] sm:text-lg lg:text-xl">
+              {statement}
+            </p>
+          ))}
+          <p className="max-w-xl text-pretty font-display text-[1.35rem] font-medium leading-snug text-gold-bright [text-shadow:0_1px_14px_rgba(16,11,32,0.7)] sm:text-2xl lg:text-[1.8rem]">
+            {finalStatement}
+          </p>
+        </motion.div>
+      </div>
     </Section>
   );
 }
@@ -392,9 +438,9 @@ function LoungePracticeReframe() {
 
 function LoungeDecisions() {
   return (
-    <Section surface="base" space="lg" containerClassName="max-w-4xl">
+    <Section surface="base" space="lg" className="lg:py-8 2xl:py-10" containerClassName="max-w-5xl">
       <SectionTitle title="Stop Making Every Major Practice Decision Alone." />
-      <Prose className="mt-7" paragraphs={["These are the kinds of questions we work through:"]} />
+      <Prose className="mt-7 lg:[&>p]:text-lg" paragraphs={["These are the kinds of questions we work through:"]} />
       <MarkedList className="mt-4" variant="check" items={[
         "Can I afford to reduce my caseload?",
         "Which insurance panels actually make sense to keep?",
@@ -419,9 +465,9 @@ function LoungeDecisions() {
 
 function LoungeFirstMonth() {
   return (
-    <Section surface="raised" space="lg" containerClassName="max-w-4xl">
+    <Section surface="raised" space="lg" className="lg:py-8 2xl:py-10" containerClassName="max-w-5xl">
       <SectionTitle title="Your First Month: Get Out of Reaction Mode." />
-      <Prose className="mt-7" paragraphs={[
+      <Prose className="mt-7 lg:[&>p]:text-lg" paragraphs={[
         "You will not leave your first month with 47 new tasks.",
         "You will identify 3–5 business goals for the next 90 days.",
         "Then we will help you choose one priority first.",
@@ -485,18 +531,31 @@ function LoungeFourNumbers() {
 }
 
 function LoungeInsuranceApproach() {
+  // Two comparison cards (owner, MSG 21). Copy unchanged; card titles are
+  // the owner's own wording.
+  const card = "flex h-full flex-col rounded-2xl border p-6 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.6)] sm:p-8";
   return (
-    <Section surface="base" space="lg" containerClassName="max-w-4xl">
+    <Section surface="base" space="lg" containerClassName="max-w-5xl">
       <SectionTitle title="This Is Not a “Get Off Insurance” Program." />
-      <Prose className="mt-7" paragraphs={["I am not going to tell you that every clinician should:"]} />
-      <MarkedList className="mt-4" variant="cross" items={[
-        "go cash pay", "hire", "raise rates", "create a course", "start coaching", "build a group practice",
-      ]} />
-      <Prose className="mt-7" paragraphs={["Your strategy depends on:"]} />
-      <MarkedList className="mt-4" variant="check" items={[
-        "your numbers", "your values", "your client population", "your capacity", "your goals", "your season",
-      ]} />
-      <Prose className="mt-7" paragraphs={[
+      <div className="mt-10 grid gap-5 md:grid-cols-2 md:gap-6 lg:gap-8">
+        <div className={card + " border-orchid/25 bg-gradient-to-b from-plum/[0.14] to-white/[0.02]"}>
+          <h3 className="font-display text-xl leading-snug text-white sm:text-[1.4rem]">What I won’t tell every clinician to do</h3>
+          <div aria-hidden className="mt-4 h-px w-12 bg-gold/70" />
+          <Prose className="mt-5" paragraphs={["I am not going to tell you that every clinician should:"]} />
+          <MarkedList className="mt-4" variant="cross" items={[
+            "go cash pay", "hire", "raise rates", "create a course", "start coaching", "build a group practice",
+          ]} />
+        </div>
+        <div className={card + " border-gold/35 bg-gradient-to-b from-gold/[0.09] to-white/[0.02]"}>
+          <h3 className="font-display text-xl leading-snug text-gold-bright sm:text-[1.4rem]">What your individual business strategy depends on</h3>
+          <div aria-hidden className="mt-4 h-px w-12 bg-gold/70" />
+          <Prose className="mt-5" paragraphs={["Your strategy depends on:"]} />
+          <MarkedList className="mt-4" variant="check" items={[
+            "your numbers", "your values", "your client population", "your capacity", "your goals", "your season",
+          ]} />
+        </div>
+      </div>
+      <Prose className="mt-10" align="center" paragraphs={[
         "There is no one correct practice model.",
         "There is the model that works for you.",
       ]} />
@@ -577,7 +636,7 @@ function LooksLikeSection() {
   const reduce = useEntranceMotion();
 
   return (
-    <Section surface="base" space="lg" aria-label={lounge.looksLike.title} containerClassName="max-w-3xl">
+    <Section surface="base" space="lg" aria-label={lounge.looksLike.title} className="lg:py-8 2xl:py-10" containerClassName="max-w-4xl">
       <SectionTitle title={lounge.looksLike.title} />
       <motion.div {...rise(reduce, 0.1)} className="mt-10">
         <GlassCard accent="plum" interactive={false} className="p-7 sm:p-10">
@@ -653,7 +712,7 @@ const loungeBenefitImages: Record<string, string> = {
   "The Private Practice Business Plan": "business-plan",
   "Live Challenge Access": "live-challenges",
   "From Profile to Profit — Individual Edition": "from-profile-to-profit",
-  "Audit Proof Your Practice — 1.5 NBCC CE hours": "audit-proof",
+  "Audit Proof Your Practice — 1.5 NBCC CE hours": "audit-proof-20261211",
   "Credentialing with Confidence — 1.75 NBCC clock hours": "credentialing-with-confidence",
 };
 
@@ -690,7 +749,7 @@ function LoungeBenefitCards({ items }: { items: { title: string; body: string }[
               {item.title}
             </h3>
             <GoldRule width="w-10" className="mt-5" />
-            <p className="copy-luxe mt-5 text-pretty text-[0.95rem]">{item.body}</p>
+            <p className="copy-luxe mt-5 text-pretty text-[0.95rem] lg:text-base">{item.body}</p>
           </GlassCard>
         </RevealItem>
       ))}
@@ -784,7 +843,7 @@ function EvolvesSection() {
   const reduce = useEntranceMotion();
 
   return (
-    <Section surface="raised" space="lg" aria-label={lounge.evolves.title} containerClassName="max-w-3xl">
+    <Section surface="raised" space="lg" aria-label={lounge.evolves.title} className="lg:py-8 2xl:py-10" containerClassName="max-w-4xl">
       <SectionTitle title={lounge.evolves.title} />
       <motion.div {...rise(reduce, 0.1)} className="mt-10">
         <Prose paragraphs={lounge.evolves.paragraphs} />
@@ -933,7 +992,7 @@ function MembershipPricingSection({ pricing }: { pricing: LoungePricingStatus })
                 </fieldset>
                 {scarcity && (
                   <p className="mt-3" data-lounge-phase={tierStatus.phase}>
-                    <LuxePill accent={vip ? "gold" : "plum"} className="h-auto whitespace-normal text-left leading-[1.6]">
+                    <LuxePill accent={vip ? "gold" : "plum"} className="h-auto whitespace-normal rounded-2xl px-4 py-3 text-left text-[0.8rem] font-medium normal-case leading-[1.6] tracking-normal">
                       {scarcity}
                     </LuxePill>
                   </p>
@@ -1090,7 +1149,7 @@ function LegacyPricingSection() {
                   {tier.terms}
                 </p>
                 <p className="mt-3">
-                  <LuxePill accent={vip ? "gold" : "plum"} className="h-auto whitespace-normal text-left leading-[1.6]">
+                  <LuxePill accent={vip ? "gold" : "plum"} className="h-auto whitespace-normal rounded-2xl px-4 py-3 text-left text-[0.8rem] font-medium normal-case leading-[1.6] tracking-normal">
                     {tier.scarcity}
                   </LuxePill>
                 </p>

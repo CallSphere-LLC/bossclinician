@@ -30,7 +30,7 @@ export function ProgramFounderVideo({ program }: { program: "club" | "lounge" })
       <div className="mx-auto my-7 max-w-3xl space-y-4">
         {text.paragraphs.map((paragraph) => <p className="copy-luxe leading-relaxed" key={paragraph}>{paragraph}</p>)}
       </div>
-      <TestimonialVideo src720={`${prefix}-720.mp4`} src540={`${prefix}-540.mp4`} poster={`${prefix}-poster.jpg`} title={`Yvette’s introduction to The ${program === "club" ? "Club" : "Lounge"}`} />
+      <TestimonialVideo src720={`${prefix}-720.mp4`} src540={`${prefix}-540.mp4`} poster={program === "lounge" ? "/images/lounge/revision/lounge-intro-poster.png" : `${prefix}-poster.jpg`} containPoster={program === "lounge"} title={`Yvette’s introduction to The ${program === "club" ? "Club" : "Lounge"}`} />
       <div className="mt-7 flex flex-wrap justify-center gap-4">
         <LuxeButton variant="foil" {...(program === "club" ? { to: CLUB_JOIN_ROUTE } : { href: "#join" })}>Join The {program === "club" ? "Club" : "Lounge"}</LuxeButton>
         {/* Row 245: the page's free-training next step, replacing the newsletter ask. */}

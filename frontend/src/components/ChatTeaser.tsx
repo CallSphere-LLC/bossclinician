@@ -94,7 +94,7 @@ export function ChatTeaser({ onOpen }: { onOpen: () => void }) {
           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 8, scale: 0.96, filter: "blur(4px)" }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           style={{ transformOrigin: "100% 80%" }}
-          className="chat-teaser absolute bottom-1 right-[4.6rem] w-[min(16.5rem,calc(100vw-7rem))]"
+          className="chat-teaser absolute bottom-1 right-[4.6rem] hidden lg:block w-[min(16.5rem,calc(100vw-7rem))]"
         >
           <div className="glass-edge relative rounded-2xl rounded-br-md border border-hairline bg-surface-raised/[0.97] backdrop-blur-md shadow-[0_18px_40px_-18px_rgba(0,0,0,0.55)]">
             <button
