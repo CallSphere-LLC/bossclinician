@@ -6,6 +6,7 @@ import { AvatarSection } from "@/components/resource-hub/AvatarSection";
 import { IncomeCalculator } from "@/components/resource-hub/IncomeCalculator";
 import { AboutStrategist } from "@/components/resource-hub/AboutStrategist";
 import { FinalCTA } from "@/components/resource-hub/FinalCTA";
+import { BusinessEssentialsFeature } from "@/components/resource-hub/BusinessEssentialsFeature";
 import { avatarSections, type AvatarSectionData, type ResourceCardData, type PaidResourceData } from "@/content/resourceHub";
 import { NET_HREF, PAID_SHELVES_PUBLISHED, isHubCardVisible } from "@/content/resourceHubRelease";
 import { useHashScroll } from "@/hooks/useHashScroll";
@@ -147,6 +148,7 @@ export default function ResourceHub() {
       />
       <Hero />
       <SortPills />
+      <BusinessEssentialsFeature />
       {sections.map((section, index) => {
         const band = BAND[index % BAND.length];
 

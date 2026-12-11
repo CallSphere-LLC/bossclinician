@@ -1089,12 +1089,24 @@ function NavCard({
  * files; a bundle shows the grants it actually produced; the rest point at the
  * surface that owns them rather than pretending to be it.
  */
+/**
+ * Owner-only product instructions with their https links made clickable (the
+ * Business Tracker's "make a copy" link lives here and nowhere public). Plain
+ * text otherwise: nothing is parsed as HTML.
+ */
+function LinkedText({ text }: { text: string }) {
+  const parts = text.split(/(https:\/\/[^\s<>"]+)/g);
+  return <>{parts.map((part, i) => i % 2 === 1
+    ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold underline underline-offset-2">{/\/spreadsheets\/d\/[^/]+\/copy$/.test(part) ? "Make my copy of the Business Tracker" : part}</a>
+    : part)}</>;
+}
+
 function NonCourseProduct({ product }: { product: LibraryProduct }) {
   if (product.kind === "download") {
     return (
       <div className="flex flex-col gap-6">
         <ProductIntro title={product.title} description={product.description} />
-        {product.instructions && <section className="rounded-xl border border-white/10 p-5"><h2 className="mb-2 font-semibold text-white">Instructions</h2><p className="whitespace-pre-wrap break-words text-sm text-orchid-dim">{product.instructions}</p></section>}
+        {product.instructions && <section className="rounded-xl border border-white/10 p-5"><h2 className="mb-2 font-semibold text-white">Instructions</h2><p className="whitespace-pre-wrap break-words text-sm text-orchid-dim"><LinkedText text={product.instructions} /></p></section>}
         {product.files.length > 0 ? (
           <Attachments files={product.files} kind="product" heading="Your files" />
         ) : (

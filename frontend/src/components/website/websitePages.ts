@@ -25,5 +25,7 @@ export function websitePath(page: string): string {
 }
 
 export function isStandaloneWebsitePage(page: string): boolean {
-  return page === "business-essentials" || page.startsWith("custom:");
+  // /business-essentials is a coded sales page (pages/BusinessEssentials.tsx);
+  // builder sections may still be placed before/after it, but never replace it.
+  return page.startsWith("custom:");
 }

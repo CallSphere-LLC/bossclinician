@@ -2,7 +2,7 @@
 # Source: the `redirects` table. Regenerate with:
 #   docker compose exec backend node scripts/generate-nginx-redirects.js
 #   docker compose exec nginx nginx -s reload
-# Generated from 119 rows.
+# Generated from 125 rows.
 
 # The podcast episode paths (/podcasts/<show>/episodes/<id>) overflow the
 # 64-byte default bucket, and nginx refuses to start rather than truncating.
@@ -25,8 +25,10 @@ map $uri $redirect_target {
     /boss-clinician-boardroom /boardroom;
     /boss-clinician-home /;
     /checkout/ppp-collective /club;
+    /checkout/the-private-practice-planner /business-essentials;
     /confirmation-boss-clinician-lounge /checkout/success;
     /confirmation-page-1 /checkout/success;
+    /courses/the-private-practice-planner /business-essentials;
     /create-account /signup;
     /credentialingsuccess /courses/credentialing-success-formula;
     /credentialsolo /courses/credential-with-confidence;
@@ -35,6 +37,7 @@ map $uri $redirect_target {
     /cwcsolopractice /courses/credential-with-confidence;
     /downloads /library?tab=documents;
     /downloads/ /library?tab=documents;
+    /downloads/the-private-practice-planner /business-essentials;
     /evergreen-masterclass-register /freedom-masterclass;
     /financialdisclaimer /financial-disclaimer;
     /forgot /forgot-password;
@@ -75,6 +78,7 @@ map $uri $redirect_target {
     /practice-reset-audit-ty /practice-reset-planner;
     /practice-set-up-quiz /practice-quiz;
     /privacy-policy-8b664a08-e1e5-4f19-8d9a-5cb8f33bf104 /privacy-policy;
+    /private-practice-planner /business-essentials;
     /profiletoprofitguide /courses/from-profile-to-profit;
     /profitable-private-practice-leap-accelerator /club;
     /protect-your-practice /courses/private-practice-protection-pack;
@@ -117,10 +121,12 @@ map $uri $redirect_target {
     /signout /logout;
     /start-your-own-private-practice-quiz /practice-quiz;
     /startersuitecourse /courses/private-practice-starter-suite;
+    /store/the-private-practice-planner /business-essentials;
     /terms-of-service-boss-clinician /terms;
     /the-boss-builders-collective-thank-you-page /club;
     /the-directory-makeover-audit /courses/directory-makeover-audit;
     /the-lounge-suite /lounge;
+    /the-private-practice-planner /business-essentials;
     /turn-doctor-referrals-into-ideal-client /courses/provider-partnership-guide;
     /uploads/kajabi-rehost/practice-reset-audit-fillable-c996ffdf7c4c.pdf /downloads/practice-freedom-audit.pdf;
     /users/sign_in /login;
