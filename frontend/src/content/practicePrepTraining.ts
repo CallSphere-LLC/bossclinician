@@ -152,7 +152,7 @@ export const practicePrepVideo = {
       "Now you may be asking: What should I focus on first? How do I apply this to my situation? Who can help me work through the decisions?",
     ],
     strong:
-      "The Boss Clinician Club gives you curriculum, coaching, practical resources, and community as you prepare for a practice of your own.",
+      "The Boss Clinician Club gives you the self-paced Boss Move curriculum, 5.75 CE hours, practical resources, and 12 months of complimentary community as you prepare for a practice of your own.",
     cta: "Explore the Boss Clinician Club →",
     image: {
       src: "/images/landing/boss-move-curriculum.webp",
