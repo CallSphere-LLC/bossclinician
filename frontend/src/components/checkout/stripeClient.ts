@@ -187,8 +187,10 @@ export function appearanceForTheme(theme: SiteTheme): Appearance {
  * not ask for one we let Stripe collect whatever the chosen payment method
  * requires, because some methods will not confirm without it.
  */
-export function paymentElementOptions(collectAddress: boolean, collectPhone = false): StripePaymentElementOptions {
+export function paymentElementOptions(collectAddress: boolean, collectPhone = false, fixedTermPlan = false): StripePaymentElementOptions {
   return {
+    // Fixed-term payment plans show our own authorization box; Stripe's generic "until you cancel" mandate would contradict it.
+    ...(fixedTermPlan ? { terms: { card: "never" as const } } : {}),
     layout: { type: "tabs", defaultCollapsed: false },
     fields: {
       billingDetails: {

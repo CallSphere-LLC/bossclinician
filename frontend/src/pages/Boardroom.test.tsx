@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router";
 import Boardroom from "./Boardroom";
-import { boardroom } from "@/content/boardroom";
+import { boardroom, BOARDROOM_HOW_TO_JOIN, BOARDROOM_QUARTERLY_OPTION } from "@/content/boardroom";
 import { SsrProvider } from "@/ssr/context";
 import type { HeadDescriptor } from "@/seo/types";
 
@@ -51,9 +51,21 @@ describe("the Boardroom page, server-rendered", () => {
     expect(html).toContain("There are six seats in The Boardroom.");
     expect(html).not.toContain("There are no more than eight chairs in this room.");
     expect(html).toContain("An intimate group of exactly six practice owners.");
-    expect(html).toContain("private council of six mental health practice owners");
     // Owner brief, 1 Nov 2026: group benefits only, and no fixed price on the public page.
-    expect(html).not.toMatch(/\$12,000|\$18,000|\$3,000|6[–-]8|six to eight|capped at eight|private consulting|full-day/i);
+    // Owner, 10 Dec 2026: the $18,000 investment is disclosed only inside the application.
+    const [pageCopy, application] = html.split('id="boardroom-application"');
+    expect(application).toBeDefined();
+    expect(pageCopy).not.toMatch(/\$12,000|\$18,000|\$20,000|\$5,000|\$3,000|6[–-]8|six to eight|capped at eight|private consulting|full-day/i);
+    expect(application).toContain("$18,000 USD — Pay in full.");
+    // Owner, 11 Dec 2026: both investment options are approved, inside the application only.
+    expect(application).toContain(BOARDROOM_QUARTERLY_OPTION);
+    expect(pageCopy).not.toContain(BOARDROOM_QUARTERLY_OPTION);
+    // Owner, 11 Dec 2026: the CEO Resource Hub is uploaded (91 files, 8 categories), so nothing
+    // is described as still being added, and no resource is named that the hub does not contain.
+    expect(pageCopy).not.toMatch(/being added|as they are added|as each one is uploaded/i);
+    expect(pageCopy).toContain("CEO Resource Hub");
+    expect(pageCopy).toContain("<strong>91</strong> editable templates");
+    expect(pageCopy).not.toMatch(/Clinician Pay Planner|interview guide/i);
     expect(html).toContain("Done-for-you operations and payer credentialing are not included.");
     // The reveal is armed in the browser, never in the server's markup.
     expect(html).not.toContain("br-reveal-armed");
@@ -73,8 +85,6 @@ describe("the Boardroom page, server-rendered", () => {
 
   it("carries the row 245 copy (21 Nov 2026) for both audiences", () => {
     const text = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
-    expect(html).toContain(text(boardroom.hero.tag));
-    expect(html).toContain(text(boardroom.hero.intro));
     expect(html).toContain(text("You Didn't Hire a Team to Become Its Full-Time Help Desk"));
     expect(html).toContain(text(boardroom.pathways.paths[0].body));
     expect(html).toContain(text(boardroom.pictureThis.body));
@@ -83,6 +93,21 @@ describe("the Boardroom page, server-rendered", () => {
     // The picture block sits before the benefits.
     expect(html.indexOf(text(boardroom.pictureThis.body))).toBeLessThan(html.indexOf('id="inside"'));
     expect(html).not.toMatch(/within 24 hours/i);
+  });
+
+  it("promises no sales call, discovery call or calendar booking (10 Dec 2026)", () => {
+    expect(html).not.toMatch(/fit conversation|discovery call|sales call is required|calendly|book a call|schedule a call/i);
+    expect(html).toContain(BOARDROOM_HOW_TO_JOIN);
+    expect(boardroom.six.process).not.toContain("Discovery Call");
+  });
+
+  it("publishes the FAQ as structured data, without any price", () => {
+    const last = head.at(-1);
+    const ld = JSON.stringify(last?.jsonLd ?? []);
+    expect(ld).toContain("FAQPage");
+    expect(ld).toContain("A sales call is not required.");
+    const publicMeta = [last?.title, last?.description, ld].join(" ");
+    expect(publicMeta).not.toMatch(/\$\d|"price|"Offer|18,000|quarterly/i);
   });
 });
 
@@ -123,15 +148,31 @@ describe("the Boardroom application and the form it posts to", () => {
         ? { ...field, label: field.label.replace("the 12-month investment is $18,000", "The Boardroom is a 12-month commitment") }
         : field,
   );
+  // Migration 280 (staging 260) replaced the payment question with the investment dropdown and
+  // added the application acknowledgment; 281 (262) took the then-inactive quarterly
+  // option out, and 282 (272) restored it once approved. Apply them so this is the
+  // form the database holds.
+  const migrationsDir = path.resolve(here, "../../../backend/src/db/migrations");
+  const review = readFileSync(path.join(migrationsDir, "280_boardroom_application_review.sql"), "utf8");
+  const pricing = readFileSync(path.join(migrationsDir, "282_boardroom_pricing.sql"), "utf8");
+  const investment = JSON.parse(review.split("$field$")[1]) as (typeof stored)[number];
+  const acknowledgment = JSON.parse(review.split("$field$")[3]) as (typeof stored)[number];
+  const activeOptions = JSON.parse(pricing.split("$opts$")[1]) as string[];
+  const current = [
+    ...stored.map((field) =>
+      field.key === "payment_preference" ? { ...investment, options: activeOptions } : field,
+    ),
+    acknowledgment,
+  ];
   const asked = boardroom.application.steps.flatMap((step) => step.fields);
 
   it("asks the same questions in the same order", () => {
-    expect(asked.map((field) => field.key)).toEqual(stored.map((field) => field.key));
+    expect(asked.map((field) => field.key)).toEqual(current.map((field) => field.key));
   });
 
   it("agrees on every label, type, choice and required flag", () => {
     asked.forEach((field, index) => {
-      const row = stored[index];
+      const row = current[index];
       expect(
         {
           label: field.label,
@@ -154,6 +195,6 @@ describe("the Boardroom application and the form it posts to", () => {
   });
 
   it("thanks the applicant in the same words the form is created with", () => {
-    expect(migration.split("$msg$")[1]).toBe(boardroom.application.success.fallback);
+    expect(review.split("$message$")[1]).toBe(boardroom.application.success.fallback);
   });
 });

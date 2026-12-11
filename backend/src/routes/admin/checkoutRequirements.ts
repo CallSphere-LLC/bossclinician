@@ -259,7 +259,9 @@ adminCheckoutRequirementsRouter.get(
       `SELECT s.id, s.order_id, s.offer_title, s.contract_id, s.contract_title, s.signed_name, s.signed_email,
               s.signed_at, s.copy_emailed_at, o.status AS order_status,
               s.enrollment_terms->>'totalInvestment' AS total_investment,
-              s.enrollment_terms->>'paymentArrangement' AS payment_arrangement
+              s.enrollment_terms->>'paymentArrangement' AS payment_arrangement,
+              s.enrollment_terms->>'paymentOption' AS payment_option,
+              o.checkout_acknowledgments AS acknowledgments
          FROM order_agreement_signatures s LEFT JOIN orders o ON o.id = s.order_id
         ORDER BY s.id DESC LIMIT 500`
     );

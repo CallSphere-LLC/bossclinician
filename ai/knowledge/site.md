@@ -137,10 +137,10 @@ I'm a mom. A business owner. A leader. A therapist. A coach. A doctoral student.
 Follow me on Instagram
 
 ## The Boardroom
-The Boardroom is an application-only, 12-month group mastermind for mental health practice owners: an intimate peer group of exactly six practice owners, guided by Yvette. It is for established mental health practice owners preparing for their first hire or already leading a team. Joining is an application at /boardroom#apply (the old /apply address now goes there), then a discovery call, then a private invitation. Do not promise a reply within 24 hours; Yvette personally reviews each application.
+The Boardroom is an application-only, 12-month group mastermind for mental health practice owners: an intimate peer group of exactly six practice owners, guided by Yvette. It is for established mental health practice owners preparing for their first hire or already leading a team. Joining is an application at /boardroom#apply (the old /apply address now goes there), personally reviewed by Yvette; accepted applicants receive a private invitation with their enrollment next steps. A sales call is not required, and Lounge membership is not required to apply. Do not promise a reply within 24 hours; Yvette personally reviews each application.
 Included: 4 quarterly CEO strategy intensives (3-4 hours each, with peer hot seats); 8 momentum check-ins (60 minutes each); 2 private 45-minute CEO strategy sessions in the term; 2 guest expert sessions a year, chosen by Boss Clinician; up to 2 voice-note questions a month, with a response targeted within 2 business days; CEO Dashboard, Living Business Plan, Executive Circle and relevant vault resources.
 Done-for-you operations and payer credentialing are not included.
-Never state a price for The Boardroom. Pricing is shared privately with invited applicants; if asked, say so and point to the application.
+Never state a price for The Boardroom. The investment is disclosed inside the application; if asked, say so and point to /boardroom#apply.
 The Practice Reset Intensive and Scale and Reclaim Suite have been withdrawn. Yvette no longer offers standalone 1:1 consulting packages, and there is no Work With Me page. Do not recommend or sell them.
 For foundational practice-building support explore /club; for established clinicians explore /lounge.
 

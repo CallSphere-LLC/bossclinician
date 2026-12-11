@@ -411,7 +411,7 @@ const TOUR: readonly TourStop[] = [
       },
       {
         focus: "An Intimate Group of Six.",
-        say: "It is deliberately small: exactly six practice owners for a 12-month term. Joining is an application, then a discovery call, then a private invitation.",
+        say: "It is deliberately small: exactly six practice owners for a 12-month term. Joining is an application that Yvette personally reviews; accepted applicants receive a private invitation. A sales call is not required.",
       },
       {
         focus: "There are six seats in The Boardroom.",

@@ -1,0 +1,37 @@
+.br-hub{margin:2rem 0;padding:1.5rem;border:1px solid #a78c65;border-radius:12px}.br-hub h3{font-size:1.7rem}.br-hub ul{padding-left:1.3em;list-style:disc}.br-hub li{margin:.8em 0}
+
+.br-decision,.br-dash{padding:clamp(48px,6vw,96px) clamp(20px,5vw,88px);font-family:Montserrat,Arial,sans-serif}.bd-width{max-width:1230px;margin:auto}.br-decision{background:#f4f0e8;color:#252338}.bd-lead{display:grid;grid-template-columns:1.1fr 1fr;gap:8%;align-items:end;margin-bottom:34px}.bd-lead h2,.bd-story h2{font:normal clamp(36px,4vw,66px)/1.06 Georgia,serif;letter-spacing:-.035em;margin:0}.bd-lead p,.bd-story>p:not(.bd-over){font-size:clamp(16px,1.45vw,20px);line-height:1.55;margin:0}.bd-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.bd-cards article{background:#fffdf9;border-top:4px solid #9d7745;padding:clamp(20px,2.5vw,36px);box-shadow:0 6px 16px #32283b0a}.bd-cards article:nth-child(2){border-color:#796387}.bd-cards article:nth-child(3){border-color:#29344c}.bd-cards small,.bd-over{font:700 12px/1.5 Montserrat,Arial,sans-serif;text-transform:uppercase;letter-spacing:.12em}.bd-cards h3{font:normal clamp(25px,2.3vw,36px)/1.12 Georgia,serif;margin:16px 0}.bd-cards p,.bd-foot,.bd-story dd{font-size:16px;line-height:1.6;margin:0}.br-dash{background:#1c2032;color:#f9f4e9}.bd-feature{display:grid;grid-template-columns:minmax(0,0.95fr) minmax(0,1.12fr);gap:5%;align-items:center}.bd-story h2{margin:12px 0 18px}.bd-over{color:#e2c997;margin:0}.bd-story dl{margin:25px 0 0}.bd-story dt{color:#ead2ab;font-weight:700;margin:14px 0 3px}.bd-story dd{color:#e1dfe6}.bd-screen{margin:0;background:#292d42;border:1px solid #6c6276;border-radius:12px;overflow:hidden}.bd-screen figcaption,.bd-foot{padding:15px 20px}.bd-screen figcaption{font:normal 25px Georgia,serif}.bd-screen img{display:block;width:100%;height:auto}.bd-foot{color:#f4e9d7}#inside.br-inside{display:block}#inside .br-inside-copy{max-width:1100px;margin:auto;width:100%}#inside .br-accordion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;align-items:start}#inside .br-hub figure{max-width:700px;margin-inline:auto!important}@media(max-width:760px){.bd-lead,.bd-feature,.bd-cards,#inside .br-accordion{grid-template-columns:1fr}.bd-lead,.bd-feature{gap:22px}.bd-cards{gap:12px}.bd-cards h3{margin:8px 0}.br-dash,.br-decision{padding-inline:20px}}
+
+
+.br-page section.br-dash{--br-bg:#1c2032;color:#f9f4e9}
+.br-page section.br-decision{--br-bg:#f4f0e8;color:#252338}
+.br-page .br-dash,.br-page .br-decision{padding-block:clamp(36px,4.6vw,72px)}
+.br-dash .bd-feature{align-items:start;grid-template-areas:"story screen" "checks screen";gap:20px clamp(26px,4vw,60px)}
+.bd-feature .bd-story{grid-area:story}.bd-feature .bd-screen{grid-area:screen;align-self:center}
+.bd-feature .bd-checks{grid-area:checks;margin:0;min-width:0}.bd-checks dt{margin:14px 0 4px;color:#ead2ab;font-weight:700}.bd-checks dt:first-child{margin-top:0}.bd-checks dd{margin:0;color:#e1dfe6;font-size:16px;line-height:1.55}
+.br-page .bd-lead{align-items:center;margin-bottom:clamp(18px,2vw,30px)}.bd-cards article{min-width:0}.bd-cards h3{margin:12px 0}.bd-screen img{display:block;max-width:100%;height:auto}
+@media(max-width:850px){.br-dash .bd-feature{grid-template-columns:minmax(0,1fr);grid-template-areas:"story" "screen" "checks";gap:20px}.bd-feature .bd-screen{width:100%;max-width:650px;justify-self:center}.br-page .bd-lead{grid-template-columns:1fr;gap:12px}.br-page .bd-cards{grid-template-columns:1fr;gap:12px}.br-page .bd-cards article{padding:19px 20px}.br-page .bd-cards h3{margin:7px 0}.bd-screen figcaption,.bd-foot{padding:12px 16px}.bd-feature .bd-story h2{margin:8px 0 12px}}
+
+.br-dash,.br-decision{scroll-margin-top:145px}@media(max-width:760px){.br-dash,.br-decision{scroll-margin-top:80px}}
+.br-year{margin:24px 0;padding:clamp(18px,4vw,36px);background:#1d293d;color:#faf6ed;border-radius:12px}.br-year h3{color:#f7e2bb;font:normal clamp(28px,4vw,44px)/1.15 Georgia,serif}.br-year dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px;margin:20px 0 0}.br-year dl>div{border-top:1px solid #827359;padding-top:12px}.br-year dt{font-weight:700;color:#f2d5a4}.br-year dd{margin:4px 0 0;line-height:1.5}@media(max-width:720px){.br-year dl{grid-template-columns:1fr}}
+
+.br-application-question { display: contents; }
+.br-investment-intro { margin-top: 1rem; }
+.br-investment-intro h4 { margin-bottom: .5rem; }
+
+/* FAQ band on the cream page surface (owner, 10 Dec 2026). The accordion was
+   styled for the navy "inside" section; on cream its answers were #bac0c7,
+   1.6:1. The page keeps one palette in both site appearances (.br-page is
+   always cream, color-scheme light), so these hold in light and dark mode.
+   Answers: navy #142131 on #f6f2ea = 14.6:1. Questions: #24303a = 12.1:1.
+   Marker: #8b642c = 4.8:1. Dividers use the page's deeper gold. */
+.br-page #faq { --br-bg: var(--br-cream); color: var(--br-text); }
+.br-page #faq .br-accordion { max-width: 900px; margin: 0 auto; }
+.br-page #faq .br-accordion summary { color: var(--br-text); }
+.br-page #faq .br-accordion p { color: var(--br-navy); font-size: 17px; line-height: 1.65; }
+.br-page #faq .br-accordion summary::after { color: #8b642c; }
+.br-page #faq .br-accordion details,
+.br-page #faq .br-accordion details:last-child { border-color: rgba(114, 82, 36, 0.35); }
+.br-page #faq .br-accordion summary:focus-visible { outline: 2px solid #8b642c; outline-offset: 4px; }
+/* Large step numbers: #b58a49 on paper was 3.1:1; the deeper gold is 5.2:1. */
+.br-page .br-path-number { color: #8b642c; }

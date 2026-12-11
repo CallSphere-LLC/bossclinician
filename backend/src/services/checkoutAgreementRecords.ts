@@ -42,6 +42,8 @@ export interface SignatureRow {
   evidence_sha256: string;
   signed_at: Date | string;
   assignment_id: string | number | null;
+  /** The order's accepted checkout boxes (orders.checkout_acknowledgments), when joined. */
+  checkout_acknowledgments?: Array<{ key?: string; version?: number; text?: string; acceptedAt?: string }> | null;
 }
 
 /** A moment's wall-clock reading in a zone, as if that reading were UTC. */
@@ -303,14 +305,27 @@ export function renderSigningRecord(signature: SignatureRow): Promise<Buffer> {
     signerUserAgent: signature.signer_user_agent || "Unavailable",
     disclosureText: signature.disclosure_text,
     intentText: signature.intent_text,
-    enrollment: enrollmentTermLines(signature.enrollment_terms),
+    // The boxes ticked at checkout (investment acknowledgment, payment
+    // authorization), word for word as shown, with when each was accepted.
+    enrollment: [
+      ...enrollmentTermLines(signature.enrollment_terms),
+      ...(Array.isArray(signature.checkout_acknowledgments) ? signature.checkout_acknowledgments : []).map(
+        (box): [string, string] => [
+          `Acknowledged at checkout (${box.key ?? ""} v${box.version ?? ""}, ${box.acceptedAt ? new Date(box.acceptedAt).toISOString() : "time unavailable"})`,
+          box.text ?? "",
+        ]
+      ),
+    ],
     evidenceSha256: signature.evidence_sha256,
     evidenceLabel: "Record hash",
   });
 }
 
 export async function loadSignature(id: number): Promise<SignatureRow | null> {
-  const found = await pool.query<SignatureRow>(`SELECT * FROM order_agreement_signatures WHERE id = $1`, [id]);
+  const found = await pool.query<SignatureRow>(
+    `SELECT s.*, o.checkout_acknowledgments FROM order_agreement_signatures s LEFT JOIN orders o ON o.id = s.order_id WHERE s.id = $1`,
+    [id]
+  );
   return found.rows[0] ?? null;
 }
 
@@ -325,7 +340,7 @@ export async function emailSignedAgreementCopies(orderId: number): Promise<void>
   if (stripeTestMode()) return;
   try {
     const found = await pool.query<SignatureRow & { storage_ref: string; member_id: number | null }>(
-      `SELECT s.*, c.storage_ref, o.member_id
+      `SELECT s.*, c.storage_ref, o.member_id, o.checkout_acknowledgments
          FROM order_agreement_signatures s
          JOIN participant_contracts c ON c.id = s.contract_id
          JOIN orders o ON o.id = s.order_id

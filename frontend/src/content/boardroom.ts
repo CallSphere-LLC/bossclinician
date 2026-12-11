@@ -48,6 +48,23 @@ export interface BoardroomPhoto {
  * of these becomes a stored question on the `boardroom-application` form and an
  * answer she can read in the admin under the same label.
  */
+/**
+ * The investment options inside the application (owner brief, 10 Dec 2026).
+ * The price is disclosed only here, inside the application, never in the page
+ * copy, its meta description or its structured data.
+ */
+export const BOARDROOM_PAY_IN_FULL_OPTION = "$18,000 USD — Pay in full.";
+/**
+ * Approved by Yvette (11 Dec 2026, MSG section 3): first payment at enrollment,
+ * then every three months, ending automatically after the fourth. Matching
+ * plan on offer 44 and stored form option: migration 282_boardroom_pricing (staging 272).
+ */
+export const BOARDROOM_QUARTERLY_OPTION = "Four quarterly payments of $5,000 USD — $20,000 total.";
+
+/** The "How do I join?" answer, word for word from the owner (10 Dec 2026). */
+export const BOARDROOM_HOW_TO_JOIN =
+  "Complete the Boardroom application below. Your application will be personally reviewed by Yvette Howard. If accepted, you will receive a private invitation with your enrollment next steps. A sales call is not required. If additional information is needed, we will contact you through your preferred communication method.";
+
 export type ApplicationFieldType =
   | "text"
   | "email"
@@ -282,20 +299,15 @@ const APPLICATION_STEPS: readonly ApplicationStep[] = [
         options: ["Instagram/Facebook", "Email", "Either"],
       },
       {
-        key: "payment_preference",
-        label: "If invited to join, which payment options would you consider?",
-        type: "checkboxes",
-        required: true,
-        hint: SELECT_ALL,
-        groupError: "Choose at least one payment option.",
-        // No dollar figures on the public page (owner brief, 1 Nov 2026): the member's
-        // price is in their private invitation. Migration 189 writes the same strings
-        // to the form row the server validates replies against.
-        options: [
-          "Pay in full",
-          "Quarterly installments",
-          "I'd like to discuss the options before deciding",
-        ],
+        "key": "payment_preference",
+        "label": "If invited to join The Boardroom, which investment option are you prepared to move forward with?",
+        "type": "select",
+        "required": true,
+        "options": [
+          BOARDROOM_PAY_IN_FULL_OPTION,
+          BOARDROOM_QUARTERLY_OPTION,
+          "I'm interested, but not financially ready to invest."
+        ]
       },
       {
         key: "hesitation",
@@ -311,6 +323,12 @@ const APPLICATION_STEPS: readonly ApplicationStep[] = [
           "I understand The Boardroom is a 12-month commitment, and I am willing to review my actual numbers, make decisions, and participate honestly in a small peer room.",
         type: "checkbox",
         required: true,
+      },
+      {
+        "key": "application_acknowledgment",
+        "label": "I understand that The Boardroom is a 12-month commitment and that submitting this application does not guarantee acceptance or obligate me to make a payment.",
+        "type": "checkbox",
+        "required": true
       },
     ],
   },
@@ -477,7 +495,7 @@ export const boardroom = {
       },
       {
         title: "CEO Dashboard, Living Business Plan & Executive Circle",
-        body: "Plus relevant vault resources for the term you enroll in.",
+        body: "Plus relevant vault resources for the term you enroll in, and the CEO Resource Hub: 91 editable templates, checklists, SOPs and calculators in 8 categories, each its own Word or Excel download.",
       },
     ],
     /** Owner brief, 1 Nov 2026: state plainly what the mastermind is not. */
@@ -558,10 +576,21 @@ export const boardroom = {
     eyebrow: "Your CEO Council",
     title: "An Intimate Group of Six.",
     body: "Exactly six mental health practice owners. Real businesses. Real numbers. Real decisions. No disappearing in a giant coaching program.",
-    process: ["Apply", "Discovery Call", "Private Invitation"],
+    // No sales or discovery call (owner, 10 Dec 2026): apply, personal review, invitation.
+    process: ["Apply", "Personal Review", "Private Invitation"],
     close:
       "I want to know what's happening inside your practice, so when you bring a decision to your Council, we aren't starting from zero every time.",
   },
+
+  /** The FAQ band, also published as FAQPage structured data. No prices. */
+  faqs: [
+    {
+      q: "Who is The Boardroom for?",
+      a: "Established mental health practice owners preparing to hire or already leading a team.",
+    },
+    { q: "How long is the program?", a: "The Boardroom is a 12-month mastermind." },
+    { q: "How do I join?", a: BOARDROOM_HOW_TO_JOIN },
+  ],
 
   finalCta: {
     eyebrow: "You already built something worth protecting.",
@@ -596,9 +625,9 @@ export const boardroom = {
      * and it promises no reply time, because she never named one.
      */
     success: {
-      title: "Thank you.",
+      title: "Thank you for applying to The Boss Clinician Boardroom.",
       fallback:
-        "Your application is in. I personally review each application, and I'll follow up with you the way you asked me to. You already built something worth protecting.",
+        "Your application has been received and will be personally reviewed by Yvette Howard. If your business goals and current stage of ownership align with the Boardroom experience, you will receive an invitation with your next steps for enrollment. If additional information is needed, we will contact you through your preferred communication method. Submitting an application does not guarantee acceptance or require an investment at this stage.",
     },
     failure: `Your application didn't go through. Please try again in a moment, or email ${BOARDROOM_FALLBACK_EMAIL} and I'll take it from there.`,
     steps: APPLICATION_STEPS,

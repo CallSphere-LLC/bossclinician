@@ -1209,7 +1209,7 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
                     />
                     <PaymentElement
                       className={hasExpressPaymentMethods ? "mt-4" : undefined}
-                      options={paymentElementOptions(orderForm.collectAddress, orderForm.collectPhone)}
+                      options={paymentElementOptions(orderForm.collectAddress, orderForm.collectPhone, pricingOption.billing.pricingType === "payment_plan")}
                       onChange={() => setPaymentError(null)}
                     />
                     {mode === "setup" && (
