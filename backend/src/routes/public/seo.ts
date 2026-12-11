@@ -85,6 +85,7 @@ const STATIC_ROUTES: SitemapEntry[] = [
   { loc: "/store", changefreq: "weekly", priority: "0.8" },
   { loc: "/resources", changefreq: "weekly", priority: "0.7" },
   { loc: "/resource-hub", changefreq: "weekly", priority: "0.7" },
+  { loc: "/business-essentials", changefreq: "monthly", priority: "0.8" },
   { loc: "/retreats", changefreq: "monthly", priority: "0.7" },
   // Migration 223. /retreats/bali-2027 is left out: it is the same page as
   // /retreats, whose canonical it declares.

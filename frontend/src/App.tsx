@@ -160,7 +160,7 @@ export const PUBLIC_ROUTES: readonly { path: string; Component: RouteComponent }
   { path: "/club/checkout", Component: lazyRoute(() => import("@/pages/ClubCheckout")) },
   { path: "/lounge", Component: lazyRoute(() => import("@/pages/Lounge")) },
   { path: "/boardroom", Component: lazyRoute(() => import("@/pages/Boardroom")) },
-  { path: "/business-essentials", Component: lazyRoute(() => import("@/pages/NotFound")) },
+  { path: "/business-essentials", Component: lazyRoute(() => import("@/pages/BusinessEssentials")) },
   { path: "/pages/:slug", Component: lazyRoute(() => import("@/pages/CustomWebsitePage")) },
   // The free masterclass: the sign-up (server-rendered, render.ts), then the
   // page it sends people to, where the video is (client-only and noindex — it

@@ -77,6 +77,7 @@ export const HIGH_INTENT_PATHS: readonly { re: RegExp; label: string; points: nu
   // Education — real interest, small commercial weight.
   { re: family("/resources"), label: "Read resources", points: 4 },
   { re: exact("/resource-hub"), label: "Browsed the resource hub", points: 4 },
+  { re: exact("/business-essentials"), label: "Read the Business Essentials page", points: 12 },
   { re: family("/downloads"), label: "Opened a download page", points: 6 },
   { re: family("/podcasts"), label: "Listened to the podcast", points: 3 },
   { re: family("/blog"), label: "Read the blog", points: 2 },

@@ -140,6 +140,8 @@ export const resourcesMenu: NavMenu = {
   label: "Resources",
   items: [
     { label: "Resource Hub", to: "/resource-hub", description: "" },
+    // Yvette 2026-12-09/10: Business Essentials in the Resources dropdown.
+    { label: "Business Essentials", to: "/business-essentials", description: "Business Planner, Tracker and CEO Bundle" },
     { label: "Credential For You", to: "/credential-for-you", description: "Done-for-you credentialing support" },
     { label: "Credential With Confidence", to: "/courses/credential-with-confidence", description: "DIY credentialing education" },
   ],
