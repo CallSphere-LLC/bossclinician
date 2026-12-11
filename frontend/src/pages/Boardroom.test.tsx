@@ -72,6 +72,21 @@ describe("the Boardroom page, server-rendered", () => {
     expect(html).not.toContain("br-visible");
   });
 
+  // Owner, 11 Dec 2026: the Boardroom VSL replaces the old 4K overview, with her
+  // thumbnail as the poster, and the CEO Resource Hub shows its mockup.
+  it("plays the Boardroom VSL, not the old overview or the sneak peek", () => {
+    expect(html).toContain('poster="/images/boardroom/boardroom-vsl-poster.webp"');
+    expect(html).toContain('aria-label="Play The Boardroom, presented by Yvette Howard, LCSW"');
+    expect(html).not.toContain("boardroom-overview-20261130");
+    expect(html).not.toContain("boardroom-sneak-peek");
+    // Nothing but the poster loads until a visitor presses play.
+    expect(html).toMatch(/<video[^>]*preload="none"/);
+  });
+
+  it("shows the CEO Resource Hub mockup in the hub section", () => {
+    expect(html).toContain('src="/images/boardroom/ceo-resource-hub.webp"');
+  });
+
   it("sends the Lounge link to this site's own page", () => {
     expect(html).toContain('href="/lounge"');
     expect(html).not.toContain("bossclinician.com/lounge");

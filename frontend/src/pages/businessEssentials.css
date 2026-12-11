@@ -84,3 +84,9 @@
   .be-page .be-btn{width:100%}
   .be-gallery figcaption{font-size:12px}
 }
+/* Light site theme paints every .theme-luxe section white (site-theme.css), which
+   erased these brand bands and left the white "Your next CEO move" copy on white.
+   Restate the BE section backgrounds at higher specificity; same in both themes. */
+html[data-site-theme] .be-page section.be-hero,html[data-site-theme] .be-page section.be-soft,html[data-site-theme] .be-page section.be-legal{background-color:var(--be-ivory)}
+html[data-site-theme] .be-page section.be-lav{background-color:#f5f1f9}
+html[data-site-theme] .be-page section.be-close{background-color:var(--be-navy)}

@@ -1155,11 +1155,54 @@ html[data-site-theme] .theme-luxe .br-page .br-field::placeholder {
   text-align: center;
 }
 
-.br-page .br-overview-video {
-  display: block;
+/* The Boardroom VSL: her 1672x941 thumbnail, whole and uncropped, as the
+   poster; it carries its own play button, so the full-surface button over it
+   draws nothing but a focus ring. Navy behind it, matching the thumbnail, in
+   both site appearances (this section is dark in either). */
+.br-page .br-vsl {
+  position: relative;
   width: min(100%, 60rem);
-  height: auto;
+  aspect-ratio: 1672 / 941;
   margin: 2rem auto 0;
+  overflow: hidden;
   border-radius: 1rem;
-  background: #111;
+  background: #1b1a40;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.35);
+}
+.br-page .br-vsl-video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #1b1a40;
+}
+.br-page .br-vsl-play {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.br-page .br-vsl-play:focus-visible {
+  outline: 3px solid #e2c997;
+  outline-offset: -3px;
+}
+
+/* CEO Resource Hub cover (Yvette, 11 Dec 2026): the whole 4:3 mockup, never cropped. */
+.br-page .br-hub-cover {
+  max-width: 700px;
+  margin: 1.25rem auto 1.5rem;
+}
+.br-page .br-hub-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
 }

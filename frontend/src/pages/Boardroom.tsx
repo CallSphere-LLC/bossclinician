@@ -1,5 +1,5 @@
 import { ApprovedTestimonials } from "@/components/luxe/ApprovedTestimonials";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
 import { Seo } from "@/components/Seo";
 import { BoardroomApplication } from "@/components/boardroom/BoardroomApplication";
@@ -92,6 +92,69 @@ function Photo({ photo, eager = false }: { photo: BoardroomPhoto; eager?: boolea
 }
 
 /**
+ * The Boardroom VSL (Yvette, 11 Dec 2026).
+ *
+ * The video it replaces was the raw 4K export (3840x2160, H.264 level 5.1,
+ * ~33 Mbit/s, 933 MB) played straight from the media library. Most phones and
+ * many laptops cannot decode level 5.1 at all, and almost no visitor's line can
+ * hold 33 Mbit/s, so it either refused to start or stalled. These are 1080p
+ * (High@4.1, ~2.6 Mbit/s) and 540p (Main@3.1, ~0.6 Mbit/s) web encodes,
+ * faststart, served from the same media bucket under new keys; the 4K original
+ * sits beside them, and the old file stays in the media library.
+ *
+ * Her thumbnail already carries its own play button, so the overlay draws none:
+ * the whole poster is the button, shown uncropped (object-contain) at its own
+ * 1672x941 ratio with no scrim over her text. As in TestimonialVideo, nothing
+ * but the poster loads until a click, and the file is chosen inside that click
+ * (540p on phones and Save-Data) so Safari honours play() with sound.
+ */
+const BOARDROOM_VSL = {
+  src1080: "/uploads/boardroom/vsl-20261211/boardroom-vsl-1080.mp4",
+  src540: "/uploads/boardroom/vsl-20261211/boardroom-vsl-540.mp4",
+  poster: "/images/boardroom/boardroom-vsl-poster.webp",
+  title: "The Boardroom, presented by Yvette Howard, LCSW",
+};
+
+function BoardroomVsl() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [started, setStarted] = useState(false);
+
+  const start = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!video.currentSrc && !video.getAttribute("src")) {
+      const lean =
+        window.matchMedia("(max-width: 767px)").matches ||
+        (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+      video.src = lean ? BOARDROOM_VSL.src540 : BOARDROOM_VSL.src1080;
+    }
+    setStarted(true);
+    video.play().catch(() => {
+      // Refused or failed: native controls are showing now, so there is still a play button.
+    });
+  };
+
+  return (
+    <div className="br-vsl" data-media-surface>
+      <video
+        ref={videoRef}
+        className="br-vsl-video"
+        poster={BOARDROOM_VSL.poster}
+        controls={started}
+        controlsList="nodownload"
+        playsInline
+        preload="none"
+        aria-label={BOARDROOM_VSL.title}
+        onPlay={() => setStarted(true)}
+      />
+      {!started && (
+        <button type="button" className="br-vsl-play" onClick={start} aria-label={`Play ${BOARDROOM_VSL.title}`} />
+      )}
+    </div>
+  );
+}
+
+/**
  * The Boardroom — the twelve-month mastermind's own page, as Yvette designed it.
  *
  * Until this page existed /boardroom was a redirect to /work-with-me (migration
@@ -154,15 +217,7 @@ export default function Boardroom() {
 
       <section className="br-section br-dark" aria-labelledby="br-overview-title">
         <h2 id="br-overview-title" className="br-overview-title">Inside The Boardroom</h2>
-        <video
-          className="br-overview-video"
-          controls
-          playsInline
-          preload="none"
-          poster="/images/november-resources/boardroom-sneak-peek.webp"
-          src="/uploads/boardroom-overview-20261130.mp4"
-          aria-label="Inside The Boardroom with Yvette Howard"
-        />
+        <BoardroomVsl />
       </section>
 
       <div dangerouslySetInnerHTML={{ __html: nextHireHtml }} />
