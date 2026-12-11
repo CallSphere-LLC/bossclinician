@@ -321,17 +321,17 @@ export const clubThankYou = {
     },
     {
       title: "Introduce yourself in the community",
-      body: "Post your name, your specialty, and where you're starting from: never seen a client yet, coming back to private practice, or already seeing clients without a structure underneath you. Your cohort is building right alongside you, and nobody in this room is starting from a place you need to explain or defend.",
+      body: "Post your name, your specialty, and where you're starting from: never seen a client yet, coming back to private practice, or already seeing clients without a structure underneath you. Other Club members are building right alongside you, and nobody in this room is starting from a place you need to explain or defend.",
     },
   ],
   bonusesTitle: "Your bonuses are already unlocked",
   bonuses: [
     { name: "The First 30 Days Success Planner", rest: " — find it in your course library now and map your first month." },
-    { name: "The Ramp-Up Rate Pricing Formula", rest: " (fast action enrollees) — find it in your course library now." },
+    { name: "The Ramp-Up Rate Pricing Formula", rest: " — included with every enrollment; find it in your course library now." },
   ],
   pace: {
     label: "A note on pace:",
-    body: "Some of you will move fast. Some of you will build steadily, and that is exactly right too. There is no clock running against you here. Just a roadmap, a coach, and a cohort of clinicians building right alongside you. Take Start Here one lesson at a time, and the rest will follow.",
+    body: "Some of you will move fast. Some of you will build steadily, and that is exactly right too. There is no clock running against you here. Just a roadmap, the lessons, and a community of clinicians building right alongside you. Take Start Here one lesson at a time, and the rest will follow.",
   },
   closing: [
     "You didn't just enroll in a program. You made the decision to stop waiting and start building. That's the hardest part, and you already did it.",
@@ -391,7 +391,7 @@ export const linkInBio = {
           glyph: "🌱",
           eyebrow: "Build It",
           title: "Boss Clinician Club",
-          body: "Build a private practice you won't have to undo later. Self-paced course and community for therapists building or rebuilding their private practice foundation.",
+          body: "Build a private practice you won't have to undo later. Self-paced program for therapists building or rebuilding their private practice foundation.",
           href: "/club",
         },
         {

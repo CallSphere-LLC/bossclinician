@@ -11,7 +11,7 @@ export default function ClubThankYou() {
     <div className="eyebrow">Boss Clinician Club · Build • Launch • Thrive</div>
     <h1>You're Officially<br />in the <em>Club!</em></h1>
     <p className="sub">Your next boss move starts here.</p>
-    <p className="welcome">Welcome to your six-month practice-building experience. Whether you're starting, returning, or putting stronger structure underneath your practice, let's turn your plans into steady progress.</p>
+    <p className="welcome">Welcome to your self-paced practice-building program. Whether you're starting, returning, or putting stronger structure underneath your practice, let's turn your plans into steady progress.</p>
     <div className="giphy-frame">
       <img src="/images/kajabi-pages/the-club-ty/yesss.webp" width={280} height={280} alt="Sherri Shepherd celebrating" />
     </div>
@@ -47,14 +47,14 @@ export default function ClubThankYou() {
         </li>
         <li className="step">
           <div className="step-body">
-            <h3>Plan for your coaching calls</h3>
-            <p>You have two live coaching calls each month during your six-month term. Follow your member access instructions for the schedule and joining details, then save the dates. Bring a question, a decision, or something you're working through.</p>
+            <h3>Start your CE courses</h3>
+            <p>Your enrollment includes 5.75 NBCC CE hours: The Boss Move (4.0) and Credential with Confidence (1.75). Credit for each course is awarded when you complete its requirements, including the exam and evaluation. Both courses are in My Library now.</p>
           </div>
         </li>
         <li className="step">
           <div className="step-body">
             <h3>Introduce yourself in the community</h3>
-            <p>Share your name, who you serve, and one goal for your time in The Club. Starting alongside a job? Returning after a pause? Already seeing clients? Tell us where you are so we can get to know you.</p>
+            <p>Your 12 months of complimentary Club community access start today. Share your name, who you serve, and one goal for your time in The Club. Starting alongside a job? Returning after a pause? Already seeing clients? Tell us where you are so we can get to know you.</p>
           </div>
         </li>
       </ol>
@@ -70,6 +70,14 @@ export default function ClubThankYou() {
           <p>Your five-module curriculum for making informed decisions about your practice.</p>
         </li>
         <li className="resource-item">
+          <h3>Credential with Confidence</h3>
+          <p>The in-depth credentialing course, included with your enrollment.</p>
+        </li>
+        <li className="resource-item">
+          <h3>Not Everyone's Therapist</h3>
+          <p>Get clear on the clients you serve best.</p>
+        </li>
+        <li className="resource-item">
           <h3>Business + Marketing Resources</h3>
           <p>Templates, checklists, trackers, and referral tools to support implementation.</p>
         </li>
@@ -83,9 +91,9 @@ export default function ClubThankYou() {
           <p>Organize your first month into manageable actions.</p>
         </li>
         <li className="resource-item">
-          <span className="bonus-label">Training Registration Bonus</span>
+          <span className="bonus-label">Included Bonus</span>
           <h3>The Ramp-Up Rate Formula</h3>
-          <p>Use your numbers to explore pricing that supports your practice. Included with your enrollment when you joined within 14 days of your first registration for the free training. Buyers who registered and purchased with different email addresses can contact <a href="mailto:support@bossclinician.com">support@bossclinician.com</a> for eligibility verification.</p>
+          <p>Use your numbers to explore pricing that supports your practice. Included with every Club enrollment.</p>
         </li>
       </ul>
     </div>
@@ -94,8 +102,8 @@ export default function ClubThankYou() {
     <div className="wrap">
       <div className="pace-box">
         <h2 id="pace-title">Make room to build</h2>
-        <p>Your coaching and community support continue for your full six-month term, even if you finish the lessons sooner. Keep bringing your questions as you put what you learn into practice.</p>
-        <p>Choose a realistic weekly time block. Work through one lesson, take the next action, and use your support when you get stuck. You can build around the responsibilities you already have.</p>
+        <p>There is no completion deadline. Your educational access continues for as long as the materials are maintained and available, and your community access runs for 12 months from today.</p>
+        <p>Choose a realistic weekly time block. Work through one lesson, take the next action, and bring your questions to the community when you get stuck. You can build around the responsibilities you already have.</p>
       </div>
     </div>
   </section>
@@ -109,13 +117,13 @@ export default function ClubThankYou() {
 <section className="closing" aria-labelledby="closing-title">
   <div className="wrap">
     <h2 id="closing-title">You have a place to begin.</h2>
-    <p>You don't need every answer today. Start with onboarding, make time for your first action, and let us support you as the next questions come up.</p>
+    <p>You don't need every answer today. Start with onboarding, make time for your first action, and come back to the lessons as the next questions come up.</p>
     <p>I'm glad you're here. Let's make your move.</p>
     <div className="sign">Yvette</div>
   </div>
 </section>
 <footer>
-  <p>The Boss Move is approved by NBCC under the program title "Profitable Private Practices: Training for Clinically-Aligned Private Practices" for 4 clock hours. Boss Clinician, LLC has been approved by NBCC as an Approved Continuing Education Provider, ACEP No. 7998. Programs that do not qualify for NBCC credit are clearly identified. Boss Clinician, LLC is solely responsible for all aspects of the programs. Continuing education credit applies to this course only; coaching calls, community access, and bonus materials do not carry NBCC credit. CE grievance, refund, and cancellation policies are available by request at <a href="mailto:support@bossclinician.com">support@bossclinician.com</a>.</p>
+  <p>The Club includes 5.75 NBCC CE hours. The Boss Move is approved by NBCC under the program title "Profitable Private Practices: Training for Clinically-Aligned Private Practices" for 4.0 clock hours, and Credential with Confidence for 1.75 clock hours; credit is awarded on completion of each course's requirements. Boss Clinician, LLC has been approved by NBCC as an Approved Continuing Education Provider, ACEP No. 7998. Programs that do not qualify for NBCC credit are clearly identified. Boss Clinician, LLC is solely responsible for all aspects of the programs. Community access and bonus materials do not carry NBCC credit. CE grievance, refund, and cancellation policies are available by request at <a href="mailto:support@bossclinician.com">support@bossclinician.com</a>.</p>
   <div className="social"><a href="https://instagram.com/bossclinician" target="_blank" rel="noopener noreferrer">@bossclinician</a></div>
 </footer>
 

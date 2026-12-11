@@ -285,6 +285,7 @@ function rulesFor(sequence: SequenceRow, contactTimezone: string): SequenceSendR
  */
 export interface EmailSkipRules {
   ownsOfferIds: number[];
+  ownsCourseIds?: number[];
   submittedFormIds: number[];
   hasTagIds: number[];
   /**
@@ -326,6 +327,7 @@ export function parseSkipRules(raw: unknown): EmailSkipRules {
     raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   return {
     ownsOfferIds: positiveIds(source.ownsOfferIds),
+    ...(positiveIds(source.ownsCourseIds).length ? { ownsCourseIds: positiveIds(source.ownsCourseIds) } : {}),
     submittedFormIds: positiveIds(source.submittedFormIds),
     hasTagIds: positiveIds(source.hasTagIds),
     ...(source.clubBonusReminderDay === true ? { clubBonusReminderDay: true as const } : {}),
@@ -341,6 +343,7 @@ export function parseSkipRules(raw: unknown): EmailSkipRules {
 export function hasSkipRules(rules: EmailSkipRules): boolean {
   return (
     rules.ownsOfferIds.length + rules.submittedFormIds.length + rules.hasTagIds.length > 0 ||
+    (rules.ownsCourseIds?.length ?? 0) > 0 ||
     rules.clubBonusReminderDay === true ||
     rules.clubBonusReplaces !== undefined ||
     (rules.loungeFoundingFullTiers?.length ?? 0) > 0
@@ -372,6 +375,21 @@ async function skipReason(
       [rules.ownsOfferIds, contactId, email]
     );
     if (owns.rows[0]) return `owns offer ${owns.rows[0].offer_id}`;
+  }
+  if (rules.ownsCourseIds?.length) {
+    const owns = await client.query<{ course_id: number }>(
+      `SELECT c.id AS course_id FROM access_grants g
+         JOIN products p ON p.id = g.product_id
+         JOIN courses c ON p.course_id = c.id OR
+           (p.legacy_course_id = c.id AND (p.course_id IS NULL OR p.kind = 'download'))
+         JOIN members m ON m.id = g.member_id
+        WHERE c.id = ANY($1::int[]) AND g.status = 'active'
+          AND (g.expires_at IS NULL OR g.expires_at > now())
+          AND (m.contact_id = $2 OR lower(m.email::text) = lower($3))
+        LIMIT 1`,
+      [rules.ownsCourseIds, contactId, email]
+    );
+    if (owns.rows[0]) return `owns course ${owns.rows[0].course_id}`;
   }
   if (rules.submittedFormIds.length > 0) {
     const submitted = await client.query<{ form_id: number }>(

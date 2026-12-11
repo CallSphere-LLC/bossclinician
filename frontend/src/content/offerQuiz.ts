@@ -113,13 +113,15 @@ export const OFFER_QUIZ_RESULTS: Record<OfferKey, OfferQuizResult> = {
     tag: "Self-Paced Course + Community",
     headline: "Boss Clinician Club",
     sub: "Your foundation starts here.",
-    p1: "Based on your answers, you're in the building season — and what you need most right now is structure, not hustle. The Boss Clinician Club is a self-paced course and community designed for clinicians who are starting or rebuilding their practice and want to get it right from the beginning.",
-    p2: "Work through the Boss Move curriculum at your own pace, with practical resources and a community of clinicians navigating the same season.",
+    p1: "Based on your answers, you're in the building season — and what you need most right now is structure, not hustle. The Boss Clinician Club is a self-paced business education program designed specifically for clinicians who are starting or rebuilding their practice and want to get it right from the beginning.",
+    // Row 245 (21 Nov 2026): the three results now match each offer as sold.
+    p2: "You'll move through the Boss Move curriculum at your own pace, with Credential with Confidence, practical resources, and a year of community with clinicians navigating the same season. No more guessing. No more doing it alone.",
     getLabel: "What you get inside the Club",
     getItems: [
       "The Boss Move curriculum: practice foundations, business decisions, visibility, referral relationships, launch planning, and practice systems",
+      "Credential with Confidence, plus 5.75 NBCC CE hours in total across both courses (awarded on completion)",
       "Checklists, trackers, templates, outreach tools, and worksheets",
-      "Community access with clinicians at the same stage",
+      "12 months of community access with clinicians at the same stage",
       "Natural graduation path to the Boss Clinician Lounge",
     ],
     ctaText: "Join the Boss Clinician Club",

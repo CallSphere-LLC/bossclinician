@@ -34,10 +34,10 @@ const ctaBg: Record<Offer["tagColor"], string> = {
 
 const offers: Offer[] = [
   {
-    tag: "6-Month Coaching Program",
+    tag: "Self-Paced Program",
     tagColor: "green",
     name: "Boss Clinician Club",
-    desc: "A 6-month coaching program for clinicians building from the ground up. Get the structure, tools, and guided strategy to do it right — without guessing at every step. This is your foundation, your roadmap, and your support system for the first six months.",
+    desc: "A self-paced business education program for clinicians building from the ground up. Get the structure, tools, and CE courses to do it right — without guessing at every step — plus a year of community. This is your foundation and your roadmap, with no completion deadline.",
     forWho: "For: The Depleted Clinician — just starting or rebuilding",
     ctaLabel: "Learn About the Club",
     to: "/club",

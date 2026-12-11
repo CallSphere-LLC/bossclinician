@@ -7,8 +7,7 @@ import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { Section } from "@/components/luxe/Section";
 import { stripeTestMode } from "@/components/checkout/stripeClient";
 import { useCheckoutPreview } from "@/components/checkout/checkoutPreview";
-import { CLUB_OFFER_SLUG, RAMP_UP_BONUS_LABEL, clubCheckout } from "@/content/club";
-import { personalBonusLine, useClubBonus } from "@/lib/clubBonus";
+import { CLUB_OFFER_SLUG, clubCheckout } from "@/content/club";
 import { commerceApi, commerceErrorMessage, type PublicOffer } from "@/lib/commerceApi";
 import { CheckoutExperience } from "./Checkout";
 import { NbccApproval } from "@/components/ce/NbccApproval";
@@ -22,7 +21,7 @@ import { NbccApproval } from "@/components/ce/NbccApproval";
  * included, the bonuses, the NBCC statement, the refund and security notes and
  * the service agreement — around the site's ordinary order form. The form is
  * `CheckoutExperience`, the same one `/checkout/:offerSlug` and the cart use:
- * payment options (pay in full / 6 monthly payments), Stripe, coupons, the
+ * payment options (pay in full / 3 monthly payments), Stripe, coupons, the
  * receipt and access grants all come from there, and every price comes from the
  * offer (`the-club`), never from this file.
  *
@@ -44,15 +43,8 @@ export default function ClubCheckout() {
   // Under the admin's "Preview checkout" the offer comes from the admin preview
   // endpoint (which also answers while it is a draft) and nothing is bought.
   const preview = useCheckoutPreview();
-  // Item 3 (22 Nov): the Ramp-Up bonus as the server decides it for this
-  // visitor (their signed email link or their session): their own date while
-  // their window is open, gone once it has closed, the rule for everybody else.
-  // The order itself is decided again on the server from the buyer's email at
-  // order time (services/clubBonus.ts), never from what this page shows.
-  const bonusStatus = useClubBonus();
-  const bonuses = clubCheckout.bonuses.filter(
-    (bonus) => bonus.label !== RAMP_UP_BONUS_LABEL || bonusStatus.state !== "expired"
-  );
+  // Row 285: every bonus, the Ramp-Up Rate Formula included, comes with every enrollment.
+  const bonuses = clubCheckout.bonuses;
 
   useEffect(() => {
     let cancelled = false;
@@ -131,6 +123,12 @@ export default function ClubCheckout() {
             <p className="mt-3 max-h-40 overflow-y-auto pr-2 text-sm leading-relaxed text-orchid">
               {clubCheckout.agreement.body}
             </p>
+            <a
+              href="/downloads/club-enrollment-agreement-revised-pricing.pdf"
+              className="mt-3 inline-block text-sm text-gold underline underline-offset-4 hover:text-gold-bright"
+            >
+              Read the full enrollment agreement (PDF)
+            </a>
             <p className="mt-3 text-xs text-orchid-faint">{clubCheckout.agreement.note}</p>
           </GlassCard>
 
@@ -208,11 +206,6 @@ export default function ClubCheckout() {
                     </p>
                     <h3 className="mt-2 font-semibold text-white">{bonus.title}</h3>
                     <p className="copy-luxe mt-2 text-pretty text-sm">{bonus.body}</p>
-                    {bonus.label === RAMP_UP_BONUS_LABEL && bonusStatus.state === "open" && (
-                      <p className="mt-2 text-pretty text-sm font-semibold text-white">
-                        {personalBonusLine(bonusStatus.deadline)}
-                      </p>
-                    )}
                   </GlassCard>
                 </li>
               ))}

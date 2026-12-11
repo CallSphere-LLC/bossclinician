@@ -134,7 +134,7 @@ export const PRACTICE_QUIZ_RESULTS: Record<BuilderType, PracticeQuizResult> = {
     ],
     offerName: "Boss Clinician Club",
     // Row 245: each result's offer matches the offer as sold today.
-    offerDesc: "A self-paced course and community for clinicians starting or restarting a practice, including while still employed. Follow the Boss Move curriculum and use practical resources alongside clinicians navigating the same season.",
+    offerDesc: "A self-paced business education program for clinicians starting or restarting a practice, including while still employed: the Boss Move curriculum, Credential with Confidence (5.75 CE hours in total), practical resources, and 12 months of community with clinicians navigating the same season.",
     offerBtn: "Join the Boss Clinician Club →",
     offerLink: "/club",
     formSlug: "quiz-visionary",

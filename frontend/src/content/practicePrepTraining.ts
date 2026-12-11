@@ -171,16 +171,16 @@ export const practicePrepVideo = {
         body: "Five modules to help you work through practice foundations, business decisions, visibility, referral relationships, launch planning, and practice systems.",
       },
       {
-        title: "Coaching to Work Through Decisions",
-        body: "Bring questions and get support applying the lessons to your practice. Two calls per month, for 12 coaching calls total.",
+        title: "Credential with Confidence + 5.75 CE Hours",
+        body: "The in-depth credentialing course is included. Together with The Boss Move, that is 5.75 NBCC CE hours, awarded as you complete each course's requirements.",
       },
       {
-        title: "Resources Between Calls",
+        title: "Practical Resources",
         body: "Checklists, trackers, email and letter templates, outreach tools, and worksheets help you start the work without creating everything from scratch.",
       },
       {
         title: "The Club Community",
-        body: "Ask questions, share progress, and build alongside other clinicians working toward practice ownership.",
+        body: "Twelve months of peer community: ask questions, share progress, and build alongside other clinicians working toward practice ownership.",
       },
     ],
   },
@@ -191,9 +191,9 @@ export const practicePrepVideo = {
       "Complete onboarding and open your First 30 Days Success Planner.",
       "Choose the practice decision that needs attention now.",
       "Apply a relevant lesson to your situation.",
-      "Bring your questions to coaching and choose your next step.",
+      "Bring your questions to the community and choose your next step.",
     ],
-    body: "You don’t have to solve everything at once. Start with a useful next step and support as you take it.",
+    body: "You don’t have to solve everything at once. Start with a useful next step, at your own pace.",
   },
   closing: {
     eyebrow: "Your practice. Your next chapter.",

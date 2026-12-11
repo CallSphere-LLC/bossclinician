@@ -11,11 +11,13 @@ describe("launch corrections", () => {
     expect(JSON.stringify(footer)).not.toMatch(/work-with-me|Work With Me/);
   });
 
-  it("has no 72-hour countdown and states the Club guarantee's installment exception", () => {
+  it("has no 72-hour countdown and states the Club's Dec 2026 refund terms", () => {
     const checkout = JSON.stringify(clubCheckout);
     expect(checkout).not.toContain("72 hours");
-    expect(clubCheckout.refund.body).toContain("cancels any unpaid remaining installments");
-    expect(clubCheckout.agreement.body).toContain("cancels any unpaid remaining installments");
+    // Row 285 / Enrollment Agreement s.5: nonrefundable except law or written authorization.
+    expect(checkout).not.toContain("14-Day Boss Move Guarantee");
+    expect(clubCheckout.refund.body).toContain("nonrefundable except as required by applicable law or expressly authorized in writing");
+    expect(clubCheckout.agreement.body).toContain("nonrefundable except as required by law or expressly authorized in writing");
     expect(clubCheckout.nbcc).toContain("/continuing-education-boss-clinician");
   });
 });

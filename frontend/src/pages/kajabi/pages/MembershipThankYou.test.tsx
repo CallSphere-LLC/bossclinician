@@ -6,13 +6,15 @@ import LoungeConfirmed from "./LoungeConfirmed";
 import { kajabiPublicRoutes } from "./routes";
 
 describe("membership onboarding", () => {
-  it("keeps the supplied Club steps, conditional bonus, CE boundary and working portal link", () => {
+  it("keeps the Club steps, included bonus, CE boundary and working portal link", () => {
     const html = renderToStaticMarkup(<ClubThankYou />);
     expect(html.match(/class="step"/g)).toHaveLength(5);
     expect(html).toContain('href="/login"');
-    expect(html).toContain("two live coaching calls each month");
-    expect(html).toContain("within 14 days of your first registration for the free training");
-    expect(html).toContain("coaching calls, community access, and bonus materials do not carry NBCC credit");
+    // Row 285 (Dec 2026): self-paced, 5.75 CE hours, 12-month community, no coaching calls.
+    expect(html).not.toMatch(/coaching call|six-month|within 14 days/);
+    expect(html).toContain("5.75 NBCC CE hours");
+    expect(html).toContain("12 months of complimentary Club community access");
+    expect(html).toContain("Community access and bonus materials do not carry NBCC credit");
     expect(html).toContain("/images/kajabi-pages/the-club-ty/yesss.webp");
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("already unlocked");

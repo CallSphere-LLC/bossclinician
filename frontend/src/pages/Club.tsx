@@ -21,7 +21,6 @@ import { TestimonialVideo } from "@/components/luxe/TestimonialVideo";
 import { VideoBand } from "@/components/luxe/VideoBand";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { CLUB_JOIN_ROUTE, club } from "@/content/club";
-import { personalBonusLine, useClubBonus, type ClubBonusStatus } from "@/lib/clubBonus";
 import { useEntranceMotion } from "@/hooks/useEntranceMotion";
 import { cn } from "@/lib/cn";
 import { ORGANIZATION_ID, absoluteUrl, faqPageNode } from "@/seo/schema";
@@ -79,7 +78,7 @@ const ENTER_PHOTO: Picture = {
 };
 const PROGRAM_MOCKUP: Picture = {
   src: "/images/club/club-program-mockup.jpg",
-  alt: "The Club shown on desktop, laptop, tablet and phone screens: lessons, worksheets and a live coaching call",
+  alt: "The Club shown on desktop, laptop, tablet and phone screens: lessons and worksheets",
   width: 1920,
   height: 1080,
 };
@@ -171,10 +170,6 @@ function productNode(origin: string): JsonLdNode {
 
 export default function Club() {
   const { origin } = useHeadContext();
-  // Item 3 (22 Nov): the Ramp-Up bonus as this visitor may see it — their own
-  // date from their email link, the rule for everybody else, nothing once
-  // their own window has closed.
-  const bonus = useClubBonus();
 
   return (
     <>
@@ -186,7 +181,7 @@ export default function Club() {
       />
 
       <LuxePageHero
-        eyebrow="THE CLUB | 6-MONTH PROGRAM"
+        eyebrow="THE CLUB | SELF-PACED PROGRAM"
         title={club.hero.title}
         titleAccent={club.hero.titleAccent}
         tone="mixed"
@@ -212,12 +207,11 @@ export default function Club() {
             >
               {club.hero.cta}
             </LuxeButton>
-            <p className="copy-luxe max-w-xl text-pretty text-sm">Includes The Boss Move curriculum, live coaching, community, implementation resources, and core CE training.</p>
-            {bonus.state !== "expired" && (
-              <LuxePill accent="gold" className="max-w-xl justify-center text-center leading-[1.7]">
-                {club.hero.bonus}
-              </LuxePill>
-            )}
+            <p className="copy-luxe max-w-xl text-pretty text-sm">{club.hero.includes}</p>
+            {/* Row 285: the Ramp-Up Rate Formula now comes with every enrollment. */}
+            <LuxePill accent="gold" className="max-w-xl justify-center text-center leading-[1.7]">
+              {club.hero.bonus}
+            </LuxePill>
           </div>
         }
       />
@@ -237,12 +231,12 @@ export default function Club() {
       <PillarsSection />
       <ClubDecisionSection />
       <ClubReadinessSection />
-      <BonusesSection status={bonus} />
+      <BonusesSection />
       <TestimonialsSection />
       <PaceSection />
       <ValueSection />
       <ClubFaqJump />
-      <ApprovedTestimonials program="club" />
+      <div><p className="mx-auto max-w-3xl px-5 text-center text-base">These testimonials describe the previous coaching version of the Club.</p><ApprovedTestimonials program="club" /></div>
       <NextMoveSection />
       <FounderLetter
         eyebrow={club.founder.eyebrow}
@@ -266,6 +260,14 @@ export default function Club() {
 function AudienceBand() {
   return (
     <Section surface="raised" space="sm" aria-label="Who the Club is for">
+      <ul className="mx-auto mb-6 grid max-w-4xl gap-3 rounded-2xl bg-[#f4eefb] p-5 text-base font-medium leading-relaxed text-[#241c37] sm:grid-cols-2 sm:p-7" aria-label="Club enrollment at a glance">
+        <li>5.75 continuing education hours</li>
+        <li>Lifetime educational access, subject to the enrollment agreement</li>
+        <li>12 months of complimentary community access</li>
+        <li>Self-paced learning with no completion deadline</li>
+        <li>$997 paid in full</li>
+        <li>Installment payment option available</li>
+      </ul>
       <p className="mx-auto max-w-3xl text-balance text-center text-[0.78rem] font-semibold uppercase leading-[1.9] tracking-[0.16em] text-gold/90">
         For clinicians and psychiatric providers ready to build private practice with the right foundation from the start.
       </p>
@@ -571,11 +573,10 @@ function PillarsSection() {
  * card in the page's foil treatment, then quiet rows — rather than twin cards
  * that gave the two bonuses equal weight (sheet row 109).
  */
-function BonusesSection({ status }: { status: ClubBonusStatus }) {
-  const [rampUp, ...rest] = club.bonuses.items;
-  // A subscriber whose own window has closed is not offered the Ramp-Up bonus;
-  // the remaining bonus keeps its plain row.
-  const featured = status.state === "expired" ? null : rampUp;
+function BonusesSection() {
+  // Row 285: every enrollee receives the Ramp-Up Rate Formula, so it is always
+  // featured; the per-subscriber 14-day window no longer applies to the Club.
+  const [featured, ...rest] = club.bonuses.items;
 
   return (
     <Section
@@ -623,11 +624,6 @@ function BonusesSection({ status }: { status: ClubBonusStatus }) {
               <p className="mt-6 text-pretty text-xs font-bold uppercase leading-[1.7] tracking-[0.14em] text-gold">
                 {featured.note}
               </p>
-              {status.state === "open" && (
-                <p className="mt-3 text-pretty text-sm font-semibold leading-[1.6] text-white">
-                  {personalBonusLine(status.deadline)}
-                </p>
-              )}
             </div>
           </GlassCard>
         </RevealItem>
@@ -672,6 +668,9 @@ function TestimonialsSection() {
   return (
     <Section surface="deep" space="lg" aria-label={club.testimonials.title}>
       <SectionTitle title={club.testimonials.title} />
+      <p className="mx-auto mt-4 max-w-3xl text-pretty text-center text-xs leading-[1.7] text-orchid-faint">
+        {club.testimonials.disclosure}
+      </p>
       <RevealGroup
         as="ul"
         className="mx-auto mt-8 sm:mt-10 grid max-w-5xl list-none grid-cols-1 gap-6 md:grid-cols-2"
@@ -943,7 +942,7 @@ function ClubDecisionSection() {
         ]} />
       </GlassCard>
       <Prose className="mt-7" paragraphs={[
-        "We briefly discuss credentialing considerations as you plan your practice. For in-depth instruction, Credential with Confidence is available as a separate purchase.",
+        "Credentialing gets its own in-depth course: Credential with Confidence is included with your enrollment.",
         "You will not leave with a carbon-copy practice.",
         "You will understand how to make decisions for yours.",
       ]} />
@@ -959,14 +958,17 @@ function ClubReadinessSection() {
       <div className="mt-7 space-y-6">
         <MarkedList items={[
           "you have not started yet", "you are building while employed", "you started but know your foundation is shaky",
-          "you have been researching longer than you have been implementing", "you want structure, accountability, and practical guidance",
+          "you have been researching longer than you have been implementing", "you want structure and practical guidance you can follow at your own pace",
           "you want to leave employment when the numbers support it, not just because you are burned out",
         ]} />
         <Prose paragraphs={[
           "The Club is not for you if you already have an established practice and your primary problem is sustainability, caseload dependence, or owner workload.",
           "That is what The Lounge is for.",
         ]} />
-        <LuxeButton to="/lounge" variant="outline">Explore The Lounge</LuxeButton>
+        <div className="flex flex-wrap gap-4">
+          <LuxeButton to="/lounge" variant="outline">Explore The Lounge</LuxeButton>
+          <LuxeButton to="/boardroom" variant="outline">See The Boardroom</LuxeButton>
+        </div>
       </div>
     </Section>
   );
@@ -976,8 +978,10 @@ function ClubFaqJump() {
   return (
     <Section surface="raised" space="sm" aria-label="Have More Questions?" containerClassName="max-w-3xl">
       <SectionTitle title="Have More Questions?" body="See what clinicians commonly ask before joining." />
-      <div className="mt-6 text-center">
+      <div className="mt-6 flex flex-wrap justify-center gap-4">
         <LuxeButton href="#faq" variant="outline">View FAQs</LuxeButton>
+        <LuxeButton to="/practicepreptraining" variant="outline">Start with the Free Practice Prep Training</LuxeButton>
+        <LuxeButton to="/blog" variant="outline">Read the Private Practice Blog</LuxeButton>
       </div>
     </Section>
   );

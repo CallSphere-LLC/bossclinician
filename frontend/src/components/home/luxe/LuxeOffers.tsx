@@ -50,7 +50,7 @@ const OFFERS: readonly Offer[] = [
     name: "The Club",
     tagline: "Build a Private Practice You Won’t Have to Undo Later.",
     desc: [
-      "You want a practice of your own. You also have bills, benefits, and real reasons not to quit without a plan. Build the foundation and work through your next steps with support.",
+      "You want a practice of your own. You also have bills, benefits, and real reasons not to quit without a plan. Build the foundation at your own pace, with 5.75 CE hours and a year of community.",
     ],
     audience: "For: The clinician building or rebuilding",
     help: "Start your private practice while still covering your bills and planning for the benefits you rely on.",

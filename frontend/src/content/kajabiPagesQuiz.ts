@@ -529,7 +529,7 @@ export const readinessThankYou = {
     {
       eyebrow: "Self-Paced Course + Community",
       title: "The Boss Clinician Club",
-      body: "Ready now? Get the full roadmap and support from the Club community.",
+      body: "Ready now? The full roadmap, 5.75 CE hours, and a year of community are waiting",
       href: "/club",
     },
   ],

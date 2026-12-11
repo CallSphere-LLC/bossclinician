@@ -56,6 +56,10 @@ export function ApprovedTestimonials({ program }: { program: "club" | "boardroom
   return (
     <Section aria-label="Working with Yvette" surface="raised">
       <SectionTitle title="Working with Yvette" />
+      {/* Row 285: a review of the former coaching program, labelled as such. */}
+      <p className="mx-auto mt-4 max-w-3xl text-pretty text-center text-xs leading-[1.7] opacity-75">
+        Historical coaching experience from Yvette’s former coaching program. The Club is now self-paced and does not include live coaching.
+      </p>
       <div className="mx-auto mt-8 max-w-3xl"><Review review={reviews.joanne} /></div>
     </Section>
   );

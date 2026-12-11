@@ -21,31 +21,32 @@ export const CLUB_JOIN_ROUTE = "/club/checkout";
 export const CLUB_OFFER_SLUG = "the-club";
 
 /** The Ramp-Up Rate Formula bonus's label on /club and /club/checkout (item 3, 22 Nov). */
-export const RAMP_UP_BONUS_LABEL = "YOUR TRAINING REGISTRATION BONUS";
+export const RAMP_UP_BONUS_LABEL = "INCLUDED WITH EVERY ENROLLMENT";
 
 export const club = {
   seo: {
-    title: "Start Your Therapy Private Practice | The Club",
+    // Row 285 (owner-approved SEO, Dec 2026).
+    title: "Private Practice Course for Therapists | Boss Clinician",
     description:
-      "For therapists starting or restarting a private practice, including while still employed: a clear foundation, client-growth strategy, systems, live coaching and support inside The Boss Clinician Club.",
+      "Start your private practice with self-paced business training, lifetime educational access and 12 months of community access. Enroll for $997.",
   },
 
   hero: {
     banner:
       "For therapists and psychiatric providers ready to build private practice with the right foundation from the start.",
-    eyebrow: "THE CLUB · 6-MONTH PROGRAM",
+    eyebrow: "THE CLUB · SELF-PACED PROGRAM",
     title: "Build a Private Practice",
     titleAccent: "You Won’t Have to Undo Later.",
     lede: [
-      "A structured 6-month program designed to help practice owners strengthen operations, leadership, growth, and profitability with ongoing coaching and accountability.",
+      "A self-paced business education program with no completion deadline, built to help you set up, launch, and grow a private practice in the right order.",
       "Whether you’re starting from scratch, building while employed, or rebuilding after a false start, The Club helps you make smarter decisions now so future-you doesn’t have to come back and fix them later.",
     ],
-    cta: "Explore Club Enrollment Options",
-    includes: "Includes The Boss Move + live coaching + community + implementation resources.",
+    cta: "Join the Club",
+    includes: "Includes The Boss Move + Credential with Confidence (5.75 CE hours) + 12 months of community + implementation resources.",
     // Yvette, 22 Nov 2026 (item 3): replaces "Enrollment Bonus: Ramp-Up Rate
     // Formula included." The bonus now has a per-subscriber deadline.
-    bonus:
-      "Your training registration bonus: Join The Club within 14 days of your first registration for the free training to receive the Ramp-Up Rate Formula.",
+    // Row 285: the Ramp-Up Rate Formula is now included with every enrollment.
+    bonus: "Every enrollment includes the Ramp-Up Rate Formula.",
   },
 
   taught: {
@@ -73,7 +74,7 @@ export const club = {
       "Saving the posts and screenshotting the checklists",
       "Watching another year pass while you keep researching instead of building something of your own.",
     ],
-    outro: "And you have decided it is time for committed, structured support.",
+    outro: "And you have decided it is time for a structured plan you can actually follow.",
   },
 
   holdingBack: {
@@ -93,7 +94,7 @@ export const club = {
     ],
     quote:
       "You don’t need to wait until you feel completely ready. You need a structure that helps you move forward responsibly.",
-    cta: "I'M READY TO JOIN!!",
+    cta: "Join the Club",
   },
 
   /** The recorded interview the source page plays under this heading. */
@@ -178,11 +179,11 @@ export const club = {
     title: "Enter the Club:",
     paragraphs: [
       // Row 245: the employment-to-ownership transition, in her wording.
-      "You can picture seeing clients in a practice of your own. What keeps stopping you is everything around the clinical work: deciding what to set up first, finding your first clients, and figuring out when the numbers could support a change in employment. The Club gives you six months of education, coaching, and implementation support to work through those decisions.",
-      "I’ll support you through the business decisions clinicians are rarely taught — setting up the practice, finding aligned clients, understanding your numbers, creating sustainable systems, and building enough consistency to make your next career decision from a place of choice instead of pressure.",
+      "You can picture seeing clients in a practice of your own. What keeps stopping you is everything around the clinical work: deciding what to set up first, finding your first clients, and figuring out when the numbers could support a change in employment. The Club gives you self-paced business education, practical resources, and a year of peer community to work through those decisions.",
+      "The curriculum walks you through the business decisions clinicians are rarely taught — setting up the practice, finding aligned clients, understanding your numbers, creating sustainable systems, and building enough consistency to make your next career decision from a place of choice instead of pressure.",
       "For some members, that next decision is leaving a job. For others, it’s reducing their hours, creating a second income stream, or simply knowing their practice is finally built to last.",
     ],
-    cta: "I'M READY FOR THE CLUB",
+    cta: "Join the Club",
   },
 
   /** Row 245: what she is working toward — not a result every member is promised. */
@@ -193,9 +194,9 @@ export const club = {
 
   pillars: {
     eyebrow: "What's Inside the Club",
-    title: "Five Pillars. Six Months. One Outcome.",
+    title: "Five Pillars. Your Pace. One Outcome.",
     // Row 245: the support-to-result bridge.
-    body: "The Boss Move helps you work through the foundation. Two live coaching calls a month give you a place to bring the decisions you cannot settle alone. The resources and community help you keep implementing, so you can move from collecting information to building your practice deliberately.",
+    body: "The Boss Move helps you work through the foundation, in order and at your pace. Credential with Confidence covers the credentialing side in depth. The resources and a year of peer community help you keep implementing, so you can move from collecting information to building your practice deliberately.",
     items: [
       {
         label: "Pillar 01",
@@ -207,13 +208,15 @@ export const club = {
       },
       {
         label: "Pillar 02",
-        title: "Two Live Coaching Calls a Month",
-        body: "Bring your real questions twice a month and get direct support, strategy, and guidance as you build.",
+        title: "Credential with Confidence",
+        body: "The in-depth credentialing course, included with your enrollment: how to manage credentialing for yourself or your team with less administrative guesswork.",
+        finePrint:
+          "Approved by NBCC for 1.75 clock hours. Boss Clinician, LLC, ACEP No. 7998.",
       },
       {
         label: "Pillar 03",
-        title: "A Community Built for Your Stage",
-        body: "You will not build alone. Join clinicians in the same season who are building, learning, and implementing right alongside you.",
+        title: "One Year of Club Community",
+        body: "Twelve months of complimentary peer community, starting the day you enroll. Learn and implement alongside clinicians in the same season. Peer discussion, not coaching or individualized advice.",
       },
       {
         label: "Pillar 04",
@@ -233,9 +236,7 @@ export const club = {
     body: "A few extra tools to help you move faster once you join — without having to figure everything out from scratch.",
     items: [
       {
-        // Item 3 (22 Nov): her bonus section, word for word. `note` is the rule
-        // every visitor sees; an identified, eligible subscriber also sees
-        // their own date (personalBonusLine in lib/clubBonus.ts).
+        // Row 285 (Dec 2026): the Ramp-Up Rate Formula is included with every enrollment.
         label: RAMP_UP_BONUS_LABEL,
         title: "The Ramp-Up Rate Formula",
         image: {
@@ -247,7 +248,7 @@ export const club = {
         body: "Starting your practice comes with enough decisions. Your fee does not have to be another number you choose out of fear or by copying someone else.",
         body2:
           "Use the Ramp-Up Rate Formula to connect your fee to the income your practice needs to support and the number of clients you want to see.",
-        note: "Join The Club within 14 days of your first registration for the free training to receive this bonus with your enrollment.",
+        note: "Included with every Club enrollment.",
       },
       {
         label: "Bonus 1",
@@ -264,11 +265,14 @@ export const club = {
     ],
     closing:
       "The goal isn’t to give you more things to do. It’s to make the next steps easier to follow.",
-    cta: "Explore Club Enrollment Options",
+    cta: "Join the Club",
   },
 
   testimonials: {
     title: "Hear from clinicians who chose to build differently",
+    /** Row 285: these describe the former coaching program, and say so. */
+    disclosure:
+      "Historical coaching experiences: these clinicians worked with Yvette in her former coaching program, which included live coaching. The Club is now a self-paced educational program and does not include live coaching. Individual results vary and are not guaranteed.",
     items: [
       {
         quote:
@@ -315,7 +319,7 @@ export const club = {
     resultLabel: "Your Estimated Curriculum Pace",
     paragraphs: [
       "But there's no prize for finishing fast.",
-      "Your Club experience lasts six full months so you have time to implement, get coached, troubleshoot, and actually build.",
+      "There is no completion deadline. Your educational access continues for as long as the materials are maintained, so you have time to implement, troubleshoot, and actually build.",
     ],
     closing: "The goal isn't to finish the content. The goal is to build the practice.",
   },
@@ -323,17 +327,17 @@ export const club = {
   value: {
     eyebrow: "Let's Talk About The Value",
     title: "Here's what's included",
-    subtitle: "Six Months of Strategy, Coaching + Implementation Support",
-    body: "You're not paying for another course to watch by yourself. You're getting the curriculum, live guidance, resources, and support to actually implement what you're learning while your practice takes shape.",
+    subtitle: "Self-Paced Business Education + a Year of Community",
+    body: "You're getting the curriculum, the CE courses, the resources, and a year of peer community to help you implement what you're learning while your practice takes shape.",
     items: [
       {
         name: "The Boss Move",
-        detail: "5-module private-practice business curriculum + eligible NBCC CE content",
+        detail: "5-module private-practice business curriculum + 4.0 NBCC CE hours",
         worth: "",
       },
       {
-        name: "12 Live Coaching Calls",
-        detail: "Two opportunities each month to get strategy and support from me as you implement",
+        name: "Credential with Confidence",
+        detail: "In-depth credentialing course + 1.75 NBCC CE hours (5.75 CE hours in total with The Boss Move)",
         worth: "",
       },
       {
@@ -355,8 +359,23 @@ export const club = {
         worth: "",
       },
       {
-        name: "Six Months of Community Access",
-        detail: "Support from clinicians building alongside you",
+        name: "Ramp-Up Rate Formula + First 30 Days Success Planner",
+        detail: "Connect your fee to the income your practice needs, and know what to work on first",
+        worth: "",
+      },
+      {
+        name: "Not Everyone's Therapist",
+        detail: "Niche clarity resource to help you attract the clients you serve best",
+        worth: "",
+      },
+      {
+        name: "One Year of Club Community",
+        detail: "12 consecutive months of complimentary peer community from the day you enroll",
+        worth: "",
+      },
+      {
+        name: "Lifetime Educational Access",
+        detail: "No completion deadline; access to the designated materials for as long as they are maintained and available, as defined in the Enrollment Agreement",
         worth: "",
       },
     ],
@@ -365,12 +384,14 @@ export const club = {
   pricing: {
     title: "Choose the Payment Option That Works Best for You",
     options: [
-      { price: "$397/mo", terms: "for 6 months" },
-      { price: "$1,997", terms: "paid in full" },
+      { price: "$997", terms: "paid in full" },
+      { price: "$366/month", terms: "3 monthly payments ($1,098 total)" },
+      { price: "$199/month", terms: "6 monthly payments ($1,194 total)" },
     ],
-    cta: "Explore Club Enrollment Options",
-    note: "You'll receive immediate access to The Club, The Boss Move, your enrollment resources, and your next steps.",
-    guarantee: "Protected by the 14-Day Boss Move Guarantee.",
+    cta: "Join the Club",
+    note: "You'll receive immediate access to The Boss Move, Credential with Confidence, your enrollment resources, and the Club community.",
+    // Row 285: replaces the 14-day guarantee line.
+    guarantee: "One-time purchase. No subscription and no automatic renewal.",
   },
 
   nextMove: {
@@ -387,7 +408,7 @@ export const club = {
     closing: "Build a Private Practice You Won’t Have to Undo Later.",
     /** Row 245: the closing identity line, under the final headline. */
     identity: "This isn’t only about one email to HR. It’s about becoming a therapist who owns her income.",
-    cta: "GET ME IN THE CLUB",
+    cta: "Join the Club",
   },
 
   founder: {
@@ -415,24 +436,24 @@ export const club = {
     items: [
       {
         q: "How long will it take me to complete?",
-        a: "The program is designed to be completed in 6 months. However, the pace can be adjusted based on your individual needs and schedule, allowing you to take the time necessary to fully understand and implement each component.",
+        a: "There is no completion deadline. The Club is self-paced: use the calculator above to estimate your pace through The Boss Move, and take the time you need to understand and implement each part. Your educational access continues for as long as Boss Clinician maintains and makes the materials available, as defined in the Enrollment Agreement.",
       },
       {
-        q: "What if I fill my caseload before the 6 months are up?",
-        a: "Yesss!!! That's exactly the energy this program is built for. But finishing the Boss Move doesn't mean you're finished needing support. You might still be second-guessing your website at 11pm, or white-knuckling the mindset part more than anyone can see. That's normal, and your full 6 months of coaching and community stay yours through the end of your term either way. The Club is an on-ramp, not a room you wait in. When your practice is running, the Lounge is your next room, where practice owners strengthen their rates, income, and systems. You do not need a full caseload to join. Finish early, keep building through your term, and your seat is waiting. Make your boss move in the Club. Elevate your practice in the Lounge.",
+        q: "What happens after my 12 months of community access?",
+        a: "Your educational access continues; only the complimentary community period ends. Eligible alumni may choose an additional 12 months of community access at the renewal price shown at the time (currently $197 per year). Renewal is optional and is never charged automatically. When your practice is running, the Lounge is your next room, where practice owners strengthen their rates, income, and systems. Make your boss move in the Club. Elevate your practice in the Lounge.",
         link: { label: "Explore the Lounge", to: "/lounge" },
       },
       {
         q: "Does The Club cover insurance credentialing and billing?",
-        a: "We briefly discuss credentialing as part of planning your practice, but The Club does not provide in-depth, step-by-step credentialing or billing training. If you want more detailed support, you can purchase my Credential with Confidence training separately.",
+        a: "Yes, credentialing is covered in depth: Credential with Confidence is included with your enrollment and carries 1.75 NBCC CE hours. The Club does not provide step-by-step billing training or credentialing services.",
         link: {
-          label: "Credential with Confidence training",
+          label: "About Credential with Confidence",
           to: "/courses/credential-with-confidence",
         },
       },
       {
         q: "Do you offer refunds?",
-        a: "Join the Club and do the work for 14 days. Complete your onboarding, work through Start Here and Module 01, finish the Module 01 worksheets, and attend or watch your first coaching call. If you have done all of that and still do not believe the Club is a powerful investment in your practice, email your request and completed work to support@bossclinician.com within 14 calendar days of enrollment. An approved claim refunds tuition already collected and cancels any unpaid remaining installments. Without an approved claim, the remaining installments under your fixed six-month purchase remain payable, subject to applicable law.",
+        a: "Because the Club provides digital educational access, enrollment payments are nonrefundable except as required by applicable law or expressly authorized in writing by Boss Clinician, LLC. Remaining installments under the selected payment plan stay payable if you stop participating, subject to applicable law. Questions: support@bossclinician.com.",
       },
       {
         q: "What if I’m scared about losing benefits?",
@@ -445,19 +466,18 @@ export const club = {
       // Item 3 (22 Nov): her two bonus FAQs, verbatim.
       {
         q: "Does enrollment in The Club close?",
-        a: "The Club remains open for enrollment. The deadline in your training emails applies to the Ramp-Up Rate Formula enrollment bonus.",
+        a: "No. The Club is evergreen and open for enrollment, and every enrollment includes the Ramp-Up Rate Formula.",
       },
       {
-        q: "How do I qualify for the Ramp-Up Rate Formula bonus?",
-        a: "Join The Club by the personalized deadline provided after your first registration for the free training. Your deadline is 11:59 p.m. Pacific Time, 14 calendar days after registration. Registering again does not restart your bonus window.",
+        q: "Is there live coaching?",
+        a: "No. The Club is a self-paced educational program. Yvette may occasionally take part in the community, but enrollment does not include live coaching, individual consultations, personalized feedback, or guaranteed response times.",
       },
-      // Round 2 (22 Nov, item 2): her sentence for a different purchase email.
       {
-        q: "I registered and purchased with different email addresses. Can I still receive the bonus?",
-        a: "Yes—if your purchase meets the bonus requirements and was completed within your original 14-day eligibility window. Email support@bossclinician.com with the email addresses you used to register and purchase so we can verify eligibility and help with access.",
+        q: "How do the 5.75 CE hours work?",
+        a: "The Boss Move is approved by NBCC under the title \"Profitable Private Practices: Training for Clinically-Aligned Private Practices\" for 4.0 clock hours, and Credential with Confidence for 1.75 clock hours. Credit for each course is awarded when you complete its requirements, including the exam and evaluation; enrollment alone does not earn CE credit. Please confirm acceptance with your licensing board.",
       },
     ],
-    cta: "SAY LESS.. I'M READY TO JOIN THE CLUB",
+    cta: "Join the Club",
   },
 
   footerLine: "Build it. Sustain it. Lead it. Leave it on your terms.",
@@ -477,16 +497,16 @@ export const clubCheckout = {
   seo: {
     title: "Join The Club | Boss Clinician",
     description:
-      "You're one step away from the Club: the 6-month coaching program where therapists build a private practice without losing their security to get there.",
+      "You're one step away from the Club: self-paced business education where therapists build a private practice without losing their security to get there. $997 paid in full, three monthly payments of $366 ($1,098 total), or six monthly payments of $199 ($1,194 total).",
   },
   eyebrow: "THE CLUB · SECURE CHECKOUT",
   title: "You're One Step Away From the Club",
   subtitle:
-    "The 6-month coaching program where therapists build a private practice without losing their security to get there.",
+    "The self-paced program where therapists build a private practice without losing their security to get there.",
   /** The source's own mockup, already self-hosted for /club. */
   image: {
     src: "/images/club/club-program-mockup.jpg",
-    alt: "The Club shown on desktop, laptop, tablet and phone screens: lessons, worksheets and a live coaching call",
+    alt: "The Club shown on desktop, laptop, tablet and phone screens: lessons and worksheets",
     width: 1920,
     height: 1080,
   },
@@ -495,15 +515,15 @@ export const clubCheckout = {
   includes: [
     {
       title: "The Boss Move Signature Program",
-      body: "All 5 modules with 4 NBCC clock hours. The exact build order that works: foundation, clients, income, systems. Move at your pace, earn continuing education credit while you build.",
+      body: "All 5 modules with 4.0 NBCC clock hours. The exact build order that works: foundation, clients, income, systems. Move at your pace, with no completion deadline.",
     },
     {
-      title: "2 Live Coaching Calls Per Month with Yvette",
-      body: "Twelve live calls across your six months. Real questions, real answers, from a strategist who built a multi-six-figure group practice from your exact starting point.",
+      title: "Credential with Confidence",
+      body: "The in-depth credentialing course, with 1.75 NBCC clock hours. Together with The Boss Move: 5.75 CE hours, awarded as you complete each course's requirements.",
     },
     {
-      title: "A Community Built for Your Stage",
-      body: "Your cohort of clinicians building in the same season you are, with six full months of support so you are never building alone.",
+      title: "One Year of Club Community",
+      body: "Twelve consecutive months of complimentary peer community from the day you enroll, with clinicians building in the same season you are.",
     },
     {
       title: "The First 30 Days Success Planner + Readiness Tracker",
@@ -520,7 +540,7 @@ export const clubCheckout = {
   ],
   // Item 3 (22 Nov): the Ramp-Up bonus is no longer included with every
   // enrollment, so the heading no longer says it is.
-  bonusesTitle: "Plus these bonuses:",
+  bonusesTitle: "Plus these bonuses, included with every enrollment:",
   // QA sheet row 111 (19 Oct): the Niche Clarity Accelerator and the Kickstart
   // Call are gone; the First 30 Days Success Planner is Bonus 1 in the owner's
   // words, and the fast action bonus stays.
@@ -536,13 +556,13 @@ export const clubCheckout = {
       // which it adds an eligible subscriber's own date.
       label: RAMP_UP_BONUS_LABEL,
       title: "The Ramp-Up Rate Formula",
-      body: "Starting your practice comes with enough decisions. Your fee does not have to be another number you choose out of fear or by copying someone else. Use the Ramp-Up Rate Formula to connect your fee to the income your practice needs to support and the number of clients you want to see. Join The Club within 14 days of your first registration for the free training to receive this bonus with your enrollment. Buyers who registered and purchased with different email addresses can contact support@bossclinician.com for eligibility verification. (Does not carry NBCC credit.)",
+      body: "Starting your practice comes with enough decisions. Your fee does not have to be another number you choose out of fear or by copying someone else. Use the Ramp-Up Rate Formula to connect your fee to the income your practice needs to support and the number of clients you want to see. Included with every Club enrollment. (Does not carry NBCC credit.)",
     },
   ],
-  nbcc: "The Boss Move is approved by NBCC under the program title \"Profitable Private Practices: Training for Clinically-Aligned Private Practices\" for 4 clock hours. Your certificate of completion will carry the approved program title. Boss Clinician, LLC has been approved by NBCC as an Approved Continuing Education Provider, ACEP No. 7998. Programs that do not qualify for NBCC credit are clearly identified. Boss Clinician, LLC is solely responsible for all aspects of the programs. Continuing education credit applies to this course only; coaching calls, community access, and bonus materials do not carry NBCC credit. CE grievance, refund, and cancellation policies are available at www.bossclinician.com/continuing-education-boss-clinician or by request at support@bossclinician.com.",
+  nbcc: "The Club includes 5.75 NBCC CE hours across two courses. The Boss Move is approved by NBCC under the program title \"Profitable Private Practices: Training for Clinically-Aligned Private Practices\" for 4.0 clock hours; your certificate of completion will carry the approved program title. Credential with Confidence is approved for 1.75 clock hours. Credit for each course is awarded on completion of its requirements, including the exam and evaluation; enrollment alone does not earn CE credit. Boss Clinician, LLC has been approved by NBCC as an Approved Continuing Education Provider, ACEP No. 7998. Programs that do not qualify for NBCC credit are clearly identified. Boss Clinician, LLC is solely responsible for all aspects of the programs. Community access and bonus materials do not carry NBCC credit. CE grievance, refund, and cancellation policies are available at www.bossclinician.com/continuing-education-boss-clinician or by request at support@bossclinician.com.",
   refund: {
-    title: "14-Day Boss Move Guarantee",
-    body: "Within 14 calendar days of enrollment (by 11:59 p.m. Pacific Time on the 14th calendar day), complete onboarding, Start Here, Module 01 and all required worksheets, attend or watch the designated first coaching call, and email your request and completed work to support@bossclinician.com. If a required material, call, or replay is unavailable through no fault of yours, we will give you a reasonable extension or an equivalent opportunity. An approved claim refunds tuition already collected and cancels any unpaid remaining installments. Without an approved claim, the remaining installments under your fixed six-month purchase remain payable, subject to applicable law. No refunds are provided after 14 days or for change of mind or non-participation.",
+    title: "Refund policy",
+    body: "Because the Club provides digital educational access, enrollment payments are nonrefundable except as required by applicable law or expressly authorized in writing by Boss Clinician, LLC. Voluntary nonparticipation or not completing the materials does not cancel remaining installments, subject to applicable law. This does not waive nonwaivable consumer rights. Requests: support@bossclinician.com.",
     link: { label: "Click here for full details.", to: "/terms" },
   },
   security: {
@@ -551,9 +571,9 @@ export const clubCheckout = {
   },
   /** Kajabi's service agreement, shown above its "I accept" checkbox. */
   agreement: {
-    title: "Enrollment terms",
-    body: "By enrolling, I agree to the Terms of Use and confirm that I understand: the Club is a 6-month program; payment plans consist of 6 monthly payments and all 6 payments are owed upon enrollment, except that an approved Boss Move Guarantee claim refunds tuition already collected and cancels any unpaid remaining installments; refunds are available only under the Boss Move Guarantee, which requires completing onboarding, Start Here, Module 01, and the Module 01 worksheets, and attending or watching the first coaching call, with my request and completed work emailed to support@bossclinician.com within 14 calendar days of enrollment; no refunds are provided after 14 days or for change of mind or non-participation. Bonus materials are included at no charge and carry no cash value. All Club content and materials are for my individual use only and may not be shared or distributed. The Club provides business education and coaching, not clinical supervision, legal, tax, or financial advice, and no specific income results are promised or guaranteed.",
-    note: "Accepting the terms in the order form below confirms these enrollment terms.",
+    title: "Educational Program Enrollment Agreement (effective December 5, 2026)",
+    body: "By enrolling, I accept the Boss Clinician Club Educational Program Enrollment Agreement and the Terms of Use, and I understand: the Club is an evergreen, self-paced educational program with no completion deadline, not a coaching program; enrollment is $997 paid in full, three monthly payments of $366 ($1,098 total), or six monthly payments of $199 ($1,194 total). Each installment option is a fixed purchase that ends after the final scheduled payment; lifetime educational access means access to the designated materials for as long as Boss Clinician maintains and makes them available; complimentary Club community access lasts 12 consecutive months, and optional alumni renewal is never charged without my separate authorization; enrollment payments are nonrefundable except as required by law or expressly authorized in writing; CE credit (5.75 hours across The Boss Move and Credential with Confidence) is earned only by completing each course's requirements; materials are for my individual use only; and the Club provides business education, not clinical supervision, legal, tax, or financial advice, with no specific results guaranteed.",
+    note: "You will review and sign the full agreement in the order form below before paying.",
   },
   unavailable: {
     title: "Enrollment isn't open right now",
