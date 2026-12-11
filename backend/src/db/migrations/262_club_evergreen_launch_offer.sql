@@ -102,6 +102,22 @@ Complete each approved course’s training, assessment, and evaluation to receiv
     JOIN products p ON p.slug = x.slug
   ON CONFLICT (offer_id, product_id) DO UPDATE SET sort = EXCLUDED.sort, access_term_months = EXCLUDED.access_term_months;
 
+  -- 4b . The enrollment agreement as a signed contract before payment, exactly as
+  --      on the approved review offer: the revised-pricing PDF, matched by its
+  --      sha256 (same file as /downloads/club-enrollment-agreement-revised-pricing.pdf).
+  IF to_regclass('public.participant_contracts') IS NOT NULL THEN
+    INSERT INTO offer_contracts (offer_id, contract_id, required_before_payment)
+    SELECT club_id, pc.id, true
+      FROM participant_contracts pc
+     WHERE pc.pdf_sha256 = 'd06096c34be35c9823ab3a9c08ec593955a111d9d5016edd9a16c5785b162e20'
+       AND NOT EXISTS (SELECT 1 FROM offer_contracts oc WHERE oc.offer_id = club_id AND oc.contract_id = pc.id)
+     ORDER BY pc.id LIMIT 1;
+    UPDATE offer_contracts oc SET required_before_payment = true
+      FROM participant_contracts pc
+     WHERE oc.offer_id = club_id AND oc.contract_id = pc.id
+       AND pc.pdf_sha256 = 'd06096c34be35c9823ab3a9c08ec593955a111d9d5016edd9a16c5785b162e20';
+  END IF;
+
   -- 5 . Checkout requirements: agreement accepted before payment.
   INSERT INTO offer_checkout_requirements (offer_id) VALUES (club_id) ON CONFLICT (offer_id) DO NOTHING;
   UPDATE offer_checkout_requirements SET
