@@ -11,7 +11,7 @@ import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { Section } from "@/components/luxe/Section";
 import { LuxeInput } from "@/components/luxe/LuxeField";
 import { BillingAddressFields, EMPTY_ADDRESS, type AddressValue } from "@/components/checkout/BillingAddressFields";
-import { CouponField } from "@/components/checkout/CouponField";
+import { CARD_IN_COUPON, CouponField, looksLikeCardNumber } from "@/components/checkout/CouponField";
 import { CHECKBOX_YES, CustomFieldInputs } from "@/components/checkout/CustomFieldInputs";
 import { OrderBumps } from "@/components/checkout/OrderBumps";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
@@ -639,10 +639,12 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
 
   const pwywAmountCents = billing.pricingType === "pwyw" ? inputToCents(pwywInput) : undefined;
 
+  // A card number typed into the code box is never sent anywhere.
+  const couponLooksLikeCard = looksLikeCardNumber(couponCode);
   const quoteState = useOfferQuote(offer.slug, offer.quote, {
     cartItems: offer.cartItems,
     pricingOptionId: pricingOption.id,
-    couponCode,
+    couponCode: couponLooksLikeCard ? "" : couponCode,
     bumpProductIds: selectedBumps,
     pwywAmountCents,
     taxAddress: orderForm.collectTax
@@ -773,7 +775,7 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
         }
       : {}),
     ...(orderForm.customFields.length > 0 ? { customFields: collectAnswers(customValues) } : {}),
-    ...(couponCode.trim() ? { couponCode: couponCode.trim() } : {}),
+    ...(couponCode.trim() && !couponLooksLikeCard ? { couponCode: couponCode.trim() } : {}),
     ...(selectedBumps.length > 0 ? { bumpProductIds: selectedBumps } : {}),
     ...(pwywAmountCents !== undefined ? { pwywAmountCents } : {}),
     ...(orderForm.requireTerms ? { acceptedTerms } : {}),
@@ -1161,6 +1163,19 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
             </Fieldset>
           )}
 
+          {/* Above "Payment", away from the card box: a code field sitting on top
+              of the card number invited the card number into it. */}
+          {checkoutSettings.showCoupons !== false && !billing.minimumMonths && <CouponField
+            value={couponCode}
+            onChange={setCouponCode}
+            pending={!couponLooksLikeCard && quoteState.pending}
+            applied={couponLooksLikeCard ? null : quoteState.coupon}
+            error={couponLooksLikeCard ? CARD_IN_COUPON : quoteState.couponError}
+            discount={quote.discountCents > 0 ? quote.formatted.discount : null}
+            appliedMessage={quoteState.balanceDiscount ? `${quoteState.balanceDiscount.code} applied — ${formatCurrency(quoteState.balanceDiscount.discountCents, currency)} off your remaining balance. Today's deposit stays ${formatCurrency(quoteState.balanceDiscount.depositCents, currency)}.` : null}
+            disabled={locked}
+          />}
+
           <Fieldset legend={paymentRequired ? "Payment" : "Finish up"}>
             <div className="space-y-6">
               {billing.pricingType === "pwyw" && (
@@ -1181,17 +1196,6 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
                   onChange={(e) => setPwywInput(e.target.value)}
                 />
               )}
-
-              {checkoutSettings.showCoupons !== false && !billing.minimumMonths && <CouponField
-                value={couponCode}
-                onChange={setCouponCode}
-                pending={quoteState.pending}
-                applied={quoteState.coupon}
-                error={quoteState.couponError}
-                discount={quote.discountCents > 0 ? quote.formatted.discount : null}
-                appliedMessage={quoteState.balanceDiscount ? `${quoteState.balanceDiscount.code} applied — ${formatCurrency(quoteState.balanceDiscount.discountCents, currency)} off your remaining balance. Today's deposit stays ${formatCurrency(quoteState.balanceDiscount.depositCents, currency)}.` : null}
-                disabled={locked}
-              />}
 
               {paymentRequired ? (
                 stripeConfigured() && (preview ? (

@@ -4,6 +4,14 @@ import { LuxeFieldShell, luxeControlClass } from "@/components/luxe/LuxeField";
 import { cn } from "@/lib/cn";
 import type { AppliedCoupon } from "@/lib/commerceApi";
 
+export const CARD_IN_COUPON = "That looks like a card number. Enter it in the card box below.";
+
+/** 12 or more digits, spaces or dashes allowed: a card number, not a code. */
+export function looksLikeCardNumber(value: string): boolean {
+  const trimmed = value.trim();
+  return /^[\d\s-]+$/.test(trimmed) && trimmed.replace(/\D/g, "").length >= 12;
+}
+
 interface CouponFieldProps {
   value: string;
   onChange: (value: string) => void;
@@ -70,7 +78,7 @@ export function CouponField({
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={`${id}-result`}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Have a code?"
+          placeholder="e.g. BALI"
           className={cn(
             luxeControlClass,
             "pl-11 pr-11 uppercase tracking-[0.08em] placeholder:normal-case placeholder:tracking-normal",
