@@ -4,6 +4,7 @@ import { ssrKeys } from "@/ssr/keys";
 import { getWebsitePublication } from "@/lib/api";
 import { Seo } from "@/components/Seo";
 import { faqPageNode } from "@/seo/schema";
+import type { JsonLdNode } from "@/seo/types";
 import { useHeadContext } from "@/ssr/context";
 import NotFound from "@/pages/NotFound";
 import { isStandaloneWebsitePage, websitePath } from "./websitePages";
@@ -15,7 +16,7 @@ function publicationMetadata(document: WebsiteDocument) {
   let description: string | undefined;
   let image: string | undefined;
   const questions: Array<{ q: string; a: string }> = [];
-  const videos: Array<Record<string, unknown>> = [];
+  const videos: JsonLdNode[] = [];
   const clean = (value: string) => value.replace(/\s+/g, " ").trim();
   for (const section of document.sections) {
     if (section.kind === "faq" && section.heading && section.body) {
