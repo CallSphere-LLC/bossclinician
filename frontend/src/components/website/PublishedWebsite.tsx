@@ -15,6 +15,7 @@ function publicationMetadata(document: WebsiteDocument) {
   let description: string | undefined;
   let image: string | undefined;
   const questions: Array<{ q: string; a: string }> = [];
+  const videos: Array<Record<string, unknown>> = [];
   const clean = (value: string) => value.replace(/\s+/g, " ").trim();
   for (const section of document.sections) {
     if (section.kind === "faq" && section.heading && section.body) {
@@ -30,6 +31,31 @@ function publicationMetadata(document: WebsiteDocument) {
       .map(node => clean(DomUtils.textContent(node))).find(text => text.length >= 60);
     image ??= DomUtils.getElementsByTagName("img", nodes)
       .find(node => node.attribs.itemprop === "image")?.attribs.src;
+    // A <figure itemscope itemtype="https://schema.org/VideoObject"> around a
+    // <video> becomes VideoObject structured data: name from the video
+    // aria-label, thumbnail from its poster, file from its <source>, and
+    // description / duration / uploadDate from itemprop children.
+    for (const figure of DomUtils.getElementsByTagName("figure", nodes)) {
+      if (!/schema\.org\/VideoObject$/.test(figure.attribs.itemtype ?? "")) continue;
+      const video = DomUtils.getElementsByTagName("video", figure.children)[0];
+      if (!video) continue;
+      const prop = (name: string) => DomUtils.findOne(node => node.attribs.itemprop === name, figure.children);
+      const source = DomUtils.getElementsByTagName("source", video.children)[0];
+      const description = prop("description");
+      const duration = prop("duration");
+      const uploaded = prop("uploadDate");
+      const name = video.attribs["aria-label"];
+      if (!name || !video.attribs.poster) continue;
+      videos.push({
+        "@type": "VideoObject",
+        name,
+        description: description ? clean(DomUtils.textContent(description)) : name,
+        thumbnailUrl: video.attribs.poster,
+        ...(source?.attribs.src ? { contentUrl: source.attribs.src } : {}),
+        ...(duration?.attribs.datetime ? { duration: duration.attribs.datetime } : {}),
+        ...(uploaded?.attribs.datetime ? { uploadDate: uploaded.attribs.datetime } : {}),
+      });
+    }
     for (const details of DomUtils.getElementsByTagName("details", nodes)) {
       const summary = DomUtils.getElementsByTagName("summary", details.children, false)[0];
       if (!summary) continue;
@@ -39,7 +65,7 @@ function publicationMetadata(document: WebsiteDocument) {
       if (q.endsWith("?") && a) questions.push({ q, a });
     }
   }
-  return { description: description ?? document.title, image, questions };
+  return { description: description ?? document.title, image, questions, videos };
 }
 
 export function PublishedWebsite({ page, children }: { page: string; children?: ReactNode }) {
@@ -59,7 +85,12 @@ export function PublishedWebsite({ page, children }: { page: string; children?: 
       <>
         <Seo title={content.title + " | Boss Clinician"} description={metadata.description} canonicalPath={path}
           image={metadata.image}
-          jsonLd={metadata.questions.length ? [faqPageNode(origin, path, metadata.questions)] : undefined}
+          jsonLd={metadata.questions.length || metadata.videos.length
+            ? [
+              ...(metadata.questions.length ? [faqPageNode(origin, path, metadata.questions)] : []),
+              ...metadata.videos,
+            ]
+            : undefined}
         />
         <WebsiteSections document={content} page={page} preview={false} standalone />
       </>

@@ -93,7 +93,7 @@ export function sanitizeWebsiteHtml(html: string, preview: boolean, scope?: stri
     allowedTags: [
       "main", "article", "section", "header", "footer", "aside", "div", "span", "p", "br", "hr",
       "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em", "b", "i", "u", "s",
-      "ul", "ol", "li", "blockquote", "pre", "code", "a", "img", "figure", "video", "source",
+      "ul", "ol", "li", "blockquote", "pre", "code", "a", "img", "figure", "video", "source", "track",
       "time", "figcaption", "details", "summary", "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td",
     ],
     nonTextTags: ["script", "style", "textarea", "option", "title", "noscript", "iframe", "template"],
@@ -105,12 +105,13 @@ export function sanitizeWebsiteHtml(html: string, preview: boolean, scope?: stri
       img: ["src", "alt", "title", "width", "height", "loading"],
       video: ["src", "poster", "controls", "playsinline", "preload", "autoplay", "muted", "loop"],
       source: ["src", "type"],
+      track: ["src", "kind", "srclang", "label", "default"],
       ol: ["start"],
       th: ["scope", "rowspan", "colspan"],
       td: ["rowspan", "colspan"],
     },
     allowedSchemes: ["https", "mailto", "tel"],
-    allowedSchemesByTag: { img: ["https"], video: ["https"], source: ["https"] },
+    allowedSchemesByTag: { img: ["https"], video: ["https"], source: ["https"], track: ["https"] },
     allowProtocolRelative: false,
     parseStyleAttributes: false,
     transformTags: {
