@@ -42,6 +42,67 @@ export interface PurchaseReceiptInput {
   taxCents: number;
   totalCents: number;
   currency: string;
+  /**
+   * A discount code taken off the remaining balance of a deposit plan
+   * (services/balanceCoupon.ts). Today's charge is the deposit in full; this
+   * says what the code did to what is still owed, and the payments left.
+   */
+  balancePlan?: ReceiptBalancePlan | null;
+}
+
+export interface ReceiptBalancePlan {
+  code: string;
+  discountCents: number;
+  planTotalBeforeCents: number;
+  balanceBeforeCents: number;
+  balanceAfterCents: number;
+  /** The monthly payments after today's deposit, in order. */
+  payments: Array<{ amountCents: number; dueAt: string }>;
+  /** YYYY-MM-DD */
+  balanceDueBy: string | null;
+}
+
+const RECEIPT_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "January 12, 2027" from an ISO instant or date, read as a calendar date. */
+function receiptDate(value: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return m ? `${RECEIPT_MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : value;
+}
+
+/** The "your code and your remaining payments" block of a deposit receipt. */
+export function balancePlanSection(plan: ReceiptBalancePlan, currency: string): { text: string[]; html: string[] } {
+  const money = (cents: number) => formatAmount(cents, currency);
+  const intro =
+    `Your code ${plan.code} took ${money(plan.discountCents)} off your remaining balance. ` +
+    `Room price ${money(plan.planTotalBeforeCents)}; remaining balance after today's deposit ` +
+    `${money(plan.balanceAfterCents)} (was ${money(plan.balanceBeforeCents)}).`;
+  const count = plan.payments.length;
+  const scheduleLead =
+    `Your ${count} monthly ${count === 1 ? "payment" : "payments"}, charged automatically to the card you used today` +
+    (plan.balanceDueBy ? ` and finished by ${receiptDate(plan.balanceDueBy)}:` : ":");
+  const text = [
+    intro,
+    "",
+    scheduleLead,
+    ...plan.payments.map((p) => `  ${receiptDate(p.dueAt)} — ${money(p.amountCents)}`),
+  ];
+  const cell = "padding:4px 12px 4px 0";
+  const html = [
+    `<p><strong>Discount code ${escapeHtml(plan.code)}</strong>: ${escapeHtml(money(plan.discountCents))} off your remaining balance.</p>`,
+    `<table role="presentation" style="border-collapse:collapse">`,
+    `<tr><td style="${cell}">Room price</td><td style="padding:4px 0;text-align:right">${escapeHtml(money(plan.planTotalBeforeCents))}</td></tr>`,
+    `<tr><td style="${cell}">Discount (${escapeHtml(plan.code)}), off the balance</td><td style="padding:4px 0;text-align:right">-${escapeHtml(money(plan.discountCents))}</td></tr>`,
+    `<tr><td style="${cell}"><strong>Remaining balance after today's deposit</strong></td><td style="padding:4px 0;text-align:right"><strong>${escapeHtml(money(plan.balanceAfterCents))}</strong></td></tr>`,
+    `</table>`,
+    `<p>${escapeHtml(scheduleLead)}</p>`,
+    `<table role="presentation" style="border-collapse:collapse">`,
+    ...plan.payments.map(
+      (p) =>
+        `<tr><td style="${cell}">${escapeHtml(receiptDate(p.dueAt))}</td><td style="padding:4px 0;text-align:right">${escapeHtml(money(p.amountCents))}</td></tr>`,
+    ),
+    `</table>`,
+  ];
+  return { text, html };
 }
 
 export interface RefundReceiptInput {
@@ -122,6 +183,7 @@ export function purchaseReceipt(input: PurchaseReceiptInput): EmailContent {
     addSummary("Tax", money(input.taxCents));
   }
   addSummary("Total paid", total);
+  const balance = input.balancePlan ? balancePlanSection(input.balancePlan, input.currency) : null;
 
   const text = [
     `Hi ${name},`,
@@ -133,6 +195,7 @@ export function purchaseReceipt(input: PurchaseReceiptInput): EmailContent {
     ``,
     ...summaryText,
     ``,
+    ...(balance ? [...balance.text, ``] : []),
     `Everything you've bought lives here: ${libraryUrl}`,
     ``,
     `Keep this email for your records. If anything looks wrong, just reply — it comes to me.`,
@@ -149,6 +212,7 @@ export function purchaseReceipt(input: PurchaseReceiptInput): EmailContent {
     `<tr><td colspan="2" style="padding:8px 0"><hr style="border:0;border-top:1px solid #ddd"></td></tr>`,
     ...summaryHtml,
     `</table>`,
+    ...(balance ? balance.html : []),
     `<p><a href="${escapeHtml(libraryUrl)}">Open my library</a></p>`,
     `<p>Keep this email for your records. If anything looks wrong, just reply — it comes to me.</p>`,
     `<p>— Yvette</p>`,

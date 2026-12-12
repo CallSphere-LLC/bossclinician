@@ -356,6 +356,7 @@ adminRetreatsRouter.get(
         welcomeSendCount: record?.welcomeSendCount ?? 0,
         checklist: dashboard.checklist.map((item) => ({ key: item.key, label: item.label, status: item.status })),
         paymentsStatus: dashboard.payments.status,
+        balanceDiscount: dashboard.payments.balanceDiscount,
         feedbackSubmitted: Boolean(feedback?.submitted_at),
         interest: interest.interest,
         marketingOptIn: interest.interest ? interest.marketingOptIn : null,

@@ -157,6 +157,21 @@ export interface OfferQuote extends Quote {
   coupon: AppliedCoupon | null;
   /** Set instead of an HTTP error when a code exists but cannot be used here. */
   couponError: string | null;
+  /**
+   * On a "deposit + monthly payments by <date>" option a code comes off the
+   * remaining balance, not today's deposit. `billing` is then the reduced plan.
+   */
+  balanceDiscount?: BalanceDiscountQuote | null;
+}
+
+export interface BalanceDiscountQuote {
+  code: string;
+  discountCents: number;
+  planTotalBeforeCents: number;
+  planTotalAfterCents: number;
+  depositCents: number;
+  balanceBeforeCents: number;
+  balanceAfterCents: number;
 }
 
 export interface PublicOffer {

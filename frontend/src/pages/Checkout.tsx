@@ -655,16 +655,19 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
   const paymentRequired = recurring || quote.totalCents > 0;
   const paymentUnavailable = paymentRequired && !stripeConfigured();
 
+  // A code on a deposit plan reduces the remaining balance: the plan the buyer
+  // agrees to is then the server's reduced one, not the option's list plan.
+  const planBilling = quoteState.balanceBilling ?? billing;
   const wording = useMemo(
     () =>
       describeBilling({
-        billing,
-        amountCents: offer.amountCents,
+        billing: planBilling,
+        amountCents: planBilling.installmentCents ?? offer.amountCents,
         currency,
         coupon: quoteState.coupon,
         hasBumps: selectedBumps.length > 0,
       }),
-    [billing, offer.amountCents, currency, quoteState.coupon, selectedBumps.length]
+    [planBilling, offer.amountCents, currency, quoteState.coupon, selectedBumps.length]
   );
 
   useEffect(() => {
@@ -1186,6 +1189,7 @@ function CheckoutForm({ offer, pricingOption, mode, onAmountChange, sale }: Chec
                 applied={quoteState.coupon}
                 error={quoteState.couponError}
                 discount={quote.discountCents > 0 ? quote.formatted.discount : null}
+                appliedMessage={quoteState.balanceDiscount ? `${quoteState.balanceDiscount.code} applied — ${formatCurrency(quoteState.balanceDiscount.discountCents, currency)} off your remaining balance. Today's deposit stays ${formatCurrency(quoteState.balanceDiscount.depositCents, currency)}.` : null}
                 disabled={locked}
               />}
 

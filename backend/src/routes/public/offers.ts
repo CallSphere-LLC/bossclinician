@@ -9,6 +9,7 @@ import { badRequest, notFound } from "../../utils/httpError";
 import { optionalMember } from "../../middleware/memberAuth";
 import { listMemberProducts, mayEnterCommunity } from "../../services/access";
 import { validateCoupon, type ValidatedCoupon } from "../../services/coupons";
+import { applyBalanceCoupon, balanceDiscountJson, isDeadlineDepositOffer, type BalanceDiscount } from "../../services/balanceCoupon";
 import { formatAmount } from "../../utils/money";
 import { deadlinePlan } from "../../services/deadlinePlan";
 import { publicCheckoutRequirements } from "../../services/checkoutRequirements";
@@ -977,7 +978,27 @@ export async function buildOfferQuote(
   /** The preview reports an undeliverable offer in its banner instead of failing the quote. */
   options: { skipDeliverability?: boolean } = {}
 ): Promise<Record<string, unknown>> {
-  const offer = await selectOfferPricing(baseOffer, body.pricingOptionId, pool, { email: memberEmail });
+  let offer = await selectOfferPricing(baseOffer, body.pricingOptionId, pool, { email: memberEmail });
+
+  // A code on a "deposit + monthly payments by <date>" option comes off the
+  // remaining balance, never the deposit (services/balanceCoupon.ts). It is
+  // checked here and the reduced plan quoted; today's total stays the deposit.
+  let balanceDiscount: BalanceDiscount | null = null;
+  let balanceCoupon: ValidatedCoupon | null = null;
+  let balanceCouponError: string | null = null;
+  const balancePlan = isDeadlineDepositOffer(offer);
+  if (body.couponCode && balancePlan) {
+    const check = await validateCoupon(body.couponCode, offer.id, memberEmail);
+    if (!check.ok) balanceCouponError = check.reason;
+    else {
+      const applied = applyBalanceCoupon(offer, check.coupon);
+      if (applied.ok) {
+        offer = applied.offer;
+        balanceDiscount = applied.discount;
+        balanceCoupon = check.coupon;
+      } else balanceCouponError = applied.reason;
+    }
+  }
 
   const priced = toPricedOffer(offer);
   const bumpRows = await withoutHeldBumps(await loadOfferBumps(offer.id), { email: memberEmail });
@@ -986,7 +1007,7 @@ export async function buildOfferQuote(
 
   let coupon: ValidatedCoupon | null = null;
   let couponError: string | null = null;
-  if (body.couponCode) {
+  if (body.couponCode && !balancePlan) {
     // Only a signed-in member's own address is used for the once-per-customer
     // check. Honouring one from the body would turn this endpoint into a way
     // to ask whether a given stranger has redeemed a given code.
@@ -1021,6 +1042,20 @@ export async function buildOfferQuote(
       : null,
     couponError,
     ...totalToJson(total),
+    ...(balancePlan
+      ? {
+          coupon: balanceCoupon
+            ? {
+                code: balanceCoupon.code,
+                percentOff: balanceCoupon.percentOff,
+                amountOffCents: balanceCoupon.amountOffCents,
+                duration: balanceCoupon.duration,
+              }
+            : null,
+          couponError: balanceCouponError,
+          balanceDiscount: balanceDiscount ? balanceDiscountJson(balanceDiscount) : null,
+        }
+      : {}),
   };
 }
 

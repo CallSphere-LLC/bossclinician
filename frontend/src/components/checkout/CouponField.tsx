@@ -14,6 +14,8 @@ interface CouponFieldProps {
   error: string | null;
   /** The discount the server worked out, already formatted. */
   discount: string | null;
+  /** Replaces the "applied" sentence, e.g. for a code that comes off a later balance. */
+  appliedMessage?: string | null;
   disabled?: boolean;
 }
 
@@ -32,6 +34,7 @@ export function CouponField({
   applied,
   error,
   discount,
+  appliedMessage = null,
   disabled = false,
 }: CouponFieldProps) {
   const id = useId();
@@ -39,7 +42,9 @@ export function CouponField({
   const message = pending
     ? "Checking your code…"
     : applied
-      ? discount
+      ? appliedMessage
+        ? appliedMessage
+        : discount
         ? `${applied.code} applied — ${discount} off.`
         : `${applied.code} applied.`
       : error;

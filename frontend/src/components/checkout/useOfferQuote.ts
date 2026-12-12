@@ -3,6 +3,8 @@ import {
   commerceApi,
   commerceErrorMessage,
   type AppliedCoupon,
+  type BalanceDiscountQuote,
+  type OfferBilling,
   type OfferQuote,
   type Quote,
   type QuoteInput,
@@ -43,6 +45,9 @@ export interface QuoteState {
   coupon: AppliedCoupon | null;
   /** Why a typed code did not apply, in words the buyer can act on. */
   couponError: string | null;
+  /** A code taken off the remaining balance of a deposit plan, with the reduced plan. */
+  balanceDiscount?: BalanceDiscountQuote | null;
+  balanceBilling?: OfferBilling | null;
   /** True while a re-quote is in flight, so the summary can settle rather than flicker. */
   pending: boolean;
   /** Set when the quote call itself failed; the last good figures stay on screen. */
@@ -95,6 +100,8 @@ export function useOfferQuote(
     quote: listPrice,
     coupon: null,
     couponError: null,
+    balanceDiscount: null,
+    balanceBilling: null,
     pending: false,
     error: null,
   });
@@ -125,6 +132,8 @@ export function useOfferQuote(
         quote: listPrice,
         coupon: null,
         couponError: null,
+        balanceDiscount: null,
+        balanceBilling: null,
         pending: false,
         error: null,
       });
@@ -143,6 +152,8 @@ export function useOfferQuote(
             quote: result,
             coupon: result.coupon,
             couponError: result.couponError,
+            balanceDiscount: result.balanceDiscount ?? null,
+            balanceBilling: result.balanceDiscount ? result.billing : null,
             pending: false,
             error: null,
           });

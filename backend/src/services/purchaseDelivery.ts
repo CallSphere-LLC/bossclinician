@@ -1,7 +1,7 @@
 import { env, stripeTestMode } from "../config/env";
 import { pool } from "../db/pool";
 import { automationIdentity, publishDomainEvent } from "./domainEvents";
-import { purchaseReceipt, purchaseWelcome, type ReceiptLine } from "../email/commerceTemplates";
+import { purchaseReceipt, purchaseWelcome, type ReceiptBalancePlan, type ReceiptLine } from "../email/commerceTemplates";
 import { sendMail, type MailAttachment } from "../email/mailer";
 import { withStoredTemplate } from "../email/templateStore";
 import { ensureOrderReceipt, loadReceiptDocument, renderReceiptPdf } from "./receiptDocument";
@@ -87,12 +87,39 @@ interface DeliveryOrderRow {
   gift_message: string;
   gift_member_id: number | null;
   gift_created_member: boolean;
+  billing_snapshot: {
+    balance_due_by?: string | null;
+    payment_schedule?: Array<{ amountCents: number; dueAt: string }>;
+    balance_coupon?: {
+      code: string;
+      discountCents: number;
+      planTotalBeforeCents: number;
+      balanceBeforeCents: number;
+      balanceAfterCents: number;
+    };
+  } | null;
+}
+
+/** The balance-code block of a deposit receipt, from what the order froze at checkout. */
+function receiptBalancePlan(order: DeliveryOrderRow): ReceiptBalancePlan | null {
+  const snapshot = order.billing_snapshot;
+  const coupon = snapshot?.balance_coupon;
+  if (!snapshot || !coupon) return null;
+  return {
+    code: coupon.code,
+    discountCents: coupon.discountCents,
+    planTotalBeforeCents: coupon.planTotalBeforeCents,
+    balanceBeforeCents: coupon.balanceBeforeCents,
+    balanceAfterCents: coupon.balanceAfterCents,
+    payments: (snapshot.payment_schedule ?? []).slice(1),
+    balanceDueBy: snapshot.balance_due_by ?? null,
+  };
 }
 
 const DELIVERY_ORDER_SELECT = `
   SELECT o.id, o.offer_id, o.contact_id, o.member_id, o.email, o.billing_name, o.billing_address,
          o.currency, o.subtotal_cents, o.discount_cents, o.coupon_code, o.tax_cents,
-         o.total_cents, o.created_at, o.gift_recipient_email, o.gift_message, o.gift_member_id, o.gift_created_member,
+         o.total_cents, o.created_at, o.billing_snapshot, o.gift_recipient_email, o.gift_message, o.gift_member_id, o.gift_created_member,
          f.title       AS offer_title,
          f.slug        AS offer_slug,
          f.welcome_next_steps,
@@ -132,6 +159,7 @@ async function sendReceiptEmail(
     taxCents: order.tax_cents,
     totalCents: order.total_cents,
     currency: order.currency,
+    balancePlan: receiptBalancePlan(order),
   });
 
   let attachments: MailAttachment[] | undefined;

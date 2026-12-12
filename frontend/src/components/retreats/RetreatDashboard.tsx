@@ -483,6 +483,13 @@ function PaymentsPanel({ data }: { data: RetreatDashboardData }) {
     <div className="flex flex-col gap-5">
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {payments.roomLabel && <Figure label="Your room" value={payments.roomLabel} />}
+        {payments.balanceDiscount && <Figure label="Room price" value={money(payments.balanceDiscount.roomPriceCents)} />}
+        {payments.balanceDiscount && (
+          <Figure
+            label={`Discount code ${payments.balanceDiscount.code}`}
+            value={`−${money(payments.balanceDiscount.discountCents)} off your balance`}
+          />
+        )}
         <Figure label="Agreed retreat price" value={money(payments.agreedCents)} />
         <Figure label="Amount paid" value={money(payments.paidCents)} />
         <Figure label="Balance due" value={money(payments.balanceCents)} />

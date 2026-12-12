@@ -30,6 +30,13 @@ import {
   validateCoupon,
   type ValidatedCoupon,
 } from "../../services/coupons";
+import {
+  applyBalanceCoupon,
+  balanceDiscountCents,
+  balanceDiscountJson,
+  isDeadlineDepositOffer,
+  type BalanceDiscount,
+} from "../../services/balanceCoupon";
 import { fulfillPayment } from "../../services/fulfillment";
 import { deliverPurchase, notifyOwnerOfSale } from "../../services/purchaseDelivery";
 import { resolveAttribution } from "../../services/affiliates";
@@ -546,6 +553,12 @@ interface PendingOrderInput {
   primaryLineKind?: "offer" | "upsell";
   /** The first-party affiliate cookie, so this order can be credited to a partner. */
   visitorToken: string;
+  /**
+   * Set when a code was taken off the remaining balance of a "deposit + monthly
+   * payments by <date>" option (services/balanceCoupon.ts). `offer` is then the
+   * already-reduced plan; the deposit charged today is not discounted.
+   */
+  balanceDiscount?: BalanceDiscount | null;
 }
 
 interface PendingOrder {
@@ -579,7 +592,22 @@ async function createPendingOrder(input: PendingOrderInput): Promise<PendingOrde
 
     const cart = input.cartItems ? await priceCart({items:input.cartItems,couponCode:input.couponCode,email:input.email,address:input.billingAddress,lock:true,checkout:{phone:input.billingPhone,acceptedTerms:input.acceptedTerms,customFields:input.customFieldData,giftRecipientEmail:input.giftRecipientEmail}},client) : null;
     let coupon: ValidatedCoupon | null = cart?.coupon ?? null;
-    if (input.couponCode && !cart) {
+    const balanceDiscount = input.balanceDiscount ?? null;
+    if (input.couponCode && !cart && balanceDiscount) {
+      // Revalidated under the row lock: the code may have been used up, ended or
+      // changed since the page quoted it. The plan the buyer saw must be the plan
+      // the code still gives, or nothing is written.
+      const check = await validateCoupon(input.couponCode, input.offer.id, input.email, { client, lock: true });
+      if (!check.ok) throw badRequest(check.reason);
+      if (
+        check.coupon.id !== balanceDiscount.couponId ||
+        check.coupon.scope !== "offers" ||
+        balanceDiscountCents(check.coupon, balanceDiscount.balanceBeforeCents) !== balanceDiscount.discountCents
+      ) {
+        throw badRequest("That discount code has just changed. Refresh this page to see your updated payments.");
+      }
+      coupon = check.coupon;
+    } else if (input.couponCode && !cart) {
       if ((input.offer.deposit_cents ?? 0) > 0) throw badRequest("Coupon codes cannot be combined with a deposit payment plan.");
       const check = await validateCoupon(input.couponCode, input.offer.id, input.email, {
         client,
@@ -600,7 +628,8 @@ async function createPendingOrder(input: PendingOrderInput): Promise<PendingOrde
     const total = cart?.total ?? computeOrderTotal({
       offer: toPricedOffer(input.offer),
       bumps: selectBumps(bumpRows, input.bumpProductIds),
-      coupon,
+      // A balance code is already in the plan; today's deposit is charged in full.
+      coupon: balanceDiscount ? null : coupon,
       taxRateBps: input.taxRateBps,
       pwywAmountCents: input.pwywAmountCents,
     });
@@ -651,7 +680,7 @@ async function createPendingOrder(input: PendingOrderInput): Promise<PendingOrde
     const orderId = orderRes.rows[0].id;
     if (isRecurring(input.offer)) {
       const o = input.offer;
-      await client.query("UPDATE orders SET billing_snapshot = $2::jsonb WHERE id = $1", [orderId, JSON.stringify({ pricing_type: o.pricing_type, amount_cents: o.amount_cents, deposit_cents: o.deposit_cents ?? 0, currency: o.currency, interval: o.interval, interval_count: o.interval_count, installment_count: o.installment_count, trial_days: o.trial_days, final_installment_cents:o.final_installment_cents, balance_due_by:o.balance_due_by, payment_schedule:o.payment_schedule })]);
+      await client.query("UPDATE orders SET billing_snapshot = $2::jsonb WHERE id = $1", [orderId, JSON.stringify({ pricing_type: o.pricing_type, amount_cents: o.amount_cents, deposit_cents: o.deposit_cents ?? 0, currency: o.currency, interval: o.interval, interval_count: o.interval_count, installment_count: o.installment_count, trial_days: o.trial_days, final_installment_cents:o.final_installment_cents, balance_due_by:o.balance_due_by, payment_schedule:o.payment_schedule, ...(balanceDiscount ? { plan_total_cents: o.plan_total_cents, balance_coupon: balanceDiscountJson(balanceDiscount) } : {}) })]);
     }
     if (cart) {
       await client.query(`UPDATE orders SET is_cart=true WHERE id=$1`,[orderId]);
@@ -721,7 +750,7 @@ async function createPendingOrder(input: PendingOrderInput): Promise<PendingOrde
         orderId,
         memberId: input.memberId,
         email: input.email,
-        amountCents: total.discountCents,
+        amountCents: balanceDiscount ? balanceDiscount.discountCents : total.discountCents,
       });
     }
 
@@ -809,7 +838,23 @@ checkoutOfferRouter.post(
     await assertOfferOpen(baseOffer.id);
     // Lounge: the founding or standard price is picked here from the seat count
     // (services/loungeSeats.ts); a price of the other phase is refused.
-    const offer = await selectOfferPricing(baseOffer, body.pricingOptionId, undefined, { memberId: req.member?.id ?? null });
+    let offer = await selectOfferPricing(baseOffer, body.pricingOptionId, undefined, { memberId: req.member?.id ?? null });
+    // A code on a "deposit + monthly payments by <date>" option comes off the
+    // remaining balance (services/balanceCoupon.ts). Worked out before the terms
+    // are built, so the agreement records the reduced payments; revalidated
+    // under lock when the order is written.
+    let balanceDiscount: BalanceDiscount | null = null;
+    if (body.couponCode && !body.cartItems && isDeadlineDepositOffer(offer)) {
+      if (body.paymentProvider === "paypal") {
+        throw badRequest("Discount codes on this payment plan can be used when paying by card. Please choose card to continue.");
+      }
+      const check = await validateCoupon(body.couponCode, offer.id, (req.member?.email ?? body.email).trim().toLowerCase());
+      if (!check.ok) throw badRequest(check.reason);
+      const applied = applyBalanceCoupon(offer, check.coupon);
+      if (!applied.ok) throw badRequest(applied.reason);
+      offer = applied.offer;
+      balanceDiscount = applied.discount;
+    }
     if (body.paymentProvider === "paypal") {
       if (!paypalEnabled()) throw serviceUnavailable("PayPal checkout is not available right now. Please pay by card.");
       if ((offer.currency || "usd").toLowerCase() !== "usd") throw badRequest("PayPal checkout supports US dollar offers only. Please pay by card.");
@@ -907,6 +952,7 @@ checkoutOfferRouter.post(
       taxRateBps,
       source: "checkout",
       visitorToken: visitorToken(req),
+      balanceDiscount,
     });
     void recordCheckoutStart(visitorKeyOf(req), orderId, `/checkout/${offer.slug}`);
 
@@ -1097,7 +1143,9 @@ checkoutOfferRouter.post(
           params.add_invoice_items = [{ price_data: { currency: total.currency, product, unit_amount: offer.deposit_cents! - offer.amount_cents }, quantity: 1 }];
         }
         if (offer.trial_days > 0) params.trial_period_days = offer.trial_days;
-        if (coupon) params.discounts = [{ coupon: await ensureStripeCoupon(coupon) }];
+        // A balance code is already in the reduced Price and schedule; the Stripe
+        // coupon is never attached to the subscription.
+        if (coupon && !balanceDiscount) params.discounts = [{ coupon: await ensureStripeCoupon(coupon) }];
 
         // A payment plan ends; a membership does not. Stopping the
         // subscription after the final installment is what makes "3 x $1,250"

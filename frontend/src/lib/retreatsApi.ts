@@ -227,6 +227,16 @@ export interface PaymentsSummary {
   finalPaymentDue: string | null;
   installments: { sequence: number; amountCents: number; dueDate: string | null; paid: boolean }[];
   roomLabel: string | null;
+  /** A discount code taken off the remaining balance at checkout; agreedCents is already reduced. */
+  balanceDiscount?: BalanceDiscountSummary | null;
+}
+
+export interface BalanceDiscountSummary {
+  code: string;
+  discountCents: number;
+  roomPriceCents: number;
+  balanceBeforeCents: number;
+  balanceAfterCents: number;
 }
 
 export type BalancePlanState = "open" | "card_on_file" | "billing" | "past_due" | "completed";
@@ -659,6 +669,7 @@ export interface AdminGuestRow {
   welcomeSendCount: number;
   checklist: { key: ChecklistItem["key"]; label: string; status: TaskStatus }[];
   paymentsStatus: "complete" | "incomplete";
+  balanceDiscount?: BalanceDiscountSummary | null;
   feedbackSubmitted: boolean;
   interest: InterestChoice | null;
   marketingOptIn: boolean | null;

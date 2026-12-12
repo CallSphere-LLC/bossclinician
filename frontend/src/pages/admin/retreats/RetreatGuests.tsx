@@ -203,7 +203,15 @@ export function RetreatGuests({ retreatId }: { retreatId: number }) {
                     </td>
                     <td className="px-3 py-3">
                       {g.paymentsStatus === "complete" ? (
-                        <Badge tone="green">Recorded</Badge>
+                        <>
+                          <Badge tone="green">Recorded</Badge>
+                          {g.balanceDiscount && (
+                            <p className="mt-1.5 text-xs text-ink-soft">
+                              Code <span className="font-sans font-bold">{g.balanceDiscount.code}</span>:{" "}
+                              <span className="font-sans font-bold tabular-nums">−{formatCents(g.balanceDiscount.discountCents, "usd")}</span> off balance
+                            </p>
+                          )}
+                        </>
                       ) : (
                         <span className="text-xs text-ink-soft">Not recorded on this site (e.g. billed in Kajabi)</span>
                       )}
@@ -680,6 +688,13 @@ function GuestDetailModal({ retreatId, memberId, onClose }: { retreatId: number;
                 <p className="text-xs text-ink-soft">Not recorded on this site (e.g. billed in Kajabi). She sees “Contact us about your payment schedule”.</p>
               ) : (
                 <dl className="mt-1 grid grid-cols-2 gap-1 text-xs">
+                  {detail.payments.balanceDiscount && (
+                    <>
+                      <dt className="text-ink-soft">Room price</dt><dd className="font-sans font-bold tabular-nums">{formatCents(detail.payments.balanceDiscount.roomPriceCents, detail.payments.currency)}</dd>
+                      <dt className="text-ink-soft">Code {detail.payments.balanceDiscount.code}</dt><dd className="font-sans font-bold tabular-nums">−{formatCents(detail.payments.balanceDiscount.discountCents, detail.payments.currency)} off balance</dd>
+                      <dt className="text-ink-soft">Balance after deposit</dt><dd className="font-sans font-bold tabular-nums">{formatCents(detail.payments.balanceDiscount.balanceAfterCents, detail.payments.currency)} (was {formatCents(detail.payments.balanceDiscount.balanceBeforeCents, detail.payments.currency)})</dd>
+                    </>
+                  )}
                   <dt className="text-ink-soft">Agreed</dt><dd className="font-sans font-bold tabular-nums">{formatCents(detail.payments.agreedCents, detail.payments.currency)}</dd>
                   <dt className="text-ink-soft">Paid</dt><dd className="font-sans font-bold tabular-nums">{formatCents(detail.payments.paidCents, detail.payments.currency)}</dd>
                   <dt className="text-ink-soft">Balance</dt><dd className="font-sans font-bold tabular-nums">{formatCents(detail.payments.balanceCents, detail.payments.currency)}</dd>

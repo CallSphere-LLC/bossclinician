@@ -576,6 +576,12 @@ export interface PaymentsSummary {
   finalPaymentDue: string | null;
   installments: { sequence: number; amountCents: number; dueDate: string | null; paid: boolean }[];
   roomLabel: string | null;
+  /**
+   * A discount code taken off the remaining balance at checkout
+   * (services/balanceCoupon.ts); null when none was used. `agreedCents` above
+   * is already the reduced figure.
+   */
+  balanceDiscount: { code: string; discountCents: number; roomPriceCents: number; balanceBeforeCents: number; balanceAfterCents: number } | null;
 }
 
 export interface PaymentOrderRow {
@@ -587,6 +593,26 @@ export interface PaymentOrderRow {
   balance_due_by: string | null;
   offer_label: string | null;
   enrollment_terms: { paymentArrangement?: unknown } | null;
+  balance_coupon?: {
+    code?: unknown;
+    discountCents?: unknown;
+    planTotalBeforeCents?: unknown;
+    balanceBeforeCents?: unknown;
+    balanceAfterCents?: unknown;
+  } | null;
+}
+
+function balanceDiscountOf(order: PaymentOrderRow): PaymentsSummary["balanceDiscount"] {
+  const c = order.balance_coupon;
+  if (!c || typeof c.code !== "string" || typeof c.discountCents !== "number") return null;
+  const num = (v: unknown) => (typeof v === "number" ? v : 0);
+  return {
+    code: c.code,
+    discountCents: c.discountCents,
+    roomPriceCents: num(c.planTotalBeforeCents),
+    balanceBeforeCents: num(c.balanceBeforeCents),
+    balanceAfterCents: num(c.balanceAfterCents),
+  };
 }
 
 export interface PaymentPlanRow {
@@ -614,6 +640,7 @@ const INCOMPLETE: PaymentsSummary = {
   finalPaymentDue: null,
   installments: [],
   roomLabel: null,
+  balanceDiscount: null,
 };
 
 function isoDay(value: Date | null): string | null {
@@ -655,6 +682,7 @@ export function summarisePayments(
       finalPaymentDue,
       installments: [],
       roomLabel,
+      balanceDiscount: balanceDiscountOf(order),
     };
   }
 
@@ -683,6 +711,7 @@ export function summarisePayments(
       paid: row.paid_at !== null,
     })),
     roomLabel,
+    balanceDiscount: balanceDiscountOf(order),
   };
 }
 
@@ -691,7 +720,8 @@ export async function loadPayments(retreatId: number, memberId: number): Promise
     `SELECT o.id, o.total_cents, o.refunded_cents, o.currency, po.pricing_type,
             po.balance_due_by::text AS balance_due_by,
             NULLIF(ofr.internal_title, '') AS offer_label,
-            o.enrollment_terms
+            o.enrollment_terms,
+            o.billing_snapshot->'balance_coupon' AS balance_coupon
        FROM orders o
        JOIN retreat_offers ro ON ro.offer_id = o.offer_id AND ro.retreat_id = $1
        JOIN offers ofr ON ofr.id = o.offer_id

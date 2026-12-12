@@ -144,6 +144,28 @@ export function OrderSummary({ offer, state, wording }: OrderSummaryProps) {
               {quote.taxCents > 0 && <Row label="Sales tax" value={quote.formatted.tax} />}
             </dl>
 
+            {state.balanceDiscount && (
+              <dl className="mt-4 space-y-2.5 border-t border-white/10 pt-4 text-sm">
+                <Row
+                  label="Room price"
+                  value={formatCurrency(state.balanceDiscount.planTotalBeforeCents, quote.currency)}
+                />
+                <Row
+                  label="Deposit today"
+                  value={formatCurrency(state.balanceDiscount.depositCents, quote.currency)}
+                />
+                <Row
+                  label={`Discount (${state.balanceDiscount.code}), off your balance`}
+                  value={`−${formatCurrency(state.balanceDiscount.discountCents, quote.currency)}`}
+                  tone="gold"
+                />
+                <Row
+                  label="Remaining balance"
+                  value={formatCurrency(state.balanceDiscount.balanceAfterCents, quote.currency)}
+                />
+              </dl>
+            )}
+
             <div className="rule-faint my-4 w-full" aria-hidden />
 
             <dl className="flex items-baseline justify-between gap-4">
