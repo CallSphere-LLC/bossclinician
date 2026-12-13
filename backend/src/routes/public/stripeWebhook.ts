@@ -1335,7 +1335,7 @@ async function startPaymentPlan(input: {
       WHERE o.id = $1`,
     [offerId, input.order.id]
   );
-  const snapshot = await pool.query<{ billing_snapshot: (typeof offerRes.rows[0] & {final_installment_cents?:number;balance_due_by?:string}) | null }>("SELECT billing_snapshot FROM orders WHERE id = $1", [input.order.id]);
+  const snapshot = await pool.query<{ billing_snapshot: (typeof offerRes.rows[0] & {final_installment_cents?:number;balance_due_by?:string;payment_schedule?:{amountCents:number;dueAt:string}[]}) | null }>("SELECT billing_snapshot FROM orders WHERE id = $1", [input.order.id]);
   const offer = snapshot.rows[0]?.billing_snapshot ?? offerRes.rows[0];
 
   const installmentCount = offer?.installment_count ?? input.meta.installmentCount;
@@ -1370,6 +1370,7 @@ async function startPaymentPlan(input: {
     stripeCustomerId: input.stripeCustomerId,
     stripeSubscriptionId: input.stripeSubscriptionId,
     firstTransactionId: await firstTransactionForOrder(input.order.id),
+    dueDates: fixed?.balance_due_by && Array.isArray(fixed.payment_schedule) ? fixed.payment_schedule.map((x) => x.dueAt) : null,
   });
 }
 

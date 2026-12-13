@@ -59,10 +59,11 @@ describe("balance codes on a deposit plan", () => {
     const monthly = schedule.slice(1);
     expect(monthly.reduce((sum, p) => sum + p.amountCents, 0)).toBe(400000);
     expect(monthly.every((p) => p.dueAt.slice(0, 10) <= "2027-06-08")).toBe(true);
-    expect(monthly).toHaveLength(5);
-    expect(monthly.map((p) => p.amountCents)).toEqual([80000, 80000, 80000, 80000, 80000]);
-    expect(result.offer.amount_cents).toBe(80000);
-    expect(result.offer.installment_count).toBe(6);
+    expect(monthly).toHaveLength(6);
+    expect(monthly.map((p) => p.amountCents)).toEqual([66666, 66666, 66666, 66666, 66666, 66670]);
+    expect(monthly.map((p) => p.dueAt.slice(0, 10))).toEqual(["2027-01-08", "2027-02-08", "2027-03-08", "2027-04-08", "2027-05-08", "2027-06-08"]);
+    expect(result.offer.amount_cents).toBe(66666);
+    expect(result.offer.installment_count).toBe(7);
     expect(result.offer.deposit_cents).toBe(50000);
     expect(result.offer.stripe_price_id).toBeNull();
   });
@@ -113,7 +114,7 @@ describe("balance codes on a deposit plan", () => {
     expect(mail.text).toContain("Your code FRIEND took $1,000.00 off your remaining balance");
     expect(mail.text).toContain("$4,000.00");
     expect(mail.text).toContain("finished by June 8, 2027");
-    expect(mail.text).toContain("January 12, 2027 — $800.00");
+    expect(mail.text).toContain("January 8, 2027 — $666.66");
     expect(mail.html).toContain("Remaining balance after today");
     expect(mail.subject).toContain("$500.00");
   });

@@ -42,6 +42,7 @@ import { deliverPurchase, notifyOwnerOfSale } from "../../services/purchaseDeliv
 import { resolveAttribution } from "../../services/affiliates";
 import { VISITOR_COOKIE } from "./affiliateTracking";
 import { addInterval, computeOrderTotal, type OrderTotal } from "../../services/pricing";
+import { movedChargeAnchor } from "../../services/deadlinePlan";
 import { readSetting } from "../../services/settings";
 import { cleanStatementDescriptor } from "../../services/paymentRules";
 import { applyDescriptorToPrice } from "../../stripe/descriptor";
@@ -1033,6 +1034,9 @@ checkoutOfferRouter.post(
         await pool.query(`UPDATE orders SET payment_provider = 'paypal', updated_at = now() WHERE id = $1`, [orderId]);
 
         if (isRecurring(offer)) {
+          // PayPal plans bill on deposit-day anniversaries only; a plan moved to
+          // the payoff day is card-only.
+          if (offer.balance_due_by && movedChargeAnchor(offer.payment_schedule)) throw badRequest("This payment plan is paid by card. Please choose card payment.");
           // The plan is priced from the order the database just wrote, never
           // from the request: list price, coupon share, bumps as a one-off.
           let spec: ReturnType<typeof buildPayPalPlanSpec>;

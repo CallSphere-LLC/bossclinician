@@ -102,6 +102,14 @@ async function upcomingReminders(days: number): Promise<number> {
         AND s.current_period_end > now()
         AND s.current_period_end <= now() + make_interval(days => $1)
         AND s.upcoming_reminder_for IS DISTINCT FROM s.current_period_end
+        -- A deadline plan moved to the payoff day (Dec 12 deposit billed Jan 8)
+        -- keeps Stripe's deposit-day period end until its first payment; its
+        -- instalment reminder carries the real date, so this one stays quiet.
+        AND NOT EXISTS (
+          SELECT 1 FROM payment_plans pp
+           WHERE pp.stripe_subscription_id = s.stripe_subscription_id
+             AND pp.status = 'active' AND pp.next_charge_at IS NOT NULL
+             AND abs(extract(epoch FROM pp.next_charge_at - s.current_period_end)) > 86400)
       ORDER BY s.current_period_end LIMIT 200`,
     [days],
   );

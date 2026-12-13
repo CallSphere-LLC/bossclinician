@@ -470,6 +470,9 @@ export async function createPaymentPlan(input: {
   /** Set instead of the Stripe ids for a plan billed by PayPal. */
   paypalSubscriptionId?: string | null;
   firstTransactionId?: number | null;
+  /** Quoted due dates (deposit first) of a deadline plan; replaces the
+   * startAt + interval dates for installments two onward. */
+  dueDates?: string[] | null;
 }): Promise<number | null> {
   const startAt = input.startAt ?? new Date();
   const schedule = buildInstallmentSchedule({
@@ -479,6 +482,12 @@ export async function createPaymentPlan(input: {
     intervalCount: input.intervalCount ?? 1,
     startAt,
   });
+  if (input.dueDates && input.dueDates.length === schedule.length) {
+    for (let i = 1; i < schedule.length; i += 1) {
+      const due = new Date(input.dueDates[i]);
+      if (Number.isFinite(due.getTime())) schedule[i].dueAt = due;
+    }
+  }
 
   const client = await pool.connect();
   try {
