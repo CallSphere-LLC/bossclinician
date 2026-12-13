@@ -3,6 +3,7 @@ import { pool } from "../db/pool";
 import { automationIdentity, publishDomainEvent } from "./domainEvents";
 import { purchaseReceipt, purchaseWelcome, type ReceiptBalancePlan, type ReceiptLine } from "../email/commerceTemplates";
 import { sendMail, type MailAttachment } from "../email/mailer";
+import { sendPaymentMail } from "./paymentReceiptCopy";
 import { withStoredTemplate } from "../email/templateStore";
 import { ensureOrderReceipt, loadReceiptDocument, renderReceiptPdf } from "./receiptDocument";
 import { issueSetPasswordLink } from "./setPasswordLink";
@@ -205,7 +206,7 @@ async function sendReceiptEmail(
   // The transport's own answer, not an assumption. `sendMail` never throws, so
   // returning `true` here reported every receipt as sent — including the ones
   // the transport had refused.
-  const result = await sendMail({
+  const result = await sendPaymentMail({
     topic: "purchase_receipt",
     sourceId: order.id,
     memberId: order.member_id ?? null,

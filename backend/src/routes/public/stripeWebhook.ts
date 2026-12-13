@@ -38,6 +38,7 @@ import { dispatchEvent } from "../../services/webhooksOut";
 import { upsertContactWithStatus } from "../../services/contacts";
 import { readSetting } from "../../services/settings";
 import { notificationRecipients } from "../../services/notificationRecipients";
+import { sendPaymentMail } from "../../services/paymentReceiptCopy";
 import { withStoredTemplate } from "../../email/templateStore";
 import {
   closeDunning,
@@ -1174,7 +1175,7 @@ async function sendRecurringReceipt(
       });
       const recipient = to || mail?.to || "";
       if (mail && recipient) {
-        await sendMail({
+        await sendPaymentMail({
           topic: "retreat_balance_receipt",
           memberId: mail.memberId,
           to: recipient,
@@ -1218,7 +1219,7 @@ async function sendRecurringReceipt(
     },
     { ...fallback, text: `${fallback.text}${portalLine}` },
   );
-  await sendMail({ to, ...content });
+  await sendPaymentMail({ to, ...content });
 }
 
 /** The first payment's transaction, for linking installment 1 of a plan. */
@@ -1599,7 +1600,7 @@ export async function advancePaymentPlan(input: {
         console.error(`[stripe] plan ${completedPlan.id}: retreat paid-in-full email failed; sending the ordinary one:`, err);
       }
     }
-    void sendMail({
+    void sendPaymentMail({
       topic: "payment_plan_completed",
       sourceId: completedPlan.order_id ?? null,
       memberId: completedPlan.member_id ?? null,
@@ -2108,7 +2109,7 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice): Promise<void
         console.error(`[stripe] invoice ${invoice.id}: retreat payment-failed email could not be built; sending the ordinary one:`, err);
       }
     }
-    void sendMail({
+    void sendPaymentMail({
       topic: "payment_failed",
       sourceId: order?.id ?? plan?.order_id ?? null,
       memberId: order?.member_id ?? plan?.member_id ?? null,
@@ -2652,7 +2653,7 @@ export async function emailRefundReceipt(
     },
     fallback,
   );
-  await sendMail({ to: order.email, ...content });
+  await sendPaymentMail({ to: order.email, ...content });
 }
 
 async function loadTransactionForCharge(

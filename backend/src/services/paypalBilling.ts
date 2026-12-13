@@ -1,6 +1,7 @@
 import { pool } from "../db/pool";
 import { env, stripeTestMode } from "../config/env";
 import { sendMail } from "../email/mailer";
+import { sendPaymentMail } from "./paymentReceiptCopy";
 import { paymentFailedDunning, paymentPlanCompleted, purchaseReceipt } from "../email/commerceTemplates";
 import { withStoredTemplate } from "../email/templateStore";
 import { fireTriggerAsync } from "../automations/engine";
@@ -82,7 +83,8 @@ async function sendPayPalMail(...args: Parameters<typeof sendMail>): Promise<voi
     log(`sandbox: email "${args[0].subject ?? ""}" not sent`);
     return;
   }
-  await sendMail(...args);
+  // Every PayPal email here is about a payment, so the owner gets her copy.
+  await sendPaymentMail(...args);
 }
 
 function requireEnvironment(): "sandbox" | "live" {
