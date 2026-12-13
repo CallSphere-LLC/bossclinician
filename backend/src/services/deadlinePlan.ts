@@ -1,31 +1,62 @@
 import { addInterval } from "./pricing";
 
+/** Boss Clinician runs on Pacific time: the payoff date ("paid by June 8") and
+ * the deposit's day of month are read there, not in UTC. */
+const ZONE = "America/Los_Angeles";
+
+function zoneParts(at: Date) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: ZONE, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23",
+  }).formatToParts(at).map((p) => [p.type, p.value]));
+  return { y: +parts.year, m: +parts.month, d: +parts.day, h: +parts.hour, min: +parts.minute, s: +parts.second };
+}
+
+/** The instant of a Pacific wall-clock time (month is 1-based and may overflow). */
+function zoneTime(y: number, m: number, d: number, h: number): Date {
+  const guess = Date.UTC(y, m - 1, d, h);
+  const p = zoneParts(new Date(guess));
+  const offset = Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s) - guess;
+  return new Date(guess - offset);
+}
+
+/** The last instant of the payoff date, Pacific time. */
+export function payoffDeadline(dueBy: string): Date {
+  const [y, m, d] = dueBy.slice(0, 10).split("-").map(Number);
+  return new Date(zoneTime(y, m, d + 1, 0).getTime() - 1);
+}
+
+/** Moved payments are charged at 10 a.m. Pacific on the payoff day of month
+ * (18:00 UTC in winter), which is that same date anywhere in the US. */
+const MOVED_CHARGE_HOUR = 10;
+
 /** Monthly installments after a deposit, all on/before the promised payoff
  * date. When the deposit falls on a later day of the month than the payoff
  * date's day (a Dec 12 deposit against a June 8 payoff), the monthly payments
  * move to the payoff day (Jan 8 ... Jun 8), so every month up to and including
  * the payoff month carries one payment. Otherwise they fall on the deposit day.
- * `chargeAnchorAt` is set only when the payments were moved; Stripe billing is
- * then anchored there. The final installment absorbs integer-cent rounding. */
+ * `chargeAnchorAt` is set only when the payments were moved; the Stripe
+ * schedule then re-anchors billing there. The final installment absorbs
+ * integer-cent rounding. */
 export function deadlinePlan(totalCents: number, depositCents: number, dueBy: string, enrolledAt: Date) {
   if (!Number.isSafeInteger(totalCents) || !Number.isSafeInteger(depositCents) || depositCents <= 0 || totalCents <= depositCents) throw new Error("Invalid deposit plan amounts");
-  const deadline = new Date(dueBy.slice(0,10) + "T23:59:59.999Z");
-  if (!Number.isFinite(deadline.getTime()) || !Number.isFinite(enrolledAt.getTime())) throw new Error("Invalid plan date");
-  const payoffDay = deadline.getUTCDate();
+  if (!/^\d{4}-\d{2}-\d{2}/.test(dueBy) || !Number.isFinite(enrolledAt.getTime())) throw new Error("Invalid plan date");
+  const deadline = payoffDeadline(dueBy);
+  const payoffDay = Number(dueBy.slice(8, 10));
+  const local = zoneParts(enrolledAt);
   const dates: Date[] = [];
   let chargeAnchorAt: string | null = null;
-  if (enrolledAt.getUTCDate() > payoffDay) {
-    const first = new Date(Date.UTC(enrolledAt.getUTCFullYear(), enrolledAt.getUTCMonth()+1, payoffDay,
-      enrolledAt.getUTCHours(), enrolledAt.getUTCMinutes(), enrolledAt.getUTCSeconds()));
+  if (local.d > payoffDay) {
+    const first = zoneTime(local.y, local.m + 1, payoffDay, MOVED_CHARGE_HOUR);
     chargeAnchorAt = first.toISOString();
-    for (let n=0;n<120;n++) {
-      const next = addInterval(first,"month",n);
+    // Stripe bills each month at the anchor's UTC time; quote exactly that.
+    for (let n = 0; n < 120; n++) {
+      const next = addInterval(first, "month", n);
       if (next > deadline) break;
       dates.push(next);
     }
   } else {
-    for (let n=1;n<=120;n++) {
-      const next = addInterval(enrolledAt,"month",n);
+    for (let n = 1; n <= 120; n++) {
+      const next = addInterval(enrolledAt, "month", n);
       if (next > deadline) break;
       dates.push(next);
     }

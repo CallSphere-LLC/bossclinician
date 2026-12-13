@@ -1,7 +1,7 @@
 import type Stripe from "stripe";
 import { stripe } from "../stripe/client";
 import { addInterval } from "./pricing";
-import { movedChargeAnchor } from "./deadlinePlan";
+import { movedChargeAnchor, payoffDeadline } from "./deadlinePlan";
 
 type Contract = {
   installment_count: number;
@@ -32,8 +32,8 @@ export async function ensureDeadlineStripeSchedule(subscriptionId:string, orderI
   const product = typeof item.price.product === "string" ? item.price.product : item.price.product.id;
   const regular = [{price:item.price.id,quantity:1}];
   const finalItems = [{price_data:{currency:item.price.currency,product,unit_amount:contract.final_installment_cents,recurring:{interval:"month" as const,interval_count:1}},quantity:1}];
-  const deadlineDay = contract.balance_due_by.slice(0,10);
-  const day = (unix:number) => new Date(unix*1000).toISOString().slice(0,10);
+  // Same Pacific end-of-day as the quote (deadlinePlan).
+  const deadline = Math.floor(payoffDeadline(contract.balance_due_by).getTime()/1000);
   const moved = movedChargeAnchor(contract.payment_schedule);
   let phases: Stripe.SubscriptionScheduleUpdateParams.Phase[];
 
@@ -48,7 +48,7 @@ export async function ensureDeadlineStripeSchedule(subscriptionId:string, orderI
     const periodEnd = (item as unknown as {current_period_end?:number}).current_period_end
       ?? (sub as unknown as {current_period_end?:number}).current_period_end;
     if (!periodEnd || first <= Math.floor(Date.now()/1000) || first > periodEnd) throw new Error("First moved payment is outside the deposit's billing period");
-    if (day(finalStart) > deadlineDay) throw new Error("Payment plan exceeds its payoff deadline");
+    if (finalStart > deadline) throw new Error("Payment plan exceeds its payoff deadline");
     const start = schedule.current_phase!.start_date;
     // The deposit invoice billed the deposit-day period. Holding it at $0 until
     // the first payment, then re-anchoring there, makes Stripe invoice the full
@@ -66,7 +66,7 @@ export async function ensureDeadlineStripeSchedule(subscriptionId:string, orderI
     const anchor = new Date(sub.billing_cycle_anchor*1000);
     const finalStart = Math.floor(addInterval(anchor,"month",contract.installment_count-1).getTime()/1000);
     const end = Math.floor(addInterval(anchor,"month",contract.installment_count).getTime()/1000);
-    if (day(finalStart) > deadlineDay) throw new Error("Payment plan exceeds its payoff deadline");
+    if (finalStart > deadline) throw new Error("Payment plan exceeds its payoff deadline");
     phases = [
       {start_date:schedule.current_phase!.start_date,end_date:finalStart,items:regular,proration_behavior:"none"},
       {start_date:finalStart,end_date:end,items:finalItems,proration_behavior:"none"},
