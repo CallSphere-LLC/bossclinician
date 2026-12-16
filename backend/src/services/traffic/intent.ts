@@ -62,7 +62,7 @@ export const HIGH_INTENT_PATHS: readonly { re: RegExp; label: string; points: nu
   // Self-qualification.
   { re: family("/practice-quiz"), label: "Took the practice quiz", points: 15 },
   { re: family("/quiz"), label: "Took a quiz", points: 15 },
-  { re: exact("/practice-freedom-audit"), label: "Ran the Practice Freedom Audit", points: 15 },
+  { re: exact("/practice-freedom-audit"), label: "Ran the Practice Freedom Scorecard", points: 15 },
   { re: exact("/practice-reset-planner"), label: "Used the reset planner", points: 12 },
   { re: family("/funnel"), label: "Entered a funnel", points: 12 },
   { re: family("/f"), label: "Opened a form", points: 12 },

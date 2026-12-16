@@ -33,6 +33,7 @@ import { clubBonusRouter } from "./clubBonus";
 import { retreatsPublicRouter } from "./retreatsPublic";
 import { countdownRouter } from "./countdown";
 import { practiceFreedomAuditRouter } from "./practiceFreedomAudit";
+import { practiceFreedomScorecardRouter } from "./practiceFreedomScorecard";
 import { trafficBeaconRouter } from "./trafficBeacon";
 
 export const publicRouter = Router();
@@ -63,6 +64,8 @@ publicRouter.use(paypalWebhookRouter);
 publicRouter.use(growthPublicRouter);
 // "Email me a copy" on /practice-freedom-audit (sheet row 264).
 publicRouter.use(practiceFreedomAuditRouter);
+// The Practice Freedom Scorecard (v5) that replaced the audit on the same page.
+publicRouter.use(practiceFreedomScorecardRouter);
 publicRouter.use(assessmentsPublicRouter);
 publicRouter.use(eventsPublicRouter);
 publicRouter.use(bookACallRouter);
