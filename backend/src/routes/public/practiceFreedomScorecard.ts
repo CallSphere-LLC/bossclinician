@@ -16,6 +16,7 @@ import {
   SCORECARD_VERSION,
   completionData,
   enrollScorecardFollowup,
+  enrollScorecardResource,
   hashToken,
   newToken,
   readScorecardCompletion,
@@ -237,6 +238,7 @@ practiceFreedomScorecardRouter.post(
     );
 
     let followup: string | null = consented ? null : "no_consent";
+    let resourceFollowup: string | null = null;
     if (consented && row.contact_id !== null) {
       const contactId = row.contact_id;
       followup = await afterSubmission(`the follow-up enrollment for scorecard ${row.id}`, () =>
@@ -248,11 +250,21 @@ practiceFreedomScorecardRouter.post(
           mergeFields: scorecardMergeFields(completion),
         }),
       );
+      // PFS-R01: a separate track after the journey, so neither blocks the other.
+      resourceFollowup = await afterSubmission(`the resource enrollment for scorecard ${row.id}`, () =>
+        enrollScorecardResource({
+          contactId,
+          completion,
+          consented,
+          completedAt: now,
+          mergeFields: scorecardMergeFields(completion),
+        }),
+      );
     }
     await afterSubmission(`recording the outcome on scorecard ${row.id}`, () =>
       pool.query(`UPDATE form_submissions SET data = data || $2::jsonb WHERE id = $1`, [
         row.id,
-        JSON.stringify({ results_emailed: sent === true, followup: followup ?? "" }),
+        JSON.stringify({ results_emailed: sent === true, followup: followup ?? "", resource_followup: resourceFollowup ?? "" }),
       ]),
     );
 

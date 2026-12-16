@@ -1668,6 +1668,20 @@ export async function sendDueEmail(
     }
 
     if (sequence.sales_family && email.position >= (sequence.sales_start_position ?? 0)) {
+      // PFS-R01 (Scorecard Day 11 resource) is an extra track: its own exclusions,
+      // and it neither counts as nor yields to a competing sales sequence.
+      const scorecard = await import("./practiceFreedomScorecard");
+      const resourceTrack = (await client.query("SELECT 1 FROM email_sequences WHERE id=$1 AND slug=$2",[subscription.sequence_id,scorecard.SCORECARD_RESOURCE_SEQUENCE_SLUG])).rows[0] !== undefined;
+      if (resourceTrack) {
+        const fields = (contact.custom_fields ?? {}) as Record<string, unknown>;
+        const excluded = await scorecard.scorecardResourceExclusion(client, subscription.contact_id, contact.email, String(fields.scorecard_support ?? ""));
+        if (excluded) {
+          const reason = excluded === "applied" ? "Boardroom application submitted" : "Already owns the matched resource";
+          await client.query("UPDATE sequence_subscriptions SET status='exited',next_send_at=NULL,exit_reason=$2,updated_at=now() WHERE id=$1",[subscription.id,reason]);
+          await client.query("COMMIT");
+          return {outcome:"exited",detail:reason,sequenceId:subscription.sequence_id,contactId:subscription.contact_id};
+        }
+      }
       const stopped = sequence.completion_anchored && (await client.query(`SELECT 1 WHERE
         EXISTS (SELECT 1 FROM sequence_exclude_forms x JOIN form_submissions f ON f.form_id=x.form_id WHERE x.sequence_id=$1 AND f.contact_id=$2)
         OR EXISTS (SELECT 1 FROM sequence_exclude_offers x JOIN access_grants g ON g.offer_id=x.offer_id JOIN members m ON m.id=g.member_id WHERE x.sequence_id=$1 AND g.status='active' AND (g.expires_at IS NULL OR g.expires_at>$3) AND (m.contact_id=$2 OR lower(m.email::text)=lower($4)))`,[subscription.sequence_id,subscription.contact_id,now,contact.email])).rows[0];
@@ -1681,7 +1695,7 @@ export async function sendDueEmail(
         await client.query("COMMIT");
         return {outcome:"suppressed",detail:"marketing consent absent or suppressed",sequenceId:subscription.sequence_id,contactId:subscription.contact_id};
       }
-      const competing=(await client.query(`SELECT 1 FROM sequence_subscriptions s JOIN email_sequences q ON q.id=s.sequence_id WHERE s.contact_id=$1 AND s.id<>$2 AND s.status IN ('active','paused') AND q.sales_family IS NOT NULL AND s.position>=q.sales_start_position LIMIT 1`,[subscription.contact_id,subscription.id])).rows[0];
+      const competing=!resourceTrack&&(await client.query(`SELECT 1 FROM sequence_subscriptions s JOIN email_sequences q ON q.id=s.sequence_id WHERE s.contact_id=$1 AND s.id<>$2 AND s.status IN ('active','paused') AND q.sales_family IS NOT NULL AND s.position>=q.sales_start_position AND q.slug<>$3 LIMIT 1`,[subscription.contact_id,subscription.id,scorecard.SCORECARD_RESOURCE_SEQUENCE_SLUG])).rows[0];
       if (competing) {
         await client.query("UPDATE sequence_subscriptions SET status='exited',next_send_at=NULL,exit_reason='Another active sales sequence',updated_at=now() WHERE id=$1",[subscription.id]);
         await client.query("COMMIT");
