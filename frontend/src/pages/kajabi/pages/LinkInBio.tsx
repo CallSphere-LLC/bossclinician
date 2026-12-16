@@ -1,5 +1,9 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router";
+import { useSsrSeed } from "@/ssr/context";
+import { ssrKeys } from "@/ssr/keys";
+import { fetchPublicLinkInBio, LINK_IN_BIO_PREVIEW, type PublicLinkInBio } from "@/lib/linkInBioApi";
+import LinkInBioV2 from "./LinkInBioV2";
 import { Seo } from "@/components/Seo";
 // Inlined, not imported: the server render does not link a lazy route's CSS
 // chunk, so a plain import would paint the first visit unstyled until the
@@ -188,7 +192,7 @@ function LinkCard({ link }: { link: LinkButton }) {
   );
 }
 
-export default function LinkInBio() {
+export function LinkInBioClassic() {
   const year = new Date().getFullYear();
 
   return (
@@ -302,4 +306,36 @@ export default function LinkInBio() {
       </div>
     </div>
   );
+}
+
+/**
+ * The switch (migration 291). The new design renders when Admin > Website >
+ * Link in bio is published, or at ?preview=v2 (noindex) for review; otherwise
+ * the classic page above, unchanged. The server render seeds the decision, so
+ * hydration matches. Without a seed (a client-side visit, or the database was
+ * unreadable) the live address shows the classic page and asks the API, and
+ * the preview address waits for the API rather than showing the old design.
+ */
+const CLASSIC: PublicLinkInBio = { published: false, v2: null };
+
+export default function LinkInBio() {
+  const [params] = useSearchParams();
+  const preview = params.get("preview") === LINK_IN_BIO_PREVIEW;
+  const seed = useSsrSeed<PublicLinkInBio>(ssrKeys.linkInBio(preview));
+  const [state, setState] = useState<PublicLinkInBio | "loading" | "failed">(() =>
+    seed.seeded ? seed.value ?? CLASSIC : preview ? "loading" : CLASSIC,
+  );
+
+  useEffect(() => {
+    if (seed.seeded) return;
+    let cancelled = false;
+    fetchPublicLinkInBio(preview)
+      .then((next) => { if (!cancelled) setState(next); })
+      .catch(() => { if (!cancelled) setState("failed"); });
+    return () => { cancelled = true; };
+  }, [preview, seed.seeded]);
+
+  if (state === "loading") return <div className="lib-page" data-media-surface style={{ background: "#0f1e3a", minHeight: "100vh" }} />;
+  if (state === "failed" || !state.v2) return <LinkInBioClassic />;
+  return <LinkInBioV2 headline={state.v2.headline} buttons={state.v2.buttons} noindex={preview} />;
 }

@@ -23,4 +23,6 @@ export const ssrKeys = {
   /** /upcoming-retreats: listed, not-yet-ended retreats (GET /api/upcoming-retreats). */
   retreatDetail: (slug: string) => `retreats:detail:${slug}`,
   upcomingRetreats: () => "retreats:upcoming",
+  /** /link-in-bio: v2 headline + visible buttons, or null v2 while unpublished (migration 291). */
+  linkInBio: (preview: boolean) => `link-in-bio:${preview ? "preview" : "live"}`,
 } as const;

@@ -15,6 +15,7 @@ import { loadPublicPodcast } from "./growthPublic";
 import { getListedRetreat, listUpcomingRetreats } from "./retreatsPublic";
 import { isWebsitePageKey, loadWebsitePublication } from "../../services/websitePublications";
 import { loadPublishedSiteTextSafe } from "../../services/siteText";
+import { LINK_IN_BIO_PREVIEW, loadPublicLinkInBio } from "../../services/linkInBio";
 
 /**
  * HTML for the public marketing pages.
@@ -146,6 +147,16 @@ const ROUTES: { path: string; load?: Loader }[] = [
   { path: "/credentialing-intake" },
   { path: "/practice-quiz" },
   { path: "/practice-reset-planner", load: websitePublication },
+  // Migration 291. Must ship with `link-in-bio` in nginx/site.conf's no-children
+  // regex. Unpublished, it renders the old page; ?preview=v2 renders the new one.
+  {
+    path: "/link-in-bio",
+    load: async (req, keys) => {
+      if (typeof keys.linkInBio !== "function") return {};
+      const preview = req.query.preview === LINK_IN_BIO_PREVIEW;
+      return { [keys.linkInBio(preview)]: await loadPublicLinkInBio(preview) };
+    },
+  },
   { path: "/privacy-policy" },
   { path: "/terms" },
   { path: "/disclaimer" },

@@ -13,6 +13,7 @@ import { adminResourcesRouter } from "./resources";
 import { adminPagesRouter } from "./pages";
 import { websiteDraftsRouter } from "./websiteDrafts";
 import { siteTextAdminRouter } from "./siteText";
+import { linkInBioAdminRouter } from "./linkInBio";
 import { adminLeadsRouter } from "./leads";
 import { adminSubscribersRouter } from "./subscribers";
 import { adminSettingsRouter } from "./settings";
@@ -190,6 +191,7 @@ adminRouter.use("/resources", requireAuth, moduleGate("website"), adminResources
 adminRouter.use("/pages", requireAuth, moduleGate("website"), adminPagesRouter);
 adminRouter.use("/website-drafts", requireAuth, moduleGate("website"), websiteDraftsRouter);
 adminRouter.use("/site-text", requireAuth, moduleGate("website"), siteTextAdminRouter);
+adminRouter.use("/link-in-bio", requireAuth, moduleGate("website"), linkInBioAdminRouter);
 adminRouter.use("/leads", requireAuth, moduleGate("contacts"), adminLeadsRouter);
 adminRouter.use("/subscribers", requireAuth, requirePermission("contacts.view"), adminSubscribersRouter);
 adminRouter.use("/settings", requireAuth, moduleGate("settings"), adminSettingsRouter);
