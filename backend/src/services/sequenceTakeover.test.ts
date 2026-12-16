@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../db/pool", () => ({ pool: { query: vi.fn(), connect: vi.fn() } }));
+const connect = vi.fn();
+vi.mock("../db/pool", () => ({ pool: { query: vi.fn(), connect: () => connect() } }));
 
 import {
   ADOPTED_SETTINGS,
+  applyTakeover,
   planTakeover,
   retiredSlugFor,
   skipRulesCovered,
@@ -47,7 +49,7 @@ function snapshot(over: Partial<TakeoverSnapshot> = {}): TakeoverSnapshot {
     ],
     toSubscriptionContactIds: [],
     entryPoints: { automationActionIds: [1449], formIds: [], funnelIds: [], quizStateCount: 0 },
-    conditionReferences: [], activeRetired: [], slugTaken: false,
+    conditionReferences: [], activeRetired: [], slugTaken: false, otherReferences: {},
     ...over,
   };
 }
@@ -116,6 +118,11 @@ describe("planTakeover", () => {
     expect(plan.reasons.join(" ")).toMatch(/Retired reminders/);
   });
 
+  it("refuses while retreat enrolments or assessment results still point at the old sequence", () => {
+    const plan = planTakeover(snapshot({ otherReferences: { "retreat alumni enrolments": 2, "assessment results": 0 } }));
+    expect(plan.state === "refused" && plan.reasons.join(" ")).toMatch(/2 retreat alumni enrolments still point/);
+  });
+
   it("refuses replacing itself or a sequence that is not live", () => {
     const s = snapshot();
     s.from = { ...s.from, status: "archived" };
@@ -166,5 +173,61 @@ describe("statusChangeRefusal", () => {
   it("never switches the retired C1-C3 reminders back on, but allows keeping them paused", () => {
     expect(statusChangeRefusal({ ...plain, slug: "club-bonus-reminders" }, "active")).toMatch(/retired/);
     expect(statusChangeRefusal({ ...plain, slug: "club-bonus-reminders" }, "paused")).toBeNull();
+  });
+});
+
+/* ---------------------------------------------- applyTakeover, mocked db */
+
+function fakeDb(opts: { approved: boolean; done?: boolean }) {
+  const s = snapshot();
+  const seqRow = (seq: typeof s.from) => ({ ...seq.settings, id: seq.id, name: seq.name, slug: seq.slug, status: seq.status,
+    import_key: seq.import_key, import_approved_at: seq.import_approved_at, replaced_sequence_id: seq.replaced_sequence_id });
+  const to = { ...s.to, import_approved_at: opts.approved ? s.to.import_approved_at : null };
+  const from = { ...s.from };
+  if (opts.done) {
+    Object.assign(to, { status: "active", replaced_sequence_id: 497 });
+    Object.assign(from, { status: "paused" });
+  }
+  const statements: string[] = [];
+  const query = vi.fn(async (sql: string, params: unknown[] = []) => {
+    statements.push(sql.trim().split(/\s+/).slice(0, 3).join(" "));
+    const rows = (r: unknown[]) => ({ rows: r, rowCount: r.length });
+    if (/FROM email_sequences WHERE id = \$1/.test(sql)) return rows([seqRow(params[0] === 497 ? from : to)]);
+    if (/FROM sequence_subscriptions WHERE sequence_id = \$1 ORDER BY id/.test(sql)) return rows(opts.done ? [] : s.fromSubscriptions);
+    if (/FROM sequence_emails WHERE sequence_id = \$1 ORDER BY position/.test(sql)) return rows(params[0] === 497 ? s.fromEmails : s.toEmails);
+    if (/FROM automation_actions WHERE config/.test(sql)) return rows(opts.done ? [] : [{ id: 1449 }]);
+    if (/count\(\*\)/.test(sql)) return rows([{ n: "0" }]);
+    return rows([]);
+  });
+  connect.mockResolvedValue({ query, release: vi.fn() });
+  return statements;
+}
+
+describe("applyTakeover", () => {
+  it("does everything in one transaction, in order, then commits", async () => {
+    const statements = fakeDb({ approved: true });
+    const plan = await applyTakeover(497, 508);
+    expect(plan.state).toBe("ready");
+    const writes = statements.filter((x) => /^(UPDATE|INSERT|COMMIT|ROLLBACK)/.test(x));
+    expect(statements[0]).toBe("BEGIN");
+    expect(writes).toEqual([
+      "UPDATE email_sequences SET", "UPDATE email_sequences SET", "UPDATE sequence_emails t",
+      "INSERT INTO sequence_exclude_offers", "INSERT INTO sequence_exclude_forms",
+      "UPDATE sequence_subscriptions SET", "UPDATE automation_actions SET", "UPDATE forms SET",
+      "UPDATE funnels SET", "UPDATE quiz_followup_state SET", "COMMIT",
+    ]);
+  });
+
+  it("refuses an unapproved campaign and writes nothing", async () => {
+    const statements = fakeDb({ approved: false });
+    await expect(applyTakeover(497, 508)).rejects.toMatchObject({ status: 409 });
+    expect(statements.filter((x) => /^(UPDATE|INSERT|COMMIT)/.test(x))).toEqual([]);
+    expect(statements.at(-1)).toBe("ROLLBACK");
+  });
+
+  it("a second run changes nothing", async () => {
+    const statements = fakeDb({ approved: true, done: true });
+    expect((await applyTakeover(497, 508)).state).toBe("done");
+    expect(statements.filter((x) => /^(UPDATE|INSERT|COMMIT)/.test(x))).toEqual([]);
   });
 });

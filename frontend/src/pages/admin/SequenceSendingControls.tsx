@@ -82,10 +82,28 @@ export default function SequenceSendingControls({
   confirm: Confirm;
   onChanged: () => void;
 }) {
-  const state = sendingState(sequence, activeCount);
   const [busy, setBusy] = useState(false);
   const [takeoverOpen, setTakeoverOpen] = useState(false);
-  const canTakeOver = Boolean(sequence.importKey && sequence.importApprovedAt && !sequence.replacedSequenceId && sequence.status !== "active");
+  const mayReplace = Boolean(sequence.importKey && !sequence.replacedSequenceId && sequence.status !== "active");
+  // A live sequence with the same emails: this campaign should take over from
+  // it, never start beside it (people would get both).
+  const [twin, setTwin] = useState<{ id: number; name: string; status: string; active: number } | null>(null);
+  useEffect(() => {
+    if (!mayReplace) { setTwin(null); return; }
+    marketingApi.takeoverCandidates(sequence.id).then((rows) => setTwin(rows[0] ?? null)).catch(() => setTwin(null));
+  }, [sequence.id, mayReplace]);
+  const base = sendingState(sequence, activeCount);
+  const canTakeOver = Boolean(mayReplace && sequence.importApprovedAt && twin);
+  const state: SendingState = twin && base.action !== "approve" && base.action !== "pause"
+    ? {
+        ...base,
+        headline: `Not sending from here: the same emails are going out from "${twin.name}".`,
+        detail: `${twin.active === 1 ? "1 person is" : `${twin.active} people are`} part-way through there. Use Make this the live campaign to switch over, so nobody gets an email twice.`,
+        action: null,
+      }
+    : twin && base.action === "approve"
+      ? { ...base, detail: `${base.detail} The same emails are going out today from "${twin.name}".` }
+      : base;
 
   async function act() {
     if (!state.action) return;
@@ -136,16 +154,20 @@ export default function SequenceSendingControls({
           )}
         </div>
       </div>
-      {canTakeOver && (
-        <p className="mt-2 text-xs text-ink-soft">
-          Replacing a campaign that is already sending? Use <strong>Make this the live campaign</strong> rather than Start sending, so people part-way through move across without getting anything twice.
-        </p>
-      )}
       {takeoverOpen && (
         <TakeoverDialog sequence={sequence} onClose={() => setTakeoverOpen(false)} onDone={() => { setTakeoverOpen(false); onChanged(); }} />
       )}
     </Card>
   );
+}
+
+export function movingSentence(count: number): string {
+  if (count === 0) return "Nobody is part-way through, so nobody needs to move.";
+  return `${count === 1 ? "1 person" : `${count} people`} part-way through ${count === 1 ? "moves" : "move"} across and ${count === 1 ? "carries" : "carry"} on at the same email, on the same day. Nobody gets an email twice.`;
+}
+
+export function switchedOn(plan: Extract<TakeoverPlan, { state: "ready" }>): number[] {
+  return plan.emailChanges.filter((c) => c.setting === "enabled" && c.to === true).map((c) => c.position);
 }
 
 function TakeoverDialog({ sequence, onClose, onDone }: { sequence: Sequence; onClose: () => void; onDone: () => void }) {
@@ -227,13 +249,17 @@ function TakeoverDialog({ sequence, onClose, onDone }: { sequence: Sequence; onC
               <li>"{sequence.name}" starts sending.</li>
               <li>"{from.name}" is paused and stops getting new sign-ups.</li>
               <li>Every sign-up route that fed "{from.name}" now feeds this campaign.</li>
-              <li>
-                {plan.subscriptions.filter((s) => s.status === "active" || s.status === "paused").length} people part-way through move across and carry on at the same email, on the same day. Nobody gets an email twice.
-              </li>
-              <li>This campaign keeps the live campaign's sending rules, so the sending behaves exactly as it does today.</li>
+              <li>{movingSentence(plan.subscriptions.filter((s) => s.status === "active" || s.status === "paused").length)}</li>
+              <li>This campaign takes on the live campaign's sending rules, so sending carries on exactly as it does today.</li>
+              {switchedOn(plan).length > 0 && (
+                <li><strong>Email{switchedOn(plan).length > 1 ? "s" : ""} {switchedOn(plan).join(", ")} will be switched on</strong>, as {switchedOn(plan).length > 1 ? "they are" : "it is"} on the live campaign.</li>
+              )}
+              {plan.settingChanges.some((c) => c.setting === "use_contact_timezone") && (
+                <li><strong>Send time:</strong> {plan.settingChanges.find((c) => c.setting === "use_contact_timezone")?.to ? "each person's local time" : `the sequence's own time zone (${sequence.timezone}), not each person's local time`}, as on the live campaign.</li>
+              )}
             </ul>
             {(plan.settingChanges.length > 0 || plan.emailChanges.length > 0) && (
-              <details>
+              <details open>
                 <summary className="cursor-pointer font-semibold text-ink">Settings this campaign takes over ({plan.settingChanges.length + plan.emailChanges.length})</summary>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-soft">
                   {plan.settingChanges.map((c) => <li key={c.setting}>{SETTING_NAMES[c.setting] ?? c.setting}: {show(c.from)} → {show(c.to)}</li>)}

@@ -73,6 +73,12 @@ export interface TakeoverSnapshot {
   /** Sequences still active whose slug is listed in RETIRED_SLUGS_THAT_MUST_STAY_OFF. */
   activeRetired: string[];
   slugTaken: boolean;
+  /**
+   * Other rows tied to the old sequence by foreign key (retreat alumni
+   * enrolments, assessment results). Their meaning on a new sequence is not
+   * obvious, so any at all refuses. Label -> count.
+   */
+  otherReferences: Record<string, number>;
 }
 
 export type TakeoverPlan =
@@ -167,6 +173,9 @@ export function planTakeover(s: TakeoverSnapshot): TakeoverPlan {
   }
   if (s.activeRetired.length > 0) {
     reasons.push(`Retired reminders are switched on (${s.activeRetired.join(", ")}). Pause them first.`);
+  }
+  for (const [label, count] of Object.entries(s.otherReferences ?? {})) {
+    if (count > 0) reasons.push(`${count} ${label} still point at "${from.name}". Move them by hand first.`);
   }
   if (s.slugTaken) reasons.push(`The name ${retiredSlugFor(from)} is already in use.`);
 
@@ -320,8 +329,14 @@ export async function loadTakeoverSnapshot(db: Db, fromId: number, toId: number,
     "SELECT 1 FROM email_sequences WHERE slug = $1 AND id <> $2", [retiredSlugFor(from), fromId],
   )).rowCount);
 
+  const count = async (sql: string) => Number((await db.query<{ n: string }>(sql, [fromId])).rows[0]?.n ?? 0);
+  const otherReferences = {
+    "retreat alumni enrolments": await count("SELECT count(*)::text AS n FROM retreat_alumni_enrolments WHERE sequence_id = $1"),
+    "assessment results": await count("SELECT count(*)::text AS n FROM assessment_results WHERE subscribe_sequence_id = $1"),
+  };
+
   return {
-    from, to,
+    from, to, otherReferences,
     fromEmails: await loadEmails(db, fromId),
     toEmails: await loadEmails(db, toId),
     fromSubscriptions, toSubscriptionContactIds,
