@@ -173,7 +173,12 @@ export const PUBLIC_ROUTES: readonly { path: string; Component: RouteComponent }
   { path: "/practice-quiz", Component: lazyRoute(() => import("@/pages/PracticeQuiz")) },
   { path: "/practice-quiz/take", Component: lazyRoute(() => import("@/pages/PracticeQuizTake")) },
   // Sheet row 264: published 2 Dec 2026 (FREEDOM_AUDIT_PUBLISHED in content/practiceFreedomAudit.ts).
+  // Replaced by the Practice Freedom Scorecard (v5, 15 Dec 2026) at the same address.
   { path: "/practice-freedom-audit", Component: lazyRoute(() => import("@/pages/PracticeFreedomAudit")) },
+  // The saved results the results email links to (random token, noindex).
+  { path: "/practice-freedom-audit/results/:token", Component: lazyRoute(() => import("@/pages/PracticeFreedomAudit")) },
+  // Alias only: the page replaces it with /practice-freedom-audit (nginx 301s it too).
+  { path: "/practice-freedom-scorecard", Component: lazyRoute(() => import("@/pages/PracticeFreedomAudit")) },
   {
     path: "/practice-reset-planner",
     Component: lazyRoute(() => import("@/pages/PracticeResetPlanner")),

@@ -13,7 +13,12 @@ import { hasConsent } from "@/lib/consent";
  * `masterclass_register` and `purchase` are confirmed server-side events and
  * belong to the masterclass sign-up and checkout, not this page.
  */
-export type FreedomAuditEvent = "audit_start" | "audit_complete" | "results_view" | "masterclass_click" | "offer_click";
+/**
+ * Scorecard v5 (15 Dec 2026) keeps the same event names so reporting carries
+ * on: audit_start now fires when the lead form is accepted, stage_select is
+ * new, and offer_click's `offer` names the program or resource clicked.
+ */
+export type FreedomAuditEvent = "audit_start" | "stage_select" | "audit_complete" | "results_view" | "masterclass_click" | "offer_click";
 
 const sent = new Set<string>();
 
