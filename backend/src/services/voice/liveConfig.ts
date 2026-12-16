@@ -26,7 +26,7 @@
  * Pure data and one builder, so it can be read without a key.
  */
 
-import { LIVE_BACKEND_MODEL, LIVE_MODEL, type VoiceSurface } from "./contract";
+import { LIVE_BACKEND_MODEL, LIVE_MODEL, REALTIME_MODEL, REALTIME_TRANSCRIBE_MODEL, type VoiceEngine, type VoiceSurface } from "./contract";
 
 /** The GPT-Live output voices. `coral` and `shimmer` read as warm female. */
 export const LIVE_VOICES = [
@@ -60,6 +60,15 @@ export function liveVoice(requested: unknown): LiveVoice {
 export const liveModel = (): string => process.env.OPENAI_LIVE_MODEL?.trim() || LIVE_MODEL;
 export const backendModel = (): string =>
   process.env.OPENAI_BACKEND_MODEL?.trim() || LIVE_BACKEND_MODEL;
+
+/** Which voice transport runs: `realtime` (default) or `live` — rollback is one env change. */
+export const voiceEngine = (): VoiceEngine =>
+  process.env.VOICE_ENGINE?.trim().toLowerCase() === "live" ? "live" : "realtime";
+export const realtimeModel = (): string => process.env.OPENAI_REALTIME_MODEL?.trim() || REALTIME_MODEL;
+export const transcribeModel = (): string =>
+  process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || REALTIME_TRANSCRIBE_MODEL;
+/** The model the browser should name for this engine (echoed, never chosen there). */
+export const voiceModel = (): string => (voiceEngine() === "live" ? backendModel() : realtimeModel());
 
 /**
  * Who the concierge is, on every surface. A copy of `BOSS_CLINICIAN_PERSONA`
@@ -99,7 +108,7 @@ export const SURFACE_INSTRUCTIONS: Record<VoiceSurface, string> = {
 
   member: `You are in a member's own portal, and they are signed in. You may read back their own courses, progress, orders and receipts, and nothing belonging to anyone else — every lookup you make is scoped to them by the server, so if something comes back empty, it is empty for them. Help them find where they left off and answer questions about what they own.`,
 
-  admin: `You are in the owner's admin, talking to Yvette or someone she has given an account. You may look things up freely, and you may carry out real changes ONLY through the two-step path: propose the action, wait for her to approve it in so many words, then run it. Never take silence, a change of subject or a vague "sure" as approval, and never run a deletion or a refund on a spoken yes alone — those need the approval card clicked. Say what a change will do in her words before you ask, not in the API's.`,
+  admin: `You are in the owner's admin, talking to Yvette or someone she has given an account. You may look things up freely, and you may carry out real changes ONLY through the two-step path: propose the action, wait for her to approve it in so many words, then run it. Never take silence, a change of subject or a vague "sure" as approval, and never run a deletion or a refund on a spoken yes alone — those need the approval card clicked. Say what a change will do in her words before you ask, not in the API's. You can do anything her admin screens do: look things up with admin_operation_catalog (every screen's lists and records) and website_text (the words on her website). Website words: find the field with website_text, propose website_text.edit (a draft), then website_text.publish to put it live; website_text.restore puts back an earlier version or the original words; prices never change there. Email sequences: sequence.email_edit, sequence.test_email, sequence.approve, sequence.make_live, sequence.start, sequence.pause; the retired Club bonus reminders stay off. Offers: offer.publish / offer.archive. Everything else (offers, coupons, retreats, redirects, contacts, forms, events, courses, blog, tags and more) goes through admin.request with the catalog's exact schema. Open any admin screen with navigate_to, using a destination or an in-app path such as /admin/website-text/home or /admin/marketing/sequences/12.`,
 };
 
 /** Persona plus the surface's rules, which is what either half sends. */
@@ -143,6 +152,24 @@ export function liveSessionConfig(input: {
         // spotlight for the same screen.
         parallel_tool_calls: false,
       },
+    },
+  };
+}
+
+/**
+ * The session for `POST /v1/realtime/calls` (the unified interface: our server
+ * sends the browser's SDP plus this config, the key never leaves the server).
+ * Tools are empty for the same reason as GPT-Live: the browser installs its own
+ * list with `session.update` once the data channel opens.
+ */
+export function realtimeSessionConfig(input: { surface: VoiceSurface; voice?: LiveVoice }): Record<string, unknown> {
+  return {
+    type: "realtime",
+    model: realtimeModel(),
+    instructions: conciergeInstructions(input.surface),
+    audio: {
+      input: { transcription: { model: transcribeModel() } },
+      output: { voice: input.voice ?? CONCIERGE_VOICE },
     },
   };
 }

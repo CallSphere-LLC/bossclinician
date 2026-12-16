@@ -130,6 +130,11 @@ export function ChatWidget() {
   const [voiceContainer, setVoiceContainer] = useState<HTMLDivElement | null>(null);
   const [voiceActive, setVoiceActive] = useState(false);
   const [mode, setMode] = useState<"text" | "voice">("text");
+  // The owner's admin chat is one text chat with a Call button in the composer;
+  // the public site and member portal keep their Text/Voice toggle unchanged.
+  const singleCall = policy.surface === "admin";
+  const [callSlot, setCallSlot] = useState<HTMLSpanElement | null>(null);
+  const [statusSlot, setStatusSlot] = useState<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -264,7 +269,9 @@ export function ChatWidget() {
           Its controls are portaled into the open panel; its page overlays stay outside. */}
       {conciergeMounted && (
         <Suspense fallback={null}>
-          <VoiceConcierge policy={policy} container={voiceContainer} mode={mode} onActiveChange={setVoiceActive} />
+          {singleCall
+            ? <VoiceConcierge policy={policy} callSlot={callSlot} statusSlot={statusSlot} onActiveChange={setVoiceActive} />
+            : <VoiceConcierge policy={policy} container={voiceContainer} mode={mode} onActiveChange={setVoiceActive} />}
         </Suspense>
       )}
 
@@ -312,7 +319,9 @@ export function ChatWidget() {
                     Boss <em className="text-foil italic">Clinician</em> Assistant
                   </p>
                   <p aria-live="polite" className="mt-1 text-xs text-ink-soft">
-                    {mode === "text" ? "Text mode · Ask a question" : "Voice mode · Talk with your assistant"}
+                    {singleCall
+                      ? (voiceActive ? "On a call · Speak, or tap a card to approve" : "Type a question, or press Call to talk")
+                      : mode === "text" ? "Text mode · Ask a question" : "Voice mode · Talk with your assistant"}
                   </p>
                 </div>
                 <button
@@ -326,7 +335,7 @@ export function ChatWidget() {
                 </button>
               </div>
 
-              <div role="group" aria-label="Conversation mode" className="mx-4 my-3 flex shrink-0 gap-1 rounded-2xl border border-hairline bg-ink/[0.05] p-1">
+              {!singleCall && <div role="group" aria-label="Conversation mode" className="mx-4 my-3 flex shrink-0 gap-1 rounded-2xl border border-hairline bg-ink/[0.05] p-1">
                 {(["text", "voice"] as const).map((choice) => {
                   const Icon = choice === "text" ? MessageSquare : Mic;
                   return (
@@ -344,9 +353,9 @@ export function ChatWidget() {
                     </button>
                   );
                 })}
-              </div>
+              </div>}
 
-              <div id="assistant-text-panel" className={cn("min-h-0 flex-1 flex-col", mode === "text" ? "flex" : "hidden")}>
+              <div id="assistant-text-panel" className={cn("min-h-0 flex-1 flex-col", singleCall || mode === "text" ? "flex" : "hidden")}>
               <div
                 ref={scrollRef}
                 role="log"
@@ -404,6 +413,7 @@ export function ChatWidget() {
                 </div>
               )}
 
+              {singleCall && <div ref={setStatusSlot} className="contents" />}
               <form onSubmit={handleSubmit} className="flex shrink-0 items-center gap-2 border-t border-white/[0.07] p-3">
                 <label htmlFor="chat-input" className="sr-only">
                   {pendingApproval ? "Answer yes or no to the change waiting above" : "Message"}
@@ -415,6 +425,7 @@ export function ChatWidget() {
                   placeholder={pendingApproval ? "Type yes or no…" : "Ask a question…"}
                   className="chat-composer min-w-0 flex-1 rounded-full border border-white/12 bg-white/[0.05] px-4 py-2.5 text-sm text-white outline-none transition-colors duration-300 placeholder:text-white/30 focus-visible:border-gold/55"
                 />
+                {singleCall && <span ref={setCallSlot} className="contents" />}
                 <button
                   type="submit"
                   disabled={busy || !input.trim()}
@@ -425,7 +436,7 @@ export function ChatWidget() {
                 </button>
               </form>
               </div>
-              <div id="assistant-voice-panel" ref={setVoiceContainer} className={cn("min-h-0 flex-1 flex-col px-4 pb-4", mode === "voice" ? "flex" : "hidden")} />
+              {!singleCall && <div id="assistant-voice-panel" ref={setVoiceContainer} className={cn("min-h-0 flex-1 flex-col px-4 pb-4", mode === "voice" ? "flex" : "hidden")} />}
             </motion.div>
           )}
         </AnimatePresence>

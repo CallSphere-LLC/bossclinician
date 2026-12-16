@@ -21,7 +21,7 @@ import { recordAdminAction } from "../../services/adminAudit";
  */
 export const adminRedirectsRouter = Router();
 
-const redirectSchema = z.object({
+export const redirectSchema = z.object({
   fromPath: z.string().min(1).max(2000),
   toPath: z.string().min(1).max(2000),
   statusCode: z.union([z.literal(301), z.literal(302), z.literal(307), z.literal(308)]).default(301),
@@ -29,7 +29,7 @@ const redirectSchema = z.object({
   note: z.string().max(500).default(""),
 });
 
-const redirectUpdateSchema = partialUpdate(redirectSchema);
+export const redirectUpdateSchema = partialUpdate(redirectSchema);
 
 /**
  * Targets must be site-relative.

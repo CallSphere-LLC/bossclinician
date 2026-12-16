@@ -24,7 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Loader2, Mic, PhoneOff } from "lucide-react";
+import { Loader2, Mic, Phone, PhoneOff } from "lucide-react";
 import type { ToolFn, VoiceContext, VoiceSurfacePolicy } from "@/voice/contract";
 import { createVoiceApiClient, useVoiceSession } from "@/voice/kernel";
 import { buildVoiceTools } from "@/voice/tools";
@@ -69,10 +69,20 @@ function troubleWith(error: string | null): string {
   return "Something went wrong before we got started. Give it another try in a moment.";
 }
 
-export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
+/**
+ * Two layouts, one call. Public and member chats keep their Text/Voice toggle
+ * and voice panel (`container` + `mode`). The owner's admin chat passes
+ * `callSlot` + `statusSlot` instead: the call lives inside the one text chat: a single Call button in the composer
+ * row (`callSlot`) and, only while something needs saying — the recording
+ * notice, "Calling…", the live captions, a failure — one slim strip above the
+ * input (`statusSlot`). There is no separate voice panel and no mode switch.
+ */
+export function VoiceConcierge({ policy, container = null, mode, callSlot = null, statusSlot = null, onActiveChange }: {
   policy: VoiceSurfacePolicy;
-  container: HTMLElement | null;
-  mode: "text" | "voice";
+  container?: HTMLElement | null;
+  mode?: "text" | "voice";
+  callSlot?: HTMLElement | null;
+  statusSlot?: HTMLElement | null;
   onActiveChange: (active: boolean) => void;
 }) {
   const navigate = useNavigate();
@@ -233,7 +243,7 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
   }, [lookUpGreeting]);
 
   useEffect(() => {
-    if (!armed || mode !== "voice") return;
+    if (!armed || (mode !== undefined && mode !== "voice")) return;
     // Disarming immediately re-runs this effect, so nothing here may live in a
     // cleanup function: the second run would tear down the start that the first
     // one only just asked for.
@@ -259,7 +269,7 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
   useEffect(() => {
     const previous = previousMode.current;
     previousMode.current = mode;
-    if (mode !== "text" || previous === "text") return;
+    if (mode === undefined || mode !== "text" || previous === "text") return;
     preparationId.current++;
     greetingLookup.current = null;
     setGateOpen(false);
@@ -294,7 +304,7 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
   );
 
   const onButton = useCallback(() => {
-    if (talking) {
+    if (talking || preparing) {
       void endCall();
       setPanelOpen(false);
       return;
@@ -307,7 +317,7 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
       setToldRecorded(willDiscloseRecording(policy.surface, policy.recordAudio));
       setGateOpen(true);
     }
-  }, [beginCall, endCall, lookUpGreeting, policy.recordAudio, policy.surface, talking]);
+  }, [beginCall, endCall, lookUpGreeting, policy.recordAudio, policy.surface, preparing, talking]);
 
   const acceptDisclosure = useCallback(() => {
     rememberDisclosure(policy.surface, toldRecorded);
@@ -484,6 +494,87 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
         )}
         <p className="shrink-0 pt-3 text-center text-xs leading-relaxed text-ink-soft">{talking ? "Switching to Text ends this call." : "Prefer typing? Switch to Text above."}</p>
       </div>, container)}
+      {statusSlot && createPortal(
+        <AnimatePresence>
+          {showPanel && (
+            <motion.div
+              data-testid="chat-voice-status"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: reducedMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] as const }}
+              className="max-h-56 shrink-0 overflow-y-auto border-t border-hairline bg-surface-raised px-4 py-3"
+            >
+              {gateOpen ? (
+                <RecordingDisclosure recorded={toldRecorded} busy={preparing} onAccept={acceptDisclosure} onCancel={dismiss} />
+              ) : correcting ? (
+                <RecordingCorrection
+                  onAcknowledge={() => {
+                    rememberDisclosure(policy.surface, true);
+                    setCorrecting(false);
+                  }}
+                  onEnd={() => {
+                    rememberDisclosure(policy.surface, true);
+                    setCorrecting(false);
+                    void endCall();
+                    setPanelOpen(false);
+                  }}
+                />
+              ) : handle.status === "error" ? (
+                <div className="flex items-start gap-3">
+                  <p className="min-w-0 flex-1 text-[0.82rem] leading-relaxed text-ink">{troubleWith(handle.error)}</p>
+                  <button type="button" onClick={() => void beginCall()} className="shrink-0 rounded-full bg-gold-foil px-3 py-1.5 text-xs font-semibold text-night-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">Try again</button>
+                  <button type="button" onClick={dismiss} aria-label="Dismiss" className="shrink-0 rounded-full px-2 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">Close</button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3" role="status">
+                    <VoiceOrb speaking={handle.isSpeaking} readLevels={live ? handle.readLevels : null} surface={policy.surface} size={28} />
+                    <p className="min-w-0 flex-1 text-sm font-semibold text-ink">
+                      {live ? (handle.isSpeaking ? "Live · Speaking" : "Live · Listening") : "Calling…"}
+                    </p>
+                    {live && handle.secondsRemaining !== null && (
+                      <span className="text-xs tabular-nums text-ink-soft">{timeLeft(handle.secondsRemaining)}</span>
+                    )}
+                  </div>
+                  {demotion && (
+                    <p className="rounded-xl border border-gold/35 bg-gold/[0.08] px-3 py-2 text-[0.76rem] leading-relaxed text-ink">{demotion}</p>
+                  )}
+                  {live && <VoiceCaptions lines={handle.captions} live={live} className="max-h-28" />}
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        statusSlot,
+      )}
+
+      {callSlot && createPortal(
+        <button
+          type="button"
+          data-testid="chat-call-button"
+          onClick={onButton}
+          aria-label={buttonLabel}
+          aria-pressed={talking}
+          disabled={handle.status === "ending"}
+          title={buttonLabel}
+          className={cn(
+            "chat-call flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-60",
+            talking ? "chat-call-live bg-red-600 text-white hover:bg-red-700" : "border border-white/12 bg-white/[0.05] text-white hover:border-gold/55",
+          )}
+        >
+          {busy || preparing ? (
+            <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
+          ) : talking ? (
+            <PhoneOff aria-hidden="true" className="h-4 w-4" />
+          ) : (
+            <Phone aria-hidden="true" className="h-4 w-4" />
+          )}
+          <span>{handle.status === "ending" ? "Ending…" : live ? "End call" : busy || preparing ? "Calling…" : "Call"}</span>
+        </button>,
+        callSlot,
+      )}
     </>
   );
 }

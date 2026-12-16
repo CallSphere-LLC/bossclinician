@@ -21,7 +21,8 @@
  */
 
 import { env, voiceEnabled } from "../../config/env";
-import { backendModel, liveSessionConfig, type LiveVoice } from "./liveConfig";
+import { backendModel, liveSessionConfig, realtimeSessionConfig, voiceEngine, type LiveVoice } from "./liveConfig";
+import type { VoiceEngine } from "./contract";
 import type { VoiceSurface } from "./contract";
 import type { SubmittedTool } from "./policy";
 import { endSession } from "./sessionStore";
@@ -64,7 +65,7 @@ export function invalidSdp(sdp: unknown): boolean {
 }
 
 export type LiveExchange =
-  | { ok: true; answer: string; sessionId: string; location: string }
+  | { ok: true; answer: string; sessionId: string; location: string; engine?: VoiceEngine }
   | { ok: false; status: number; error: string };
 
 /**
@@ -79,6 +80,7 @@ export async function exchangeOffer(input: {
   surface: VoiceSurface;
   voice?: LiveVoice;
   signal?: AbortSignal;
+  engine?: VoiceEngine;
 }): Promise<LiveExchange> {
   if (invalidSdp(input.sdp)) {
     return { ok: false, status: 400, error: "That is not a valid audio offer." };
@@ -93,6 +95,8 @@ export async function exchangeOffer(input: {
 
   const timeout = AbortSignal.timeout(CONNECT_TIMEOUT_MS);
   const signal = input.signal ? AbortSignal.any([input.signal, timeout]) : timeout;
+
+  if ((input.engine ?? voiceEngine()) === "realtime") return exchangeRealtimeOffer(input, signal, timeout);
 
   let response: Response;
   try {
@@ -158,6 +162,59 @@ export async function exchangeOffer(input: {
   };
 }
 
+/**
+ * The Realtime API's unified interface (developers.openai.com/api/docs/guides/realtime-webrtc):
+ * `POST /v1/realtime/calls` as multipart form with `sdp` and `session`; the body
+ * that comes back is the answer SDP, and `Location` names the call
+ * (`/v1/realtime/calls/{call_id}`), which is what the hard cap hangs up.
+ */
+async function exchangeRealtimeOffer(
+  input: { sdp: string; surface: VoiceSurface; voice?: LiveVoice; signal?: AbortSignal },
+  signal: AbortSignal,
+  timeout: AbortSignal,
+): Promise<LiveExchange> {
+  const form = new FormData();
+  form.set("sdp", input.sdp);
+  form.set("session", JSON.stringify(realtimeSessionConfig({ surface: input.surface, voice: input.voice })));
+  let response: Response;
+  try {
+    response = await fetch(openaiUrl("/realtime/calls"), {
+      method: "POST",
+      headers: openaiHeaders(),
+      body: form,
+      redirect: "error",
+      signal,
+    });
+  } catch (error) {
+    if (input.signal?.aborted) return { ok: false, status: 499, error: "The call was cancelled before it opened." };
+    if (timeout.aborted) return { ok: false, status: 504, error: "OpenAI took too long to answer the offer." };
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error(`${LOG} realtime call request failed: ${detail}`);
+    return { ok: false, status: 502, error: `Could not reach OpenAI: ${detail}` };
+  }
+  const requestId = response.headers.get("x-request-id") ?? "none";
+  const text = await response.text().catch(() => "");
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try { detail = (JSON.parse(text) as { error?: { message?: string } }).error?.message ?? detail; } catch { /* not JSON */ }
+    console.error(`${LOG} Realtime refused the call status=${response.status} request_id=${requestId}: ${detail}`);
+    return { ok: false, status: 502, error: `OpenAI refused the voice session (${response.status}): ${detail}` };
+  }
+  const location = response.headers.get("location") ?? "";
+  const callId = realtimeCallId(location);
+  if (!callId || invalidSdp(text)) {
+    console.error(`${LOG} Realtime answered 200 with an unusable body request_id=${requestId}`);
+    return { ok: false, status: 502, error: "OpenAI accepted the offer but returned no usable answer." };
+  }
+  return { ok: true, answer: text, sessionId: callId, location: openaiUrl(`/realtime/calls/${encodeURIComponent(callId)}`), engine: "realtime" };
+}
+
+/** The call id from a `Location` such as `/v1/realtime/calls/rtc_abc123`. */
+export function realtimeCallId(location: string): string | null {
+  const id = location.split("?")[0].split("/").filter(Boolean).pop() ?? "";
+  return /^[A-Za-z0-9_-]{8,128}$/.test(id) ? id : null;
+}
+
 /* ============================== the hard cap ============================ */
 
 /**
@@ -189,6 +246,7 @@ export function scheduleHangup(input: {
   /** Our own `voice_sessions` row, which is what the owner's page reads. */
   voiceSessionId: string;
   afterSeconds: number;
+  engine?: VoiceEngine;
 }): void {
   const existing = hangups.get(input.liveSessionId);
   if (existing) clearTimeout(existing);
@@ -201,7 +259,7 @@ export function scheduleHangup(input: {
   }
 
   const timer = setTimeout(
-    () => void hangup(input.liveSessionId, input.voiceSessionId),
+    () => void hangup(input.liveSessionId, input.voiceSessionId, input.engine ?? "live"),
     Math.max(0, input.afterSeconds * 1000),
   );
   // A pending hangup must never hold the event loop open at shutdown.
@@ -209,11 +267,18 @@ export function scheduleHangup(input: {
   hangups.set(input.liveSessionId, timer);
 }
 
-async function hangup(liveSessionId: string, voiceSessionId: string): Promise<void> {
+/** The provider path that drops a call, per engine. */
+export function hangupPath(engine: VoiceEngine, id: string): string {
+  return engine === "realtime"
+    ? `/realtime/calls/${encodeURIComponent(id)}/hangup`
+    : `/live/sessions/${encodeURIComponent(id)}/hangup`;
+}
+
+async function hangup(liveSessionId: string, voiceSessionId: string, engine: VoiceEngine): Promise<void> {
   hangups.delete(liveSessionId);
   try {
     const res = await fetch(
-      openaiUrl(`/live/sessions/${encodeURIComponent(liveSessionId)}/hangup`),
+      openaiUrl(hangupPath(engine, liveSessionId)),
       {
         method: "POST",
         headers: openaiHeaders(),

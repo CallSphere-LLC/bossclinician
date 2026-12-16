@@ -66,6 +66,7 @@ export type VoiceToolName =
   | "admin_operation_catalog"
   | "propose_admin_action"
   | "run_approved_action"
+  | "website_text"
   | "start_guided_tour"
   | "next_tour_stop"
   | "end_guided_tour";
@@ -321,6 +322,8 @@ export type VoiceSessionResponse = {
    * key, so the server decides and the browser echoes.
    */
   backendModel: string;
+  /** Which voice transport the server brokers: Realtime API (default) or GPT-Live. Absent = live. */
+  engine?: "realtime" | "live";
   /** The output voice the server chose for this surface. Same reasoning. */
   voice: LiveVoice;
 };

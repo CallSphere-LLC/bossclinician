@@ -9,7 +9,7 @@ import { optionalMember } from "../../middleware/memberAuth";
 import { voiceSessionLimiter } from "../../middleware/rateLimit";
 import { SURFACE_LIMITS, resolveSurface, type VoiceIdentity } from "../../services/voice/contract";
 import { issueAdmission } from "../../services/voice/admission";
-import { CONCIERGE_VOICE, backendModel } from "../../services/voice/liveConfig";
+import { CONCIERGE_VOICE, voiceModel, voiceEngine } from "../../services/voice/liveConfig";
 import { callerKey, claimSessionSlot, normalisePath } from "../../services/voice/policy";
 import { ensureVoiceVisitorId, openSession } from "../../services/voice/sessionStore";
 
@@ -200,7 +200,8 @@ voiceSessionRouter.post(
       // the delegation config once its data channel is open, and two
       // independently hardcoded model names is a brain that changes halfway
       // through the handshake. The side holding the API key decides.
-      backendModel: backendModel(),
+      backendModel: voiceModel(),
+      engine: voiceEngine(),
       voice: CONCIERGE_VOICE,
     });
   }),
