@@ -14,6 +14,8 @@ import {
 } from "../../email/mergeValues";
 import { enrollContact, exitContact } from "../../services/sequences";
 import { exportSequenceDraft, importSequenceDraft } from "../../services/sequenceDraftImport";
+import { applyTakeover, previewTakeover, statusChangeRefusal, takeoverCandidates } from "../../services/sequenceTakeover";
+import { recordAdminAction } from "../../services/adminAudit";
 import { upsertContact } from "../../services/contacts";
 import { asyncHandler } from "../../utils/asyncHandler";
 import { rowToCamel, rowsToCamel } from "../../utils/case";
@@ -187,6 +189,63 @@ adminSequencesRouter.get(
   }),
 );
 
+/* ------------------------------------------- approve + take over (288) */
+
+const sequenceId = (value: unknown): number => {
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) throw badRequest("Choose a sequence.");
+  return id;
+};
+
+/** Records the owner's approval of an imported campaign, so it may start sending. */
+adminSequencesRouter.post(
+  "/:id/approve-import",
+  asyncHandler(async (req, res) => {
+    const id = sequenceId(req.params.id);
+    const result = await pool.query(
+      `UPDATE email_sequences
+          SET import_approved_at = COALESCE(import_approved_at, now()),
+              import_approved_by = CASE WHEN import_approved_at IS NULL THEN $2 ELSE import_approved_by END,
+              updated_at = now()
+        WHERE id = $1 AND import_key IS NOT NULL
+        RETURNING id, import_approved_at, import_approved_by`,
+      [id, (req.user?.email ?? "").slice(0, 320)],
+    );
+    if (result.rowCount === 0) throw notFound("Imported campaign not found");
+    await recordAdminAction({ req, action: "sequence.import_approved", entityType: "email_sequence", entityId: id, after: result.rows[0] });
+    res.json(rowToCamel(result.rows[0]));
+  }),
+);
+
+adminSequencesRouter.get(
+  "/:id/takeover-candidates",
+  asyncHandler(async (req, res) => {
+    res.json(await takeoverCandidates(sequenceId(req.params.id)));
+  }),
+);
+
+/** Dry run: exactly what "Make this the live campaign" would do, changing nothing. */
+adminSequencesRouter.get(
+  "/:id/takeover",
+  asyncHandler(async (req, res) => {
+    res.json(await previewTakeover(sequenceId(req.query.from), sequenceId(req.params.id)));
+  }),
+);
+
+adminSequencesRouter.post(
+  "/:id/takeover",
+  asyncHandler(async (req, res) => {
+    const input = z.object({ fromSequenceId: z.number().int().positive(), confirm: z.literal(true) }).parse(req.body);
+    const toId = sequenceId(req.params.id);
+    const plan = await applyTakeover(input.fromSequenceId, toId);
+    await recordAdminAction({
+      req, action: "sequence.takeover", entityType: "email_sequence", entityId: toId,
+      before: { replacedSequenceId: input.fromSequenceId }, after: plan,
+    });
+    res.json(plan);
+  }),
+);
+
 adminSequencesRouter.get(
   "/:id",
   asyncHandler(async (req, res) => {
@@ -212,11 +271,12 @@ adminSequencesRouter.patch(
   asyncHandler(async (req, res) => {
     const input = sequenceSchema.partial().parse(req.body);
     if (input.status && input.status !== "draft") {
-      const draft = await pool.query(
-        "SELECT id FROM email_sequences WHERE id = $1 AND import_key IS NOT NULL",
+      const current = (await pool.query<{ import_key: string | null; import_approved_at: Date | null; slug: string }>(
+        "SELECT import_key, import_approved_at, slug FROM email_sequences WHERE id = $1",
         [req.params.id],
-      );
-      if (draft.rowCount) throw conflict("This import is a review draft. Its sending rules must be configured and verified first.");
+      )).rows[0];
+      const refusal = current ? statusChangeRefusal(current, input.status) : null;
+      if (refusal) throw conflict(refusal);
     }
 
     // COALESCE against the typed parameter rather than building the column list

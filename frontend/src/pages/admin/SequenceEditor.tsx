@@ -8,8 +8,6 @@ import {
   Copy,
   Download,
   Mail,
-  Pause,
-  Play,
   Plus,
   Send,
   Trash2,
@@ -51,6 +49,7 @@ import {
 import { Modal, useConfirm } from "@/pages/admin/ui/Dialog";
 import { friendlyError } from "@/pages/admin/ui/friendly";
 import EmailComposer from "@/components/admin/EmailComposer";
+import SequenceSendingControls from "@/pages/admin/SequenceSendingControls";
 import {
   SEQUENCE_EMAIL_FIELDS,
   SEQUENCE_EMAIL_FIELD_IDS,
@@ -480,23 +479,20 @@ export default function SequenceEditor() {
               <Download />
               Export draft JSON
             </Button>
-            {!isImportedDraft && (
-              <Button
-                size="sm"
-                variant={isOn ? "secondary" : "primary"}
-                onClick={() => void patch({ status: isOn ? "paused" : "active" })}
-              >
-                {isOn ? <Pause /> : <Play />}
-                {isOn ? "Pause sending" : "Start sending"}
-              </Button>
-            )}
           </div>
         }
       />
 
+      <SequenceSendingControls
+        sequence={sequence}
+        activeCount={subscriberStats?.active ?? 0}
+        confirm={confirm}
+        onChanged={load}
+      />
+
       {isImportedDraft && (
         <Card className="border-gold/30 p-4 text-sm text-ink-soft">
-          <p>Review draft. Verify the enrollment, timing and purchase rules before moving the campaign into sending.</p>
+          <p>Imported campaign. Check the enrollment, timing and purchase rules against the instructions below.</p>
           {Boolean(sequence.importInstructions?.length) && (
             <details className="mt-2">
               <summary className="cursor-pointer font-semibold text-ink">Campaign instructions</summary>
@@ -508,23 +504,6 @@ export default function SequenceEditor() {
         </Card>
       )}
 
-      {isClubBonus && (
-        <Card className="border-gold/30 p-4">
-          <p className="text-sm text-ink-soft">
-            <strong className="text-ink">Club bonus reminders are {isOn ? "on" : "off"}.</strong>{" "}
-            Use {isOn ? "Pause sending" : "Start sending"} above to change this. Reminders
-            are scheduled for 9 a.m. Pacific based on each person's bonus deadline.
-          </p>
-        </Card>
-      )}
-      {!isOn && !isClubBonus && (
-        <Card className="border-gold/30 p-4">
-          <p className="text-sm text-ink-soft">
-            This sequence is paused, so nobody is being added and no emails are going out. Press
-            <strong className="text-ink"> Start sending</strong> when you are happy with it.
-          </p>
-        </Card>
-      )}
 
       {/* -------------------------------------------------------- triggered by */}
 

@@ -83,12 +83,16 @@ export async function importSequenceDraft(input: unknown) {
        ON CONFLICT (import_key) DO NOTHING`,
       [source.sequenceName, slug, source.campaignKey],
     );
-    const record = await client.query<{ id: number; has_subscribers: boolean }>(
-      `SELECT q.id, EXISTS (SELECT 1 FROM sequence_subscriptions WHERE sequence_id = q.id) AS has_subscribers
+    const record = await client.query<{ id: number; has_subscribers: boolean; approved: boolean }>(
+      `SELECT q.id, EXISTS (SELECT 1 FROM sequence_subscriptions WHERE sequence_id = q.id) AS has_subscribers,
+              q.import_approved_at IS NOT NULL AS approved
          FROM email_sequences q WHERE q.import_key = $1 FOR UPDATE`,
       [source.campaignKey],
     );
-    const { id, has_subscribers: hasSubscribers } = record.rows[0];
+    const { id, has_subscribers: hasSubscribers, approved } = record.rows[0];
+    // Migration 288: once approved, the campaign may be sending. A re-import
+    // would rewrite emails people are part-way through.
+    if (approved) throw conflict("This campaign is approved. Import changes under a new campaign key, or edit the emails directly.");
     if (hasSubscribers) throw conflict("This draft has subscriber history. Import it under a new campaign key.");
 
     await client.query(

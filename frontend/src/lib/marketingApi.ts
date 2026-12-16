@@ -90,7 +90,26 @@ export interface Sequence extends SequenceSummary {
   emails: SequenceEmail[];
   importKey?: string | null;
   importInstructions?: string[];
+  /** Migration 288: set once the owner approves an imported campaign. */
+  importApprovedAt?: string | null;
+  importApprovedBy?: string;
+  /** Migration 288: the sequence this one took over from. */
+  replacedSequenceId?: number | null;
 }
+
+export type TakeoverPlan =
+  | { state: "done"; summary: string }
+  | { state: "refused"; reasons: string[] }
+  | {
+      state: "ready";
+      summary: string;
+      settingChanges: Array<{ setting: string; from: unknown; to: unknown }>;
+      emailChanges: Array<{ position: number; setting: string; from: unknown; to: unknown }>;
+      subscriptions: Array<{ id: number; contactId: number; status: string; position: number; nextSendAt: string | null; nextEmail: string }>;
+      entryPoints: { automationActionIds: number[]; formIds: number[]; funnelIds: number[]; quizStateCount: number };
+      oldSlug: string;
+      retiredSlug: string;
+    };
 
 export interface SequenceSubscriber {
   id: number;
@@ -313,6 +332,14 @@ export const marketingApi = {
   importSequenceDraft: (source: unknown) =>
     request<{ id: number; messageCount: number }>("/admin/sequences/import-draft", { method: "POST", body: body(source) }),
   exportSequenceDraft: (id: number) => request<unknown>(`/admin/sequences/${id}/export-draft`),
+  approveImportedSequence: (id: number) =>
+    request<{ id: number; importApprovedAt: string }>(`/admin/sequences/${id}/approve-import`, { method: "POST" }),
+  takeoverCandidates: (id: number) =>
+    request<Array<{ id: number; name: string; status: string; active: number }>>(`/admin/sequences/${id}/takeover-candidates`),
+  previewTakeover: (id: number, fromSequenceId: number) =>
+    request<TakeoverPlan>(`/admin/sequences/${id}/takeover?from=${fromSequenceId}`),
+  applyTakeover: (id: number, fromSequenceId: number) =>
+    request<TakeoverPlan>(`/admin/sequences/${id}/takeover`, { method: "POST", body: body({ fromSequenceId, confirm: true }) }),
   createSequence: (draft: SequenceDraft & { name: string }) =>
     request<Sequence>("/admin/sequences", { method: "POST", body: body(draft) }),
   updateSequence: (id: number, draft: SequenceDraft) =>
