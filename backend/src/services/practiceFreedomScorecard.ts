@@ -48,8 +48,14 @@ export const SCORECARD_SEQUENCE_SLUGS = {
   lounge: "practice-freedom-scorecard-lounge",
   boardroom_application: "practice-freedom-scorecard-boardroom",
 } as const;
-/** Also created by migration 290, both held: nothing in code enrolls into them. */
-export const SCORECARD_HELD_SEQUENCE_SLUGS = ["practice-freedom-scorecard-reminder", "practice-freedom-scorecard-resource"] as const;
+/** Also created by migration 290, held: nothing in code enrolls into it. */
+export const SCORECARD_HELD_SEQUENCE_SLUGS = ["practice-freedom-scorecard-reminder"] as const;
+/**
+ * PFS-R01, the Day 11 paid-resource email (approved 2026-12-16). An extra track
+ * beside the journey: enrolled only while the sequence is 'active', never by the
+ * journey's one-run rules, and re-checked at send time (sequences.ts).
+ */
+export const SCORECARD_RESOURCE_SEQUENCE_SLUG = "practice-freedom-scorecard-resource";
 
 /** Already registered / applied: results only. */
 export const SCORECARD_STOP_FORM_SLUGS = ["boardroom-application"] as const;
@@ -473,6 +479,19 @@ export function completionData(c: ScorecardCompletion, now: Date): Record<string
   return data;
 }
 
+/**
+ * Offer or product slugs that mean the visitor already owns the support choice's
+ * resource (matched on the granted offer, or any product that offer delivers).
+ */
+export const PRODUCT_OWNERSHIP_SLUGS: Record<string, readonly string[]> = {
+  starter: ["private-practice-starter-suite"],
+  niche: ["not-everyones-therapist-review", "therapist-niche-clarity-accelerator"],
+  rate: ["ramp-up-rate-formula"],
+  tracker: ["business-tracker", "ceo-business-bundle-2027"],
+  planner: ["business-planner-2027", "ceo-business-bundle-2027"],
+  bundle: ["ceo-business-bundle-2027"],
+};
+
 /** The paid resource for the support choice, only on a path it is offered on. */
 export function productFor(c: Pick<ScorecardCompletion, "support" | "path">): { title: string; url: string; paragraph: string } | null {
   if (c.support === "starter" && c.path !== "launch_readiness") return null;
@@ -671,6 +690,153 @@ export function scorecardMergeFields(c: ScorecardCompletion): Record<string, str
   };
 }
 
+export type ScorecardResourceOutcome = "enrolled" | "no_product" | "no_consent" | "sequence_off" | "already_enrolled" | "applied" | "owns_product";
+
+/** Pure: whether the Day 11 resource email may start, in check order. */
+export function scorecardResourceDecision(f: {
+  hasProduct: boolean;
+  consented: boolean;
+  subscribed: boolean;
+  sequenceActive: boolean;
+  alreadyEnrolled: boolean;
+  applied: boolean;
+  ownsProduct: boolean;
+}): ScorecardResourceOutcome {
+  if (!f.hasProduct) return "no_product";
+  if (!f.consented || !f.subscribed) return "no_consent";
+  if (!f.sequenceActive) return "sequence_off";
+  if (f.alreadyEnrolled) return "already_enrolled";
+  if (f.applied) return "applied";
+  if (f.ownsProduct) return "owns_product";
+  return "enrolled";
+}
+
+type Queryable = { query: typeof pool.query };
+
+/**
+ * Why the resource email must not go to this contact, or null. Shared by
+ * enrollment and the send-time re-check: the Boardroom application, or an
+ * active grant to the matched resource (support read from the merge field).
+ */
+export async function scorecardResourceExclusion(
+  db: Queryable,
+  contactId: number,
+  email: string,
+  support: string,
+): Promise<"applied" | "owns_product" | null> {
+  const applied = await db.query(
+    `SELECT 1 FROM form_submissions s JOIN forms f ON f.id = s.form_id
+      WHERE f.slug = ANY($1::text[]) AND (s.contact_id = $2 OR lower(s.email) = lower($3)) LIMIT 1`,
+    [SCORECARD_STOP_FORM_SLUGS, contactId, email],
+  );
+  if (applied.rows[0]) return "applied";
+  const slugs = PRODUCT_OWNERSHIP_SLUGS[support] ?? [];
+  if (slugs.length === 0) return null;
+  const owned = await db.query(
+    `SELECT 1 FROM access_grants g JOIN members m ON m.id = g.member_id JOIN offers o ON o.id = g.offer_id
+      WHERE g.status = 'active' AND (g.expires_at IS NULL OR g.expires_at > now())
+        AND (m.contact_id = $2 OR lower(m.email::text) = lower($3))
+        AND (o.slug = ANY($1::text[]) OR EXISTS (SELECT 1 FROM offer_products op JOIN products p ON p.id = op.product_id
+                                                  WHERE op.offer_id = o.id AND p.slug = ANY($1::text[])))
+      LIMIT 1`,
+    [slugs, contactId, email],
+  );
+  return owned.rows[0] ? "owns_product" : null;
+}
+
+/**
+ * PFS-R01: once per contact ever, timed from completion (email delay 11 days).
+ * Independent of the journey: no competing/one-journey check, and the journey's
+ * checks ignore this track. Run after enrollScorecardFollowup.
+ */
+export async function enrollScorecardResource(input: {
+  contactId: number;
+  completion: ScorecardCompletion;
+  consented: boolean;
+  completedAt: Date;
+  mergeFields: Record<string, string>;
+}): Promise<ScorecardResourceOutcome> {
+  const hasProduct = productFor(input.completion) !== null;
+  if (!hasProduct || !input.consented) {
+    return scorecardResourceDecision({ hasProduct, consented: input.consented, subscribed: true, sequenceActive: true, alreadyEnrolled: false, applied: false, ownsProduct: false });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(236, $1)", [input.contactId]);
+    const contact = (
+      await client.query<{ email_marketing_status: string; email: string }>(`SELECT email_marketing_status, email FROM contacts WHERE id = $1`, [
+        input.contactId,
+      ])
+    ).rows[0];
+    const sequence = (
+      await client.query<{
+        id: number;
+        skip_weekends: boolean;
+        send_window_start_minute: number | null;
+        send_window_end_minute: number | null;
+        timezone: string;
+        send_at_minute: number | null;
+      }>(
+        `SELECT id, skip_weekends, send_window_start_minute, send_window_end_minute, timezone, send_at_minute
+           FROM email_sequences WHERE slug = $1 AND status = 'active'`,
+        [SCORECARD_RESOURCE_SEQUENCE_SLUG],
+      )
+    ).rows[0];
+    const first = sequence
+      ? (
+          await client.query<{ position: number; delay_minutes: number }>(
+            `SELECT position, delay_minutes FROM sequence_emails WHERE sequence_id = $1 AND enabled ORDER BY position LIMIT 1`,
+            [sequence.id],
+          )
+        ).rows[0]
+      : undefined;
+    const alreadyEnrolled =
+      !!sequence &&
+      !!(await client.query(`SELECT 1 FROM sequence_subscriptions WHERE sequence_id = $1 AND contact_id = $2`, [sequence.id, input.contactId])).rows[0];
+    const exclusion =
+      contact && sequence && first && !alreadyEnrolled
+        ? await scorecardResourceExclusion(client, input.contactId, contact.email, input.completion.support)
+        : null;
+    const outcome = scorecardResourceDecision({
+      hasProduct,
+      consented: input.consented,
+      subscribed: contact?.email_marketing_status === "subscribed",
+      sequenceActive: !!sequence && !!first,
+      alreadyEnrolled,
+      applied: exclusion === "applied",
+      ownsProduct: exclusion === "owns_product",
+    });
+    if (outcome !== "enrolled" || !sequence || !first) {
+      await client.query("COMMIT");
+      return outcome;
+    }
+    await client.query(`UPDATE contacts SET custom_fields = custom_fields || $2::jsonb, updated_at = now() WHERE id = $1`, [
+      input.contactId,
+      JSON.stringify(input.mergeFields),
+    ]);
+    const dueAt = nextSendAt(input.completedAt, first.delay_minutes, {
+      skipWeekends: sequence.skip_weekends,
+      windowStartMinute: sequence.send_window_start_minute,
+      windowEndMinute: sequence.send_window_end_minute,
+      timezone: sequence.timezone || "America/Los_Angeles",
+      sendAtMinute: sequence.send_at_minute,
+    });
+    await client.query(
+      `INSERT INTO sequence_subscriptions (sequence_id, contact_id, status, position, next_send_at, entered_at)
+       VALUES ($1, $2, 'active', $3, $4, $5) ON CONFLICT (sequence_id, contact_id) DO NOTHING`,
+      [sequence.id, input.contactId, first.position, dueAt, input.completedAt],
+    );
+    await client.query("COMMIT");
+    return "enrolled";
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export type ScorecardFollowupOutcome =
   | "enrolled"
   | "no_consent"
@@ -762,8 +928,8 @@ export async function enrollScorecardFollowup(input: {
     }
     const competing = await client.query(
       `SELECT 1 FROM sequence_subscriptions s JOIN email_sequences q ON q.id = s.sequence_id
-        WHERE s.contact_id = $1 AND s.sequence_id <> $2 AND s.status IN ('active', 'paused') AND q.status = 'active' LIMIT 1`,
-      [input.contactId, sequence.id],
+        WHERE s.contact_id = $1 AND s.sequence_id <> $2 AND s.status IN ('active', 'paused') AND q.status = 'active' AND q.slug <> $3 LIMIT 1`,
+      [input.contactId, sequence.id, SCORECARD_RESOURCE_SEQUENCE_SLUG],
     );
     if (competing.rows[0]) {
       await client.query("COMMIT");

@@ -5,6 +5,9 @@ import {
   FREEDOM_MULTIPLE,
   FREEDOM_STRONG,
   LAUNCH_DOMAINS,
+  PRODUCT_LOOKUP,
+  PRODUCT_OWNERSHIP_SLUGS,
+  SCORECARD_HELD_SEQUENCE_SLUGS,
   completionData,
   focusFor,
   journeyFor,
@@ -14,6 +17,7 @@ import {
   recommendedPrograms,
   scoreScorecard,
   scorecardMergeFields,
+  scorecardResourceDecision,
   scorecardResultsEmail,
   type CeoPriority,
   type ScorecardStage,
@@ -157,5 +161,25 @@ describe("drift with the page", () => {
     const back = readFileSync(self, "utf8");
     const backBlock = back.slice(back.indexOf("export type ScorecardStage"), back.indexOf("/* --------------------------------------------------------------- submission */")).trim();
     expect(shared.replace(/\r\n/g, "\n")).toBe(backBlock.replace(/\r\n/g, "\n"));
+  });
+});
+
+describe("Day 11 resource email (PFS-R01) eligibility", () => {
+  const ok = { hasProduct: true, consented: true, subscribed: true, sequenceActive: true, alreadyEnrolled: false, applied: false, ownsProduct: false };
+  it("enrolls a consented, subscribed completer with a product while the sequence is active", () => {
+    expect(scorecardResourceDecision(ok)).toBe("enrolled");
+  });
+  it("says why not, in order", () => {
+    expect(scorecardResourceDecision({ ...ok, hasProduct: false, consented: false })).toBe("no_product");
+    expect(scorecardResourceDecision({ ...ok, consented: false })).toBe("no_consent");
+    expect(scorecardResourceDecision({ ...ok, subscribed: false })).toBe("no_consent");
+    expect(scorecardResourceDecision({ ...ok, sequenceActive: false, applied: true })).toBe("sequence_off");
+    expect(scorecardResourceDecision({ ...ok, alreadyEnrolled: true, ownsProduct: true })).toBe("already_enrolled");
+    expect(scorecardResourceDecision({ ...ok, applied: true, ownsProduct: true })).toBe("applied");
+    expect(scorecardResourceDecision({ ...ok, ownsProduct: true })).toBe("owns_product");
+  });
+  it("has ownership slugs for every product and keeps only the reminder held", () => {
+    for (const key of Object.keys(PRODUCT_LOOKUP)) expect(PRODUCT_OWNERSHIP_SLUGS[key]?.length).toBeGreaterThan(0);
+    expect(SCORECARD_HELD_SEQUENCE_SLUGS).toEqual(["practice-freedom-scorecard-reminder"]);
   });
 });
