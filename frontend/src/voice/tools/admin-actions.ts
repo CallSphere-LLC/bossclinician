@@ -15,7 +15,9 @@
  *
  * The catalog is DATA — `{actionId, title, describe, run}` — so a new action is
  * one entry, not a new tool. Every entry here maps to an endpoint that exists
- * in backend/src/routes/admin/, and none of them sends mail to a real person.
+ * in backend/src/routes/admin/. The only one that sends mail is a sequence test
+ * to an address she names, and starting a sequence lets it send on schedule;
+ * both are destructive, so they need a tap on the card.
  */
 
 import type {
@@ -26,6 +28,8 @@ import type {
   VoiceApiClient,
   VoiceContext,
 } from "../contract";
+import { WEBSITE_TEXT_ACTIONS } from "./website-text";
+import { SEQUENCE_ACTIONS } from "./sequence-actions";
 
 /* ------------------------------------------------------------------ */
 /*  The catalog                                                        */
@@ -338,7 +342,7 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
     }),
     run: async (params, call) => {
       const path = text(params, "path");
-      if (!/^\/admin\/[a-z-]+(?:\/[a-zA-Z0-9_-]+)?$/.test(path)) throw new Error("Invalid approved operation path.");
+      if (!/^\/admin(?:\/[a-z0-9-]+){1,2}(?:\/[a-zA-Z0-9_-]+)?$/.test(path)) throw new Error("Invalid approved operation path.");
       const method = text(params, "method");
       if (method === "POST") await call.post(path, params.body);
       else if (method === "PUT") await call.put(path, params.body);
@@ -348,6 +352,8 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
       return `The ${text(params, "resource")} ${text(params, "action")} completed successfully.`;
     },
   },
+  ...WEBSITE_TEXT_ACTIONS,
+  ...SEQUENCE_ACTIONS,
 ];
 
 const BY_ID = new Map(ADMIN_ACTIONS.map((action) => [action.actionId, action]));

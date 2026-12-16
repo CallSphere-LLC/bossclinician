@@ -28,6 +28,87 @@ const ADMIN: readonly ["admin"] = ["admin"];
 
 const DESTINATIONS: readonly VoiceDestination[] = [
   {
+    key: "website-text",
+    path: "/admin/website-text",
+    label: "Website text",
+    aliases: ["website text", "change the words on my website", "edit the home page words", "change a heading", "change a button"],
+    narration:
+      "Every page of your website whose words you can change without touching the design. Open a page, change the words in place, save, then publish when you are happy; earlier versions can be put back.",
+    surfaces: ADMIN,
+  },
+  {
+    key: "retreats",
+    path: "/admin/retreats",
+    label: "Retreats",
+    aliases: ["retreats", "my retreats", "the retreat", "retreat bookings"],
+    narration:
+      "Each retreat with its dates, place, bookings, balances still owed, rooms and extras, and the announcements sent to people going.",
+    surfaces: ADMIN,
+  },
+  {
+    key: "traffic",
+    path: "/admin/traffic",
+    label: "Traffic",
+    aliases: ["traffic", "visitors", "where people come from", "website traffic"],
+    narration:
+      "How many people visit your website, where they come from and what they do, with links into search, ads, visitors and conversions.",
+    surfaces: ADMIN,
+  },
+  {
+    key: "traffic-seo",
+    path: "/admin/traffic/seo",
+    label: "Search (SEO)",
+    aliases: ["seo", "google search", "search rankings", "how I show up on google"],
+    narration:
+      "How your pages show up in Google: the searches you appear for, which pages are indexed, links from other sites and mentions by AI assistants.",
+    surfaces: ADMIN,
+  },
+  {
+    key: "traffic-visitors",
+    path: "/admin/traffic/visitors",
+    label: "Visitors",
+    aliases: ["visitors", "who visited", "recent visitors"],
+    narration:
+      "The people who visited your website recently, what they looked at and whether they signed up or bought.",
+    surfaces: ADMIN,
+  },
+  {
+    key: "traffic-google-ads",
+    path: "/admin/traffic/google-ads",
+    label: "Google Ads",
+    aliases: ["google ads", "my ads", "ad spend"],
+    narration:
+      "Your Google Ads campaigns: what they cost and what they brought in.",
+    surfaces: ADMIN,
+  },
+  {
+    key: "traffic-conversions",
+    path: "/admin/traffic/conversions",
+    label: "Conversions",
+    aliases: ["conversions", "sign ups from the website", "what turned into a sale"],
+    narration:
+      "Which visits turned into sign-ups, enquiries and sales.",
+    surfaces: ADMIN,
+  },
+  {
+    key: "contracts",
+    path: "/admin/contracts",
+    label: "Contracts",
+    aliases: ["contracts", "agreements", "signed contracts"],
+    narration:
+      "Agreements people sign before they buy or join, and who has signed them.",
+    surfaces: ADMIN,
+  },
+  {
+    key: "engagement",
+    path: "/admin/analytics/engagement",
+    label: "Engagement",
+    aliases: ["engagement", "who is active", "member activity"],
+    narration:
+      "How active your members are: logins, lessons watched and posts.",
+    surfaces: ADMIN,
+  },
+  {
     key: "dashboard",
     path: "/admin",
     label: "Dashboard",
@@ -1595,6 +1676,96 @@ const TOUR: readonly TourStop[] = [
       },
     ],
   },
+  {
+    destination: "website-text",
+    purpose: "Changing the words on your website without touching the design.",
+    beats: [
+      {
+        focus: "Website text",
+        say: "Pick a page, change any heading, paragraph or button in place, save it as a draft, then publish. Earlier versions, and the original words, can always be put back. Prices stay with your offers.",
+      },
+    ],
+  },
+  {
+    destination: "retreats",
+    purpose: "Everything about each retreat in one place.",
+    beats: [
+      {
+        focus: "Retreats",
+        say: "Dates, place, who is booked, balances still owed, rooms, extras and the notes you send to people going.",
+      },
+    ],
+  },
+  {
+    destination: "traffic",
+    purpose: "How people find your website.",
+    beats: [
+      {
+        focus: "Traffic",
+        say: "Visitors, where they come from and what they do next, with the detail pages linked from here.",
+      },
+    ],
+  },
+  {
+    destination: "traffic-seo",
+    purpose: "How you show up on Google.",
+    beats: [
+      {
+        focus: "Search",
+        say: "The searches you appear for, which pages Google has, and links to you from other sites.",
+      },
+    ],
+  },
+  {
+    destination: "traffic-visitors",
+    purpose: "Who has been on your website lately.",
+    beats: [
+      {
+        focus: "Visitors",
+        say: "Recent visitors, what they looked at and whether they signed up or bought.",
+      },
+    ],
+  },
+  {
+    destination: "traffic-google-ads",
+    purpose: "What your ads cost and bring in.",
+    beats: [
+      {
+        focus: "Google Ads",
+        say: "Each campaign's spend and the sign-ups and sales it brought.",
+      },
+    ],
+  },
+  {
+    destination: "traffic-conversions",
+    purpose: "Which visits turned into something.",
+    beats: [
+      {
+        focus: "Conversions",
+        say: "Sign-ups, enquiries and sales, traced back to the visit they came from.",
+      },
+    ],
+  },
+  {
+    destination: "contracts",
+    purpose: "The agreements people sign.",
+    beats: [
+      {
+        focus: "Contracts",
+        say: "Each agreement and who has signed it.",
+      },
+    ],
+  },
+  {
+    destination: "engagement",
+    purpose: "How active your members are.",
+    beats: [
+      {
+        focus: "Engagement",
+        say: "Logins, lessons watched and posts, so you can see who is drifting away.",
+      },
+    ],
+  },
 ];
 
 export const ADMIN_POLICY: VoiceSurfacePolicy = {
@@ -1614,6 +1785,7 @@ export const ADMIN_POLICY: VoiceSurfacePolicy = {
       "You may run real actions here, and only after she approves them. Propose the action first with a plain-English summary of exactly what will change, wait for her yes — spoken, typed, or by pressing the button on the card — and only then run it. If she amends it, propose the amended version afresh rather than running something she did not agree to.",
       "Anything that deletes, refunds, cancels, or emails a group of people is destructive. A spoken yes is not enough for those; she must press the button. Say so plainly rather than pressing her for one.",
       "Two pairs of pages are easy to confuse, so name them carefully. Community events sit inside a community for members she already has, while Events and webinars are what strangers register for from the website. And the catalogue holds the thing itself while Offers holds its price — something in the catalogue with no offer against it cannot be bought at all.",
+      "You can do anything her admin screens do. Look things up with admin_operation_catalog (lists and records for every screen), and website_text for the words on her website. Website words: find the field with website_text, propose website_text.edit (saved as a draft), then website_text.publish to put it live; website_text.restore puts back an earlier version or the original words. Prices never change in Website text. Email sequences: read them through admin_operation_catalog (resource sequences, with id for its emails), then sequence.email_edit, sequence.test_email, sequence.approve, sequence.make_live, sequence.start or sequence.pause. The retired Club bonus reminders stay off; never try to start them. Offers go on sale with offer.publish and stop with offer.archive. Anything else — offers, coupons, retreats, redirects, contacts, forms, events, courses, blog, tags and the rest — goes through admin.request with the exact schema from the catalog. To open any screen, use navigate_to with a destination or an in-app path such as /admin/website-text/home or /admin/marketing/sequences/12.",
       "When she asks where something is, take her there and point at the control, rather than reciting directions she then has to follow herself.",
       "If she accepts the walkthrough, walk the menu in the order she already reads it down, and say what each screen is FOR before saying what is on it.",
     ].join(" "),
@@ -1625,6 +1797,7 @@ export const ADMIN_POLICY: VoiceSurfacePolicy = {
   tour: TOUR,
   tools: [
     "admin_operation_catalog",
+    "website_text",
     "navigate_to",
     "go_back",
     "read_current_page",

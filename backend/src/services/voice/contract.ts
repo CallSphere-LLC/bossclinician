@@ -61,13 +61,19 @@ export const SURFACE_LIMITS: Record<VoiceSurface, SurfaceLimits> = {
 /* ================================ models ================================ */
 
 /**
- * Verified against this deployment's own key on 2026-09-19: both are reachable.
- * `gpt-live-1` carries the conversation; `gpt-6-astra` is the brain it delegates
- * facts and tool calls to. The server owns these names and hands them to the
- * browser in `VoiceSessionResponse`, so the two halves cannot drift apart.
+ * Checked against developers.openai.com on 2026-12-15:
+ *  - `gpt-live-1.1` is the current GPT-Live model ("For new sessions, use
+ *    gpt-live-1.1. gpt-live-1 Deprecated." — /api/docs/models/gpt-live-1).
+ *  - `gpt-6.3-astra` is the newest GPT-6 text model (/api/docs/models/gpt-6.3-astra,
+ *    Responses + Chat Completions). It is the brain both the typed chat and the
+ *    voice call delegate facts and tool calls to.
+ * Override either without a code change: OPENAI_LIVE_MODEL / OPENAI_BACKEND_MODEL
+ * (e.g. OPENAI_BACKEND_MODEL=gpt-6-luna, the live-delegation guide's default).
+ * The server owns these names and hands them to the browser in
+ * `VoiceSessionResponse`, so the two halves cannot drift apart.
  */
-export const LIVE_MODEL = "gpt-live-1" as const;
-export const LIVE_BACKEND_MODEL = "gpt-6-astra" as const;
+export const LIVE_MODEL = "gpt-live-1.1" as const;
+export const LIVE_BACKEND_MODEL = "gpt-6.3-astra" as const;
 
 /* ============================ admission token =========================== */
 

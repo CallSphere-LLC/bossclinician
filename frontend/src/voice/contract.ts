@@ -66,6 +66,7 @@ export type VoiceToolName =
   | "admin_operation_catalog"
   | "propose_admin_action"
   | "run_approved_action"
+  | "website_text"
   | "start_guided_tour"
   | "next_tour_stop"
   | "end_guided_tour";

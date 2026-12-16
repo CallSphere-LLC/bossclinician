@@ -16,7 +16,7 @@ export function buildAdminCatalogTool(toolFn: ToolFn, ctx: VoiceContext): Concie
       if (args.action) query.set("action", args.action);
       const catalog = await ctx.call.get<{ readPath?: string; identifier?: string; detail?: boolean; [key: string]: unknown }>(`/voice/admin-catalog?${query}`);
       if (args.read && catalog.readPath) {
-        if (!/^\/admin\/[a-z-]+$/.test(catalog.readPath)) throw new Error("Invalid catalog path.");
+        if (!/^\/admin(?:\/[a-z0-9-]+){1,2}$/.test(catalog.readPath)) throw new Error("Invalid catalog path.");
         if (args.id && !(catalog.identifier === "slug" ? /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$/ : /^[1-9][0-9]*$/).test(args.id)) throw new Error("Invalid record identifier.");
         const records = await ctx.call.get<unknown>(catalog.readPath + (args.id && catalog.detail !== false ? `/${encodeURIComponent(args.id)}` : ""));
         if (args.id && catalog.detail === false) {

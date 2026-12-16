@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_RESOURCES, adminCatalog, prepareAdminOperation } from "./adminCatalog";
+import { ADMIN_PATH, ADMIN_RESOURCES, adminCatalog, prepareAdminOperation } from "./adminCatalog";
 
 describe("admin operation catalog", () => {
   it("uses actual route validators for all exposed schemas", () => {
@@ -20,5 +20,18 @@ describe("admin operation catalog", () => {
     }
     expect(() => prepareAdminOperation({ resource: "admins", action: "create", body: {} })).toThrow();
     expect(() => prepareAdminOperation({ resource: "pages", action: "delete", id: "home" })).toThrow();
+  });
+  it("covers offers, coupons, retreats and redirects with their real validators", () => {
+    expect(prepareAdminOperation({ resource: "coupons", action: "update", id: "4", body: { active: false } })).toMatchObject({ path: "/admin/sales/coupons/4", method: "PUT", body: { active: false } });
+    expect(() => prepareAdminOperation({ resource: "coupons", action: "create", body: { code: "SAVE", percentOff: 10, amountOffCents: 500 } })).toThrow();
+    expect(() => prepareAdminOperation({ resource: "retreats", action: "create", body: {} })).toThrow();
+    expect(() => prepareAdminOperation({ resource: "retreats", action: "delete", id: "1" })).toThrow();
+    expect(prepareAdminOperation({ resource: "retreats", action: "update", id: "2", body: { location: "Bali" } })).toMatchObject({ path: "/admin/retreats/2", method: "PUT" });
+    for (const r of ADMIN_RESOURCES) expect(ADMIN_PATH.test(r.path)).toBe(true);
+  });
+  it("lists read-only screens and never prepares a write for them", () => {
+    expect(adminCatalog()).toHaveProperty("readOnly", expect.arrayContaining(["leads", "payments", "website-text"]));
+    expect(adminCatalog("payments")).toMatchObject({ readPath: "/admin/sales/payments", operations: [] });
+    expect(() => prepareAdminOperation({ resource: "payments", action: "create", body: {} })).toThrow();
   });
 });

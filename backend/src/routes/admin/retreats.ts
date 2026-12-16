@@ -192,7 +192,7 @@ adminRetreatsRouter.get(
   }),
 );
 
-const updateSchema = z
+export const retreatUpdateSchema = z
   .object({
     title: z.string().trim().min(3).max(200),
     location: z.string().trim().max(200),
@@ -208,7 +208,7 @@ adminRetreatsRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
     const retreat = await retreatOf(req);
-    const parsed = updateSchema.safeParse(req.body);
+    const parsed = retreatUpdateSchema.safeParse(req.body);
     if (!parsed.success) throw badRequest("Some of those settings don't look right.", parsed.error.flatten());
     const body = parsed.data;
     const start = body.startDate ?? retreat.start_date;

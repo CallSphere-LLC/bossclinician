@@ -24,7 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Loader2, Mic, PhoneOff } from "lucide-react";
+import { Loader2, Phone, PhoneOff } from "lucide-react";
 import type { ToolFn, VoiceContext, VoiceSurfacePolicy } from "@/voice/contract";
 import { createVoiceApiClient, useVoiceSession } from "@/voice/kernel";
 import { buildVoiceTools } from "@/voice/tools";
@@ -69,17 +69,22 @@ function troubleWith(error: string | null): string {
   return "Something went wrong before we got started. Give it another try in a moment.";
 }
 
-export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
+/**
+ * The call lives inside the one text chat: a single Call button in the composer
+ * row (`callSlot`) and, only while something needs saying — the recording
+ * notice, "Calling…", the live captions, a failure — one slim strip above the
+ * input (`statusSlot`). There is no separate voice panel and no mode switch.
+ */
+export function VoiceConcierge({ policy, callSlot, statusSlot, onActiveChange }: {
   policy: VoiceSurfacePolicy;
-  container: HTMLElement | null;
-  mode: "text" | "voice";
+  callSlot: HTMLElement | null;
+  statusSlot: HTMLElement | null;
   onActiveChange: (active: boolean) => void;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const reducedMotion = useReducedMotion();
   const preparationId = useRef(0);
-  const previousMode = useRef(mode);
 
   // Read through a ref, never captured: a tool asks where we are at the moment
   // it runs, and the answer has to include the query and the hash. Two entries
@@ -233,7 +238,7 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
   }, [lookUpGreeting]);
 
   useEffect(() => {
-    if (!armed || mode !== "voice") return;
+    if (!armed) return;
     // Disarming immediately re-runs this effect, so nothing here may live in a
     // cleanup function: the second run would tear down the start that the first
     // one only just asked for.
@@ -242,7 +247,7 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
     // answer, and only an answer — taken or declined — is the walkthrough's to
     // remember; it records that itself, on the server and in this browser.
     void startRef.current().catch(() => undefined);
-  }, [armed, mode]);
+  }, [armed]);
 
   const endCall = useCallback(async () => {
     preparationId.current++;
@@ -253,26 +258,6 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
     await stopRef.current().catch(() => undefined);
     flushTranscript();
   }, [flushTranscript]);
-
-  // Switching to text also releases the microphone. Collapsing the assistant
-  // leaves the selected mode unchanged, so an ongoing call can continue.
-  useEffect(() => {
-    const previous = previousMode.current;
-    previousMode.current = mode;
-    if (mode !== "text" || previous === "text") return;
-    preparationId.current++;
-    greetingLookup.current = null;
-    setGateOpen(false);
-    setCorrecting(false);
-    setPreparing(false);
-    setArmed(false);
-    setPanelOpen(false);
-    // Only a call that had actually begun has anything to end. `endCall` also
-    // empties the approval queue, which the typed concierge shares — so looking
-    // at the Voice tab and coming straight back would otherwise decline a change
-    // the owner was still reading, without her having answered it.
-    if (talkingRef.current) void endCall();
-  }, [mode, endCall]);
 
   // A call can also end without anyone pressing anything — it has a hard
   // length limit — so the record is settled whenever the call comes to rest.
@@ -294,7 +279,7 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
   );
 
   const onButton = useCallback(() => {
-    if (talking) {
+    if (talking || preparing) {
       void endCall();
       setPanelOpen(false);
       return;
@@ -307,7 +292,7 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
       setToldRecorded(willDiscloseRecording(policy.surface, policy.recordAudio));
       setGateOpen(true);
     }
-  }, [beginCall, endCall, lookUpGreeting, policy.recordAudio, policy.surface, talking]);
+  }, [beginCall, endCall, lookUpGreeting, policy.recordAudio, policy.surface, preparing, talking]);
 
   const acceptDisclosure = useCallback(() => {
     rememberDisclosure(policy.surface, toldRecorded);
@@ -348,24 +333,19 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
         <ApprovalHost onUndelivered={(text) => sayRef.current(text)} />
       )}
 
-      {container && createPortal(
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="chat-voice-controls">
+      {statusSlot && createPortal(
         <AnimatePresence>
           {showPanel && (
             <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] as const }}
-              className={cn("flex min-h-0 w-full min-w-0 flex-1 flex-col rounded-2xl border border-hairline bg-surface-raised p-4", (gateOpen || correcting || handle.status === "error") && "overflow-y-auto")}
+              data-testid="chat-voice-status"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: reducedMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] as const }}
+              className="max-h-56 shrink-0 overflow-y-auto border-t border-hairline bg-surface-raised px-4 py-3"
             >
               {gateOpen ? (
-                <RecordingDisclosure
-                  recorded={toldRecorded}
-                  busy={preparing}
-                  onAccept={acceptDisclosure}
-                  onCancel={dismiss}
-                />
+                <RecordingDisclosure recorded={toldRecorded} busy={preparing} onAccept={acceptDisclosure} onCancel={dismiss} />
               ) : correcting ? (
                 <RecordingCorrection
                   onAcknowledge={() => {
@@ -380,110 +360,60 @@ export function VoiceConcierge({ policy, container, mode, onActiveChange }: {
                   }}
                 />
               ) : handle.status === "error" ? (
-                <div className="space-y-3">
-                  <p className="text-[0.82rem] leading-relaxed text-ink">{troubleWith(handle.error)}</p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void beginCall()}
-                      className="rounded-full bg-gold-foil px-4 py-2 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-night-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                    >
-                      Try again
-                    </button>
-                    <button
-                      type="button"
-                      onClick={dismiss}
-                      className="rounded-full px-3 py-2 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                    >
-                      Close
-                    </button>
-                  </div>
+                <div className="flex items-start gap-3">
+                  <p className="min-w-0 flex-1 text-[0.82rem] leading-relaxed text-ink">{troubleWith(handle.error)}</p>
+                  <button type="button" onClick={() => void beginCall()} className="shrink-0 rounded-full bg-gold-foil px-3 py-1.5 text-xs font-semibold text-night-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">Try again</button>
+                  <button type="button" onClick={dismiss} aria-label="Dismiss" className="shrink-0 rounded-full px-2 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">Close</button>
                 </div>
               ) : (
-                <div className="flex min-h-0 flex-1 flex-col gap-4">
-                  <div className="flex shrink-0 items-center gap-3">
-                    <VoiceOrb
-                      speaking={handle.isSpeaking}
-                      readLevels={live ? handle.readLevels : null}
-                      surface={policy.surface}
-                      size={36}
-                    />
-                    <div className="min-w-0 flex-1" role="status">
-                      <p className="text-sm font-semibold text-ink">{live ? (handle.isSpeaking ? "Speaking" : "Listening") : "Connecting…"}</p>
-                      <p className="mt-1 text-xs text-ink-soft">{live ? "Voice call is active" : "Getting your call ready"}</p>
-                    </div>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3" role="status">
+                    <VoiceOrb speaking={handle.isSpeaking} readLevels={live ? handle.readLevels : null} surface={policy.surface} size={28} />
+                    <p className="min-w-0 flex-1 text-sm font-semibold text-ink">
+                      {live ? (handle.isSpeaking ? "Live · Speaking" : "Live · Listening") : "Calling…"}
+                    </p>
                     {live && handle.secondsRemaining !== null && (
-                      <span className="max-w-16 text-right text-xs tabular-nums text-ink-soft">
-                        {timeLeft(handle.secondsRemaining)}
-                      </span>
+                      <span className="text-xs tabular-nums text-ink-soft">{timeLeft(handle.secondsRemaining)}</span>
                     )}
                   </div>
-
                   {demotion && (
-                    <p className="rounded-xl border border-gold/35 bg-gold/[0.08] px-3 py-2 text-[0.76rem] leading-relaxed text-ink">
-                      {demotion}
-                    </p>
+                    <p className="rounded-xl border border-gold/35 bg-gold/[0.08] px-3 py-2 text-[0.76rem] leading-relaxed text-ink">{demotion}</p>
                   )}
-
-                  <VoiceCaptions lines={handle.captions} live={live} className="min-h-0 max-h-none flex-1 border-t border-hairline pt-4" />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void endCall();
-                      setPanelOpen(false);
-                    }}
-                    className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full border border-hairline bg-ink/[0.05] px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-gold/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                  >
-                    <PhoneOff className="h-3.5 w-3.5" />
-                    End call
-                  </button>
+                  {live && <VoiceCaptions lines={handle.captions} live={live} className="max-h-28" />}
                 </div>
               )}
             </motion.div>
           )}
-        </AnimatePresence>
+        </AnimatePresence>,
+        statusSlot,
+      )}
 
-        {!showPanel && (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-2 py-6 text-center">
-            <VoiceOrb speaking={false} surface={policy.surface} size={64} />
-            <div>
-              <p className="font-display text-xl text-ink">Let’s talk</p>
-              <p className="mt-2 text-sm leading-relaxed text-ink-soft">Ask a question out loud. You’ll see the conversation here as we talk.</p>
-            </div>
-          <button
-            type="button"
-            onClick={onButton}
-            aria-label={buttonLabel}
-            aria-pressed={live}
-            disabled={busy || preparing}
-            className={cn(
-              "inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors",
-              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold",
-              "hover:opacity-90",
-              live
-                ? "border border-hairline bg-surface-raised/95 shadow-[0_18px_44px_-18px_rgba(0,0,0,0.75)] backdrop-blur"
-                : "bg-gold-foil text-night-deep",
-            )}
-          >
-            {live ? (
-              <VoiceOrb
-                speaking={handle.isSpeaking}
-                readLevels={handle.readLevels}
-                surface={policy.surface}
-                size={34}
-              />
-            ) : busy || preparing ? (
-              <Loader2 className="h-5 w-5 motion-safe:animate-spin" />
-            ) : (
-              <Mic className="h-5 w-5" />
-            )}
-            <span>{buttonLabel}</span>
-          </button>
-          </div>
-        )}
-        <p className="shrink-0 pt-3 text-center text-xs leading-relaxed text-ink-soft">{talking ? "Switching to Text ends this call." : "Prefer typing? Switch to Text above."}</p>
-      </div>, container)}
+      {callSlot && createPortal(
+        <button
+          type="button"
+          data-testid="chat-call-button"
+          onClick={onButton}
+          aria-label={buttonLabel}
+          aria-pressed={talking}
+          disabled={handle.status === "ending"}
+          title={buttonLabel}
+          className={cn(
+            "flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-60",
+            talking ? "bg-red-600 text-white hover:bg-red-700" : "border border-white/12 bg-white/[0.05] text-ink hover:border-gold/55",
+          )}
+        >
+          {busy || preparing ? (
+            <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
+          ) : talking ? (
+            <PhoneOff aria-hidden="true" className="h-4 w-4" />
+          ) : (
+            <Phone aria-hidden="true" className="h-4 w-4" />
+          )}
+          <span>{live ? "End call" : busy || preparing ? "Calling…" : "Call"}</span>
+        </button>,
+        callSlot,
+      )}
     </>
   );
 }

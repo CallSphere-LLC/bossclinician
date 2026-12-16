@@ -603,7 +603,7 @@ adminSalesRouter.get(
   }),
 );
 
-const couponCreateSchema = z
+export const couponCreateSchema = z
   .object({
     code: z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/),
     percentOff: z.number().int().min(1).max(100).nullable().optional(),
@@ -627,7 +627,7 @@ const couponCreateSchema = z
     }
   });
 
-const couponUpdateSchema = z
+export const couponUpdateSchema = z
   .object({
     percentOff: z.number().int().min(1).max(100).nullable().optional(),
     amountOffCents: z.number().int().positive().nullable().optional(),
