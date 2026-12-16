@@ -16,8 +16,8 @@ vi.mock("../email/provider",async original=>({...await original<typeof import(".
  async function contact(status="subscribed"){return (await db.client.query("INSERT INTO contacts(email,email_marketing_status) VALUES($1,$2) RETURNING id",[`quiz${Date.now()}-${Math.random()}@simulator.amazonses.com`,status])).rows[0].id as number;}
  async function subs(id:number){return(await db.client.query("SELECT s.*,q.slug FROM sequence_subscriptions s JOIN email_sequences q ON q.id=s.sequence_id WHERE contact_id=$1 ORDER BY s.id",[id])).rows;}
  it("migration creates 21 exact timed emails, leaves videos disabled, enrolls nobody, and preserves owner edits on replay",async()=>{
-  expect((await db.client.query("SELECT count(*)::int n FROM sequence_emails e JOIN email_sequences q ON q.id=e.sequence_id WHERE q.completion_anchored")).rows[0].n).toBe(21);
-  expect((await db.client.query("SELECT count(*)::int n FROM sequence_emails e JOIN email_sequences q ON q.id=e.sequence_id WHERE q.completion_anchored AND NOT e.enabled")).rows[0].n).toBe(3);
+  expect((await db.client.query("SELECT count(*)::int n FROM sequence_emails e JOIN email_sequences q ON q.id=e.sequence_id WHERE q.completion_anchored AND q.slug NOT LIKE 'practice-freedom-scorecard%'")).rows[0].n).toBe(21);
+  expect((await db.client.query("SELECT count(*)::int n FROM sequence_emails e JOIN email_sequences q ON q.id=e.sequence_id WHERE q.completion_anchored AND q.slug NOT LIKE 'practice-freedom-scorecard%' AND NOT e.enabled")).rows[0].n).toBe(3);
   expect((await db.client.query("SELECT count(*)::int n FROM quiz_followup_state")).rows[0].n).toBe(0);
   await db.client.query("UPDATE sequence_emails SET preview_text='Owner preview' WHERE sequence_id=(SELECT id FROM email_sequences WHERE slug='quiz-hiring-ready') AND position=1");
   await db.client.query(fs.readFileSync(path.join(__dirname,"../db/migrations/236_quiz_followup_sequences.sql"),"utf8"));
