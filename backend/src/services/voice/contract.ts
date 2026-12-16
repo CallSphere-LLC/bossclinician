@@ -75,6 +75,18 @@ export const SURFACE_LIMITS: Record<VoiceSurface, SurfaceLimits> = {
 export const LIVE_MODEL = "gpt-live-1.1" as const;
 export const LIVE_BACKEND_MODEL = "gpt-6.3-astra" as const;
 
+/**
+ * The Realtime API engine (developers.openai.com/api/docs/models/gpt-realtime-2.1,
+ * /api/docs/guides/realtime-webrtc): one speech-to-speech model that runs the
+ * tools itself, no delegation. `gpt-live-transcribe` is the transcription
+ * guide's recommended streaming model, used for the caller's captions.
+ * VOICE_ENGINE=live switches back to GPT-Live above; OPENAI_REALTIME_MODEL and
+ * OPENAI_TRANSCRIBE_MODEL override these.
+ */
+export const REALTIME_MODEL = "gpt-realtime-2.1" as const;
+export const REALTIME_TRANSCRIBE_MODEL = "gpt-live-transcribe" as const;
+export type VoiceEngine = "realtime" | "live";
+
 /* ============================ admission token =========================== */
 
 /**

@@ -106,10 +106,11 @@ voiceConnectRouter.post(
       liveSessionId: exchange.sessionId,
       voiceSessionId: sessionId,
       afterSeconds: SURFACE_LIMITS[surface].maxSessionSeconds,
+      engine: exchange.engine ?? "live",
     });
 
     console.info(
-      `[voice] connected session=${sessionId} surface=${surface} live=${exchange.sessionId}`,
+      `[voice] connected session=${sessionId} surface=${surface} engine=${exchange.engine ?? "live"} call=${exchange.sessionId}`,
     );
 
     // `Location` is what the ported browser client reads the live session's id

@@ -1,4 +1,5 @@
 import { LiveProtocol, closeLivePeer } from "./live-protocol";
+import { RealtimeProtocol } from "./realtime-protocol";
 import { createLivePeer, exchangeLiveOffer } from "./connect";
 import type { ConciergeTool } from "../contract";
 
@@ -56,7 +57,7 @@ export class RealtimeAgent {
 export class OpenAIRealtimeWebRTC extends Events {
   status = "disconnected";
   connectionState: { peerConnection?: RTCPeerConnection } = {};
-  protocol?: LiveProtocol;
+  protocol?: LiveProtocol | RealtimeProtocol;
   constructor(public options: { mediaStream: MediaStream; audioElement: HTMLAudioElement }) {
     super();
   }
@@ -73,6 +74,7 @@ export class RealtimeSession extends Events {
   private queue = Promise.resolve();
   private audioContext?: AudioContext;
   private meterTimer?: ReturnType<typeof setInterval>;
+  private engine: "realtime" | "live" = "live";
   constructor(
     public agent: RealtimeAgent,
     public options: { transport: OpenAIRealtimeWebRTC },
@@ -88,8 +90,10 @@ export class RealtimeSession extends Events {
    * tools — so if this file held its own model name, the two would disagree and
    * the brain behind the voice would silently change mid-handshake.
    */
-  async connect(input: { admission: string; backendModel: string; voice: string }) {
+  async connect(input: { admission: string; backendModel: string; voice: string; engine?: "realtime" | "live" }) {
     const transport = this.transport;
+    this.engine = input.engine === "realtime" ? "realtime" : "live";
+    const realtime = this.engine === "realtime";
     const { pc, dc } = createLivePeer(transport.options.mediaStream);
     transport.connectionState = { peerConnection: pc };
     this.dc = dc;
@@ -98,8 +102,15 @@ export class RealtimeSession extends Events {
     };
     const ready = new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error("GPT-Live startup timed out")), 30000);
-      transport.protocol = new LiveProtocol(wire, (event: LiveEvent) => {
-        if (event.type === "session.started") {
+      const onEvent = (event: LiveEvent) => {
+        if (event.type === "session.started" && realtime) {
+          // gpt-realtime-2.1 runs the tools itself: install them on the session.
+          wire({ type: "session.update", session: realtimeToolsUpdate(this.agent) });
+          clearTimeout(timeout);
+          transport.status = "connected";
+          transport.emit("connection_change", "connected");
+          resolve();
+        } else if (event.type === "session.started") {
           // The browser owns the tool list, because the tools run in the
           // browser. The broker cannot name them: it does not know which
           // surface's policy this visitor got until they are standing on it.
@@ -139,7 +150,7 @@ export class RealtimeSession extends Events {
           if (!transport.protocol?.started) {
             clearTimeout(timeout);
             const detail = (event.error as { message?: string } | undefined)?.message;
-            reject(new Error(detail || "GPT-Live startup failed"));
+            reject(new Error(detail || (realtime ? "Realtime startup failed" : "GPT-Live startup failed")));
           }
         }
         this.emit("transport_event", event);
@@ -170,7 +181,8 @@ export class RealtimeSession extends Events {
             transport.sendEvent({ type: "response.create" });
           });
         }
-      });
+      };
+      transport.protocol = realtime ? new RealtimeProtocol(wire, onEvent) : new LiveProtocol(wire, onEvent);
       dc.onmessage = (e) => {
         try {
           transport.protocol!.receive(JSON.parse(e.data));
@@ -270,6 +282,12 @@ export class RealtimeSession extends Events {
   close() {
     this.beginClose();
     this.transport.protocol?.flush();
+    // The Realtime API has no session.close / session.closed handshake: closing
+    // the peer ends the call.
+    if (this.engine === "realtime") {
+      this.finish();
+      return Promise.resolve();
+    }
     return closeLivePeer(this.transport.connectionState.peerConnection || null, this.dc, () =>
       this.finish(),
     );
@@ -287,4 +305,14 @@ export class RealtimeSession extends Events {
     this.transport.status = "disconnected";
     this.transport.emit("connection_change", "disconnected");
   }
+}
+
+/** The `session.update` that installs the browser's tools on a Realtime session. */
+export function realtimeToolsUpdate(agent: { instructions: string; tools: ConciergeTool[] }) {
+  return {
+    type: "realtime",
+    instructions: agent.instructions,
+    tools: agent.tools.map(({ name, description, parameters }) => ({ type: "function", name, description, parameters })),
+    tool_choice: "auto",
+  };
 }

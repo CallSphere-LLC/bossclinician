@@ -26,7 +26,7 @@
  * Pure data and one builder, so it can be read without a key.
  */
 
-import { LIVE_BACKEND_MODEL, LIVE_MODEL, type VoiceSurface } from "./contract";
+import { LIVE_BACKEND_MODEL, LIVE_MODEL, REALTIME_MODEL, REALTIME_TRANSCRIBE_MODEL, type VoiceEngine, type VoiceSurface } from "./contract";
 
 /** The GPT-Live output voices. `coral` and `shimmer` read as warm female. */
 export const LIVE_VOICES = [
@@ -60,6 +60,15 @@ export function liveVoice(requested: unknown): LiveVoice {
 export const liveModel = (): string => process.env.OPENAI_LIVE_MODEL?.trim() || LIVE_MODEL;
 export const backendModel = (): string =>
   process.env.OPENAI_BACKEND_MODEL?.trim() || LIVE_BACKEND_MODEL;
+
+/** Which voice transport runs: `realtime` (default) or `live` — rollback is one env change. */
+export const voiceEngine = (): VoiceEngine =>
+  process.env.VOICE_ENGINE?.trim().toLowerCase() === "live" ? "live" : "realtime";
+export const realtimeModel = (): string => process.env.OPENAI_REALTIME_MODEL?.trim() || REALTIME_MODEL;
+export const transcribeModel = (): string =>
+  process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || REALTIME_TRANSCRIBE_MODEL;
+/** The model the browser should name for this engine (echoed, never chosen there). */
+export const voiceModel = (): string => (voiceEngine() === "live" ? backendModel() : realtimeModel());
 
 /**
  * Who the concierge is, on every surface. A copy of `BOSS_CLINICIAN_PERSONA`
@@ -143,6 +152,24 @@ export function liveSessionConfig(input: {
         // spotlight for the same screen.
         parallel_tool_calls: false,
       },
+    },
+  };
+}
+
+/**
+ * The session for `POST /v1/realtime/calls` (the unified interface: our server
+ * sends the browser's SDP plus this config, the key never leaves the server).
+ * Tools are empty for the same reason as GPT-Live: the browser installs its own
+ * list with `session.update` once the data channel opens.
+ */
+export function realtimeSessionConfig(input: { surface: VoiceSurface; voice?: LiveVoice }): Record<string, unknown> {
+  return {
+    type: "realtime",
+    model: realtimeModel(),
+    instructions: conciergeInstructions(input.surface),
+    audio: {
+      input: { transcription: { model: transcribeModel() } },
+      output: { voice: input.voice ?? CONCIERGE_VOICE },
     },
   };
 }

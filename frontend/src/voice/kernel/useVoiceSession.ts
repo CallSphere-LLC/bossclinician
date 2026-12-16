@@ -630,6 +630,7 @@ export function useVoiceSession(input: VoiceSessionInput): VoiceSessionHandle {
         admission: admission.admission,
         backendModel: admission.backendModel,
         voice: admission.voice,
+        engine: admission.engine,
       });
       if (generation !== startGeneration.current) return;
       liveRef.current = true;

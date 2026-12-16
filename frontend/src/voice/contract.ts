@@ -322,6 +322,8 @@ export type VoiceSessionResponse = {
    * key, so the server decides and the browser echoes.
    */
   backendModel: string;
+  /** Which voice transport the server brokers: Realtime API (default) or GPT-Live. Absent = live. */
+  engine?: "realtime" | "live";
   /** The output voice the server chose for this surface. Same reasoning. */
   voice: LiveVoice;
 };
