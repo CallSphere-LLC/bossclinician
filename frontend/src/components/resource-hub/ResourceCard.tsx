@@ -77,7 +77,9 @@ export function ResourceCard({ card, accent }: ResourceCardProps) {
         {/* flex-1 on the copy block is what bottom-aligns every CTA across
             cards of unequal copy length. */}
         <div className="mt-3 flex-1">
-          <p className="copy-luxe text-pretty text-sm">{card.description}</p>
+          {card.description.split(/\n\s*\n/).map((paragraph, index) => (
+            <p key={index} className={cn("copy-luxe text-pretty text-sm", index > 0 && "mt-3")}>{paragraph}</p>
+          ))}
           {card.note && <p className="mt-3 text-pretty text-sm font-semibold text-white">{card.note}</p>}
         </div>
 

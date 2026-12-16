@@ -228,7 +228,7 @@ export const avatarSections: AvatarSectionData[] = [
       },
       {
         id: "practice-freedom-audit",
-        tag: "Free Interactive Assessment",
+        tag: "Free Practice Freedom Scorecard",
         title: "The Practice Freedom Audit",
         description:
           "Is your practice supporting your life, or are you spending your life supporting your practice? Explore capacity, income, dependence and future fit in a short assessment.",
@@ -338,6 +338,99 @@ export const avatarSections: AvatarSectionData[] = [
     },
   },
 ];
+
+/**
+ * Revised card copy, approved by Yvette (rows 263+; Scorecard card 16 Dec 2026).
+ * Laid onto the cards here, at load, rather than at render, so the shipped
+ * wording is what Website Editing Studio lists and her edits there win.
+ */
+export const approvedCardCopy: Record<string, Pick<ResourceCardData, "title" | "description" | "ctaLabel" | "officialName">> = {
+  "ready-quiz": {
+    "title": "Could You Afford to Leave Your Agency Job?",
+    "description": "Discover how prepared you are to transition into private practice while accounting for the paycheck, benefits and financial stability you depend on.",
+    "ctaLabel": "Take the Free Quiz",
+    "officialName": "Private Practice Readiness Quiz"
+  },
+  "practice-freedom-audit": {
+    "title": "Discover what’s standing between you and the practice you want.",
+    "description": "Whether you’re preparing to launch your private practice, looking to create more freedom in your established practice, or ready to step into your role as a group practice CEO, discover what deserves your attention next.\n\nReceive your personalized score, priority areas and actionable next steps based on where you are in your private practice journey.",
+    "ctaLabel": "Take My Free Scorecard",
+    "officialName": "Practice Freedom Scorecard"
+  },
+  "hire-quiz": {
+    "title": "Ready to Grow Your Team or Just Tired of Your Caseload?",
+    "description": "Discover what needs to be in place before hiring your first clinician so you can make an intentional business decision rather than hiring simply because you're overwhelmed.",
+    "ctaLabel": "Find Out If I'm Ready",
+    "officialName": "Hiring Readiness Quiz"
+  },
+  "boss-assessment": {
+    "title": "Did You Build a Group Practice or Give Yourself Another Job?",
+    "description": "Discover what's keeping your group practice dependent on you, even after you've hired a team, and identify where your leadership and systems need attention.",
+    "ctaLabel": "Take the Free Assessment",
+    "officialName": "Group Practice Self-Assessment"
+  },
+  "marketing-plan": {
+    "title": "You Opened Your Practice. Now What?",
+    "description": "5 steps to get your practice noticed and start attracting aligned clients.",
+    "ctaLabel": "Get My Free Guide",
+    "officialName": "Free 5-Step Marketing Plan"
+  },
+  "practice-prep-training": {
+    "title": "How to Leave Your Agency Job Without Losing the Financial Stability You Depend On",
+    "description": "Learn how to prepare for private practice while making intentional decisions about your income, benefits, business setup and transition from employment.",
+    "ctaLabel": "Watch the Free Training",
+    "officialName": "Practice Prep Training"
+  },
+  "free-masterclass": {
+    "title": "How to Keep Your Practice Full Without Giving Up Your Evenings, Weekends and Vacations",
+    "description": "Discover how to create a more sustainable private practice that supports your income, energy and personal life without relying on daily social media content to attract clients.",
+    "ctaLabel": "Watch the Free Masterclass",
+    "officialName": "Freedom Masterclass"
+  },
+  "starter-suite": {
+    "title": "From Employee to Practice Owner",
+    "description": "Your first three steps toward building a private practice of your own.",
+    "ctaLabel": "Explore the Starter Suite",
+    "officialName": "Private Practice Starter Suite"
+  },
+  "not-everyones-therapist": {
+    "title": "Not Everyone’s Therapist",
+    "description": "Stop marketing to everyone. Start attracting the clients you actually want to work with.",
+    "ctaLabel": "Explore the Training",
+    "officialName": "Not Everyone’s Therapist"
+  },
+  "from-profile-to-profit": {
+    "title": "Your Profile Gets Views. Why Isn't Anyone Calling?",
+    "description": "Turn your therapist directory profile into a clearer invitation for aligned clients to reach out.",
+    "ctaLabel": "Get the Workbook",
+    "officialName": "From Profile to Profit — Individual Edition"
+  },
+  "ramp-up-rate-formula": {
+    "title": "What Should You Really Be Charging?",
+    "description": "Calculate a session rate around your expenses, income goals and the number of clients you actually want to see.",
+    "ctaLabel": "Explore the Rate Formula",
+    "officialName": "Ramp-Up Rate Formula"
+  },
+  "profile-to-profit-group-practice-edition": {
+    "title": "You Hired a Team. Why Are Clients Still Asking for You?",
+    "description": "Help prospective clients recognize your team's expertise without personally rewriting every clinician's profile.",
+    "ctaLabel": "Get the Group Practice Edition — $97",
+    "officialName": "From Profile to Profit — Group Practice Edition"
+  },
+  "provider-partnership-guide": {
+    "title": "Become the Therapist They Refer To",
+    "description": "Know what to say when reaching out to physicians, specialists and other potential referral partners.",
+    "ctaLabel": "Get the Guide",
+    "officialName": "Provider Partnership Guide"
+  }
+};
+
+for (const section of avatarSections) {
+  for (const card of [...section.cards, ...(section.paid?.cards ?? [])]) {
+    const copy = approvedCardCopy[card.id];
+    if (copy) Object.assign(card, copy);
+  }
+}
 
 /**
  * Sustain It's "What Does Your Practice Need Right Now?" block (Yvette, 16 Dec
