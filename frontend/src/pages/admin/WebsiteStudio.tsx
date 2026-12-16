@@ -22,7 +22,6 @@ import {
   PageHeader,
   Skeleton,
 } from "./ui/primitives";
-import { humanizeKey } from "./ui/friendly";
 import { useConfirm } from "./ui/Dialog";
 import { PageSettingsEditor, type PageSummary } from "./PagesAdmin";
 import { WebsiteBuilderPanel } from "./WebsiteDrafts";
