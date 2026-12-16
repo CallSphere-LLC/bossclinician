@@ -351,7 +351,15 @@ export function BoardroomApplication() {
             >
               <legend>{formStep.legend}</legend>
               {formStep.fields.map((field) => (
-                <Question key={field.key} field={field} groupId={`${idBase}-${field.key}`} />
+                <div key={field.key} className="br-application-question">
+                  {field.key === "payment_preference" && (
+                    <div className="br-investment-intro">
+                      <h4>Your Investment &amp; Commitment</h4>
+                      <p>The Boss Clinician Boardroom is a 12-month strategic advisory and mastermind experience for mental health practice owners who are ready to make intentional decisions about growth, leadership and profitability.</p>
+                    </div>
+                  )}
+                  <Question field={field} groupId={`${idBase}-${field.key}`} />
+                </div>
               ))}
             </fieldset>
           ))}

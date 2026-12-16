@@ -11,7 +11,6 @@ import starterHtml from "@/content/starter/source.html?raw";
 import "@/content/doctor/source.css";
 import "@/content/protection/source.css";
 import "@/content/profile/source.css";
-import "@/content/starter/source.css";
 
 /**
  * `sourceAmountCents` is the price the captured page was written for. Lines

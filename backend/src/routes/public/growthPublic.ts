@@ -1081,6 +1081,22 @@ growthPublicRouter.post(
       confirmationRequired = outcome.sent;
     }
 
+    if (form.slug === "boardroom-application" && email) {
+      const message = String(form.success_message);
+      void afterSubmission("Boardroom application acknowledgment", async () => {
+        const outcome = await sendMail({
+          to: email,
+          subject: "Thank you for applying to The Boss Clinician Boardroom",
+          text: message,
+          html: renderMarkdown(message),
+          topic: "boardroom_application_acknowledgment",
+          sourceId: submissionId,
+          contactId,
+        });
+        if (!outcome.sent) throw new Error(outcome.error);
+      });
+    }
+
     if (form.create_lead && email) {
       await afterSubmission(`the lead for ${form.slug}`, async () => {
         const lead = await pool.query<{ id: number }>(

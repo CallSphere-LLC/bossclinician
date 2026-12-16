@@ -5,7 +5,15 @@ import { Seo } from "@/components/Seo";
 import { BoardroomApplication } from "@/components/boardroom/BoardroomApplication";
 import { boardroom as b, type BoardroomPhoto } from "@/content/boardroom";
 import { useHashScroll } from "@/hooks/useHashScroll";
+import heroHtml from "@/content/boardroom-sections/hero.html?raw";
+import nextHireHtml from "@/content/boardroom-sections/next-hire.html?raw";
+import practiceStructureHtml from "@/content/boardroom-sections/practice-structure.html?raw";
+import threeDecisionCardsHtml from "@/content/boardroom-sections/three-decision-cards.html?raw";
+import ceoDashboardHtml from "@/content/boardroom-sections/ceo-dashboard.html?raw";
+import membershipAndResourceHubHtml from "@/content/boardroom-sections/membership-and-resource-hub.html?raw";
+import ceoCouncilHtml from "@/content/boardroom-sections/ceo-council.html?raw";
 import "./boardroom.css";
+import "./boardroom-updates.css";
 
 /**
  * Reveal-on-scroll, her page's one piece of motion, without costing the server
@@ -132,30 +140,7 @@ export default function Boardroom() {
         </div>
       </nav>
 
-      <section id="the-boardroom" className="br-hero">
-        <div className="br-hero-copy br-reveal">
-          <h1>
-            {b.hero.titleLead}
-            <br />
-            <em>{b.hero.titleAccent}</em>
-          </h1>
-          <p className="br-hero-tag">{b.hero.tag}</p>
-          <p className="br-hero-intro">{b.hero.intro}</p>
-          <p>Your decisions now affect more than your own schedule.</p>
-          <p>They affect payroll, profitability, team capacity, compensation, systems, culture, and the people depending on you to lead.</p>
-          <a className="br-button" href="#apply">
-            {b.hero.cta}
-          </a>
-          <span className="br-seat-note">{b.hero.seatNote}</span>
-        </div>
-        <div className="br-hero-portrait br-reveal">
-          <Photo photo={b.hero.photo} eager />
-          <div className="br-portrait-caption">
-            <strong>{b.hero.caption.name}</strong>
-            <span>{b.hero.caption.role}</span>
-          </div>
-        </div>
-      </section>
+      <div dangerouslySetInnerHTML={{ __html: heroHtml }} />
 
       <section className="br-section br-dark" aria-labelledby="br-overview-title">
         <h2 id="br-overview-title" className="br-overview-title">Inside The Boardroom</h2>
@@ -170,15 +155,7 @@ export default function Boardroom() {
         />
       </section>
 
-      <section className="br-statement br-section br-reveal">
-        <p className="br-eyebrow br-gold">{b.statement.eyebrow}</p>
-        <h2>
-          {b.statement.title}
-          <br />
-          <em>{b.statement.titleAccent}</em>
-        </h2>
-        <p>{b.statement.body}</p>
-      </section>
+      <div dangerouslySetInnerHTML={{ __html: nextHireHtml }} />
 
       <section className="br-section br-dark">
         <div className="br-split br-reveal">
@@ -200,33 +177,9 @@ export default function Boardroom() {
         </p>
       </section>
 
-      <section className="br-section">
-        <div className="br-section-heading br-reveal">
-          <p className="br-eyebrow br-gold">{b.focus.eyebrow}</p>
-          <h2>{b.focus.title}</h2>
-        </div>
-        <div className="br-focus-grid br-reveal">
-          {b.focus.cards.map((card) => (
-            <article key={card.number}>
-              <span>{card.number}</span>
-              <h3>{card.title}</h3>
-              <p>{card.body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+      <div dangerouslySetInnerHTML={{ __html: practiceStructureHtml }} />
 
-      <section className="br-section br-dark">
-        <div className="br-section-heading br-reveal">
-          <h2>Bigger Is Not Automatically Better.</h2>
-          <p>The goal of The Boardroom is not to help you build the largest team possible.</p>
-          <p>It is to help you make sure the practice gets better as it gets bigger.</p>
-        </div>
-        <div className="br-focus-grid br-reveal">
-          {["the numbers behind hiring", "fully loaded clinician cost", "compensation", "profitability", "utilization", "leadership", "accountability", "systems", "delegation", "owner dependence"].map((item) => <article key={item}><h3>{item}</h3></article>)}
-        </div>
-        <p className="br-center-callout br-reveal">You Don’t Need More Numbers.<br /><em>You Need to Know What Decision the Numbers Are Asking You to Make.</em></p>
-      </section>
+      <div dangerouslySetInnerHTML={{ __html: threeDecisionCardsHtml }} />
 
       <section className="br-pathways br-section">
         <div className="br-section-heading br-reveal">
@@ -251,45 +204,10 @@ export default function Boardroom() {
         </div>
       </section>
 
-      <section id="inside" className="br-inside br-section br-dark">
-        <div className="br-inside-media br-reveal">
-          <Photo photo={b.inside.photo} />
-        </div>
-        <div className="br-inside-copy br-reveal">
-          <p className="br-eyebrow">{b.inside.eyebrow}</p>
-          <h2>{b.inside.title}</h2>
-          <div className="br-accordion">
-            {b.inside.items.map((item, index) => (
-              // Native <details>: keyboard, screen readers and find-in-page all
-              // work without a line of script, and the first starts open as it
-              // did on her page.
-              <details key={item.title} open={index === 0}>
-                <summary>{item.title}</summary>
-                <p>{item.body}</p>
-              </details>
-            ))}
-          </div>
-          <p>{b.inside.notIncluded}</p>
-        </div>
-      </section>
+      <div dangerouslySetInnerHTML={{ __html: ceoDashboardHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: membershipAndResourceHubHtml }} />
 
-      <section className="br-council br-section">
-        <div className="br-council-wrap">
-          <div className="br-council-mark br-reveal" aria-hidden="true">
-            <span>
-              {b.council.mark[0]}
-              <br />
-              {b.council.mark[1]}
-            </span>
-          </div>
-          <div className="br-council-copy br-reveal">
-            <p className="br-eyebrow br-gold">{b.council.eyebrow}</p>
-            <h2>{b.council.title}</h2>
-            <p>{b.council.body}</p>
-            <span className="br-council-promise">{b.council.promise}</span>
-          </div>
-        </div>
-      </section>
+      <div dangerouslySetInnerHTML={{ __html: ceoCouncilHtml }} />
 
       <section className="br-story br-section">
         <div className="br-story-photo br-reveal">

@@ -187,6 +187,7 @@ export default function CourseDetail({ slugOverride }: { slugOverride?: string }
   );
   const timed = timedOffer(course.offers);
 
+  const starterSuite = course.slug === "private-practice-starter-suite";
   const schemaInput = {
     title: course.title,
     description: course.description || course.subtitle,
@@ -200,8 +201,10 @@ export default function CourseDetail({ slugOverride }: { slugOverride?: string }
   return (
     <>
       <Seo
-        title={`${course.title} · Boss Clinician`}
-        description={course.description || course.subtitle}
+        title={starterSuite ? "Private Practice Starter Course for Therapists | Boss Clinician" : `${course.title} · Boss Clinician`}
+        description={starterSuite
+          ? "Learn how to prepare for a mental health private practice with three self-paced lessons, worksheets and startup resources."
+          : course.description || course.subtitle}
         image={course.image}
         jsonLd={[
           courseNode(origin, schemaInput),

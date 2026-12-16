@@ -282,20 +282,15 @@ const APPLICATION_STEPS: readonly ApplicationStep[] = [
         options: ["Instagram/Facebook", "Email", "Either"],
       },
       {
-        key: "payment_preference",
-        label: "If invited to join, which payment options would you consider?",
-        type: "checkboxes",
-        required: true,
-        hint: SELECT_ALL,
-        groupError: "Choose at least one payment option.",
-        // No dollar figures on the public page (owner brief, 1 Nov 2026): the member's
-        // price is in their private invitation. Migration 189 writes the same strings
-        // to the form row the server validates replies against.
-        options: [
-          "Pay in full",
-          "Quarterly installments",
-          "I'd like to discuss the options before deciding",
-        ],
+        "key": "payment_preference",
+        "label": "If invited to join The Boardroom, which investment option are you prepared to move forward with?",
+        "type": "select",
+        "required": true,
+        "options": [
+          "$18,000 USD — Pay in full.",
+          "Four quarterly payments of $5,000 USD — $20,000 total.",
+          "I'm interested, but not financially ready to invest."
+        ]
       },
       {
         key: "hesitation",
@@ -311,6 +306,12 @@ const APPLICATION_STEPS: readonly ApplicationStep[] = [
           "I understand The Boardroom is a 12-month commitment, and I am willing to review my actual numbers, make decisions, and participate honestly in a small peer room.",
         type: "checkbox",
         required: true,
+      },
+      {
+        "key": "application_acknowledgment",
+        "label": "I understand that The Boardroom is a 12-month commitment and that submitting this application does not guarantee acceptance or obligate me to make a payment.",
+        "type": "checkbox",
+        "required": true
       },
     ],
   },
@@ -596,9 +597,9 @@ export const boardroom = {
      * and it promises no reply time, because she never named one.
      */
     success: {
-      title: "Thank you.",
+      title: "Thank you for applying to The Boss Clinician Boardroom.",
       fallback:
-        "Your application is in. I personally review each application, and I'll follow up with you the way you asked me to. You already built something worth protecting.",
+        "Your application has been received and will be personally reviewed by Yvette Howard. If your business goals and current stage of ownership align with the Boardroom experience, you will receive an invitation with your next steps for enrollment. If additional information is needed, we will contact you through your preferred communication method. Submitting an application does not guarantee acceptance or require an investment at this stage.",
     },
     failure: `Your application didn't go through. Please try again in a moment, or email ${BOARDROOM_FALLBACK_EMAIL} and I'll take it from there.`,
     steps: APPLICATION_STEPS,

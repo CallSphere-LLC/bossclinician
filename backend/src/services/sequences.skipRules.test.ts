@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   bodyMd: "Hey {{first_name}}," as string,
   nextEmail: { position: 3, delay_minutes: 2880 } as { position: number; delay_minutes: number } | null,
   ownsRows: [] as Array<{ offer_id: number }>,
+  courseRows: [] as Array<{ course_id: number }>,
   formRows: [] as Array<{ form_id: number }>,
   sendEmail: vi.fn(),
   publishDomainEvent: vi.fn(),
@@ -82,6 +83,7 @@ function answer(sql: string, params: unknown[]) {
       rowCount: 1,
     };
   }
+  if (text.includes("SELECT c.id AS course_id")) return { rows: state.courseRows, rowCount: state.courseRows.length };
   if (text.includes("FROM access_grants")) return { rows: state.ownsRows, rowCount: state.ownsRows.length };
   if (text.includes("FROM form_submissions")) return { rows: state.formRows, rowCount: state.formRows.length };
   if (text.includes("FROM contact_tags")) return { rows: [], rowCount: 0 };
@@ -181,6 +183,7 @@ describe("sendDueEmail with skip rules", () => {
     state.previewText = "";
     state.nextEmail = { position: 3, delay_minutes: 2880 };
     state.ownsRows = [];
+    state.courseRows = [];
     state.formRows = [];
     state.sendEmail.mockReset();
     state.sendEmail.mockResolvedValue({ messageId: 1, outcome: "sent", providerMessageId: "x", suppressedReason: "" });
@@ -214,6 +217,19 @@ describe("sendDueEmail with skip rules", () => {
     expect(state.sendEmail).not.toHaveBeenCalled();
     // Owning the offer is checked first; the form list is empty and not queried.
     expect(state.queries.some((q) => /FROM form_submissions/.test(q.sql))).toBe(false);
+  });
+
+  it("skips a Starter Suite promotion when access came from a manual grant", async () => {
+    state.skipRules = { ownsOfferIds: [20], ownsCourseIds: [5] };
+    state.courseRows = [{ course_id: 5 }];
+
+    const result = await sendDueEmail(77, now);
+
+    expect(result).toMatchObject({ outcome: "skipped", detail: "email 2 skipped: owns course 5" });
+    expect(state.sendEmail).not.toHaveBeenCalled();
+    const courseQuery = state.queries.find(({ sql }) => sql.includes("SELECT c.id AS course_id"));
+    expect(courseQuery?.params).toEqual([[5], 9, "Reader@Example.com"]);
+    expect(courseQuery?.sql).toContain("g.status = 'active'");
   });
 
   it("finishes the run when the skipped email was the last one", async () => {
