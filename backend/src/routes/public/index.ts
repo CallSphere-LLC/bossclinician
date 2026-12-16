@@ -34,6 +34,7 @@ import { retreatsPublicRouter } from "./retreatsPublic";
 import { countdownRouter } from "./countdown";
 import { practiceFreedomAuditRouter } from "./practiceFreedomAudit";
 import { practiceFreedomScorecardRouter } from "./practiceFreedomScorecard";
+import { linkInBioRouter } from "./linkInBio";
 import { trafficBeaconRouter } from "./trafficBeacon";
 
 export const publicRouter = Router();
@@ -45,6 +46,8 @@ publicRouter.use(pagesRouter);
 publicRouter.use(blogRouter);
 publicRouter.use(coursesRouter);
 publicRouter.use(testimonialsRouter);
+// /link-in-bio v2 buttons (migration 291).
+publicRouter.use(linkInBioRouter);
 publicRouter.use(resourcesRouter);
 publicRouter.use(settingsRouter);
 publicRouter.use(leadsRouter);

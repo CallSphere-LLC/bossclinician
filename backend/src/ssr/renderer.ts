@@ -50,6 +50,7 @@ interface SsrBundle {
     loungePricing(): string;
     retreatDetail(slug: string): string;
     upcomingRetreats(): string;
+    linkInBio?(preview: boolean): string;
   };
 }
 

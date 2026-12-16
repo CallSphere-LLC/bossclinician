@@ -33,3 +33,53 @@ describe("approved link-in-bio handoff", () => {
   expect(html).not.toContain("Developer notes");expect(html).not.toContain("During a campaign");expect(html).not.toContain("Start Here");
  });
 });
+
+describe("link-in-bio v2 (migration 291)", () => {
+  const headline = "Build a private practice that gives you the power to decide how much you earn, when you work, and how you live.";
+  const buttons = [
+    { id: 1, key: "lounge", label: "The Boss Clinician Lounge", description: "Lounge line", url: "/lounge", featured: true },
+    { id: 2, key: "bali-retreat", label: "FlourisHealer Bali Retreat", description: "Bali line", url: "/retreats", featured: true },
+    { id: 4, key: "masterclass", label: "FREE: Practice Freedom Masterclass", description: "", url: "/freedom-masterclass", featured: false },
+    { id: 5, key: "club", label: "The Boss Clinician Club", description: "", url: "/club", featured: false },
+    { id: 6, key: "boardroom", label: "The Boardroom", description: "", url: "/boardroom", featured: false },
+    { id: 7, key: "business-tools", label: "Shop Business Tools", description: "", url: "/business-essentials", featured: false },
+    { id: 8, key: "free-resources", label: "Explore Free Resources", description: "", url: "/resource-hub", featured: false },
+  ];
+  function renderAt(location: string, data: Record<string, unknown>) {
+    const head: HeadDescriptor[] = [];
+    const html = renderToString(<SsrProvider runtime={{ payload: { origin: "https://example.com", indexable: true, data }, headSink: head }}><StaticRouter location={location}><LinkInBio /></StaticRouter></SsrProvider>);
+    return { html, head };
+  }
+
+  it("renders the new design at ?preview=v2, noindex, buttons in order with tracking", () => {
+    const { html, head } = renderAt("/link-in-bio?preview=v2", { "link-in-bio:preview": { published: false, v2: { headline, buttons } } });
+    expect(html).toContain(headline);
+    expect(html).toContain("@bossclinician");
+    expect(html).toContain("/images/link-in-bio/yvette.webp");
+    let previous = -1;
+    for (const b of buttons) {
+      const index = html.indexOf(`href="${b.url}"`);
+      expect(index).toBeGreaterThan(previous);
+      previous = index;
+      expect(html).toContain(`data-track="link-in-bio:${b.key}:${b.label}"`);
+    }
+    expect(html).not.toContain("Practice Freedom Scorecard");
+    expect(html.match(/lib-v2-btn lib-v2-btn--featured/g)).toHaveLength(2);
+    for (const gone of ["Kristan L., LCSW", "while working in dialysis", "Doctoral Candidate", "What are you working on right now?"]) expect(html).not.toContain(gone);
+    for (const href of ["https://instagram.com/bossclinician", "/privacy-policy", "/terms-of-use", "/financial-disclaimer", "/disclaimer"]) expect(html).toContain(`href="${href}"`);
+    expect(head.at(-1)?.noindex).toBe(true);
+  });
+
+  it("keeps the classic page live while unpublished", () => {
+    const { html } = renderAt("/link-in-bio", { "link-in-bio:live": { published: false, v2: null } });
+    expect(html).toContain("you can actually stay in.");
+    expect(html).not.toContain("lib-v2");
+  });
+
+  it("serves the new design on the live address once published, indexable", () => {
+    const { html, head } = renderAt("/link-in-bio", { "link-in-bio:live": { published: true, v2: { headline, buttons } } });
+    expect(html).toContain(headline);
+    expect(html).not.toContain("you can actually stay in.");
+    expect(head.at(-1)?.noindex).toBeFalsy();
+  });
+});
