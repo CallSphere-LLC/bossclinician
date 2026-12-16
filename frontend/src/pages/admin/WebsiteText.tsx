@@ -131,7 +131,7 @@ function PageEditor({ pageKey }: { pageKey: string }) {
   const [fields, setFields] = useState<SiteTextField[] | null>(null);
   const [state, setState] = useState<SiteTextPageState | null>(null);
   const [values, setValues] = useState<Values>({});
-  const [stale, setStale] = useState<string[]>([]);
+  const [stale, setStale] = useState<{ key: string; base: string; value: string }[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"" | "save" | "publish" | "restore">("");
   const [selected, setSelected] = useState<string | null>(null);
@@ -150,11 +150,11 @@ function PageEditor({ pageKey }: { pageKey: string }) {
       setState(pageState);
       const byKey = new Map(loaded.fields.map((field) => [field.key, field]));
       const next: Values = {};
-      const missing: string[] = [];
+      const missing: { key: string; base: string; value: string }[] = [];
       for (const [key, override] of Object.entries(pageState.draft.overrides)) {
         const field = byKey.get(key);
         if (field && field.original === override.base) next[key] = override.value;
-        else missing.push(key);
+        else missing.push({ key, base: override.base, value: override.value });
       }
       setValues(next);
       setStale(missing);
@@ -166,6 +166,7 @@ function PageEditor({ pageKey }: { pageKey: string }) {
   useEffect(() => { void load(); }, [load]);
 
   const overrides = useMemo(() => (fields ? toOverrides(fields, values) : {}), [fields, values]);
+  const valueOf = useCallback((field: SiteTextField) => values[field.key] ?? field.original, [values]);
   const savedJson = useMemo(() => {
     if (!state || !fields) return "";
     const known = new Set(fields.map((field) => field.key));
@@ -204,7 +205,6 @@ function PageEditor({ pageKey }: { pageKey: string }) {
     );
   }
 
-  const valueOf = (field: SiteTextField) => values[field.key] ?? field.original;
 
   const save = async (): Promise<SiteTextPageState | null> => {
     if (!state) return null;
@@ -256,6 +256,25 @@ function PageEditor({ pageKey }: { pageKey: string }) {
       await siteTextApi.restore(page.key, id);
       await load();
       toast.success("Done. That version is live again.");
+    } catch (err) {
+      toast.error(siteTextErrorMessage(err));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const restoreOriginal = async () => {
+    const ok = await confirm({
+      title: "Put back the original words?",
+      description: "Every change you made to this page comes off the website. Your versions stay in the history, so you can put them back later.",
+      confirmLabel: "Put the original back",
+    });
+    if (!ok) return;
+    setBusy("restore");
+    try {
+      await siteTextApi.restore(page.key, "original");
+      await load();
+      toast.success("Done. The page shows its original words again.");
     } catch (err) {
       toast.error(siteTextErrorMessage(err));
     } finally {
@@ -338,6 +357,13 @@ function PageEditor({ pageKey }: { pageKey: string }) {
           {stale.length === 1 ? "One earlier change no longer matches" : `${stale.length} earlier changes no longer match`} the
           page, because the original words were updated on the site since. They are not shown on the website. Saving
           removes them; re-type the change if you still want it.
+          <ul className="mt-2 space-y-1.5">
+            {stale.map((item) => (
+              <li key={item.key} className="break-words">
+                <span className="text-ink">“{item.value}”</span> (was “{item.base}”)
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {showHistory && state && (
@@ -369,6 +395,14 @@ function PageEditor({ pageKey }: { pageKey: string }) {
                   </li>
                 );
               })}
+              {canPublish && state.history.length > 0 && state.history[0].changeCount > 0 && (
+                <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                  <span className="text-ink">The original words<span className="text-ink-soft"> · as the website was built, with none of your changes</span></span>
+                  <Button variant="secondary" size="sm" disabled={busy !== ""} onClick={() => void restoreOriginal()}>
+                    <RotateCcw aria-hidden /> Put the original words back
+                  </Button>
+                </li>
+              )}
             </ul>
           )}
         </Card>
@@ -484,19 +518,25 @@ function Preview({
     return best?.key ?? null;
   }, [textFields, valueOf]);
 
-  // Mark the chosen field's words in the preview.
+  // Mark the chosen field's words in the preview. The preview frame scrolls
+  // to them only when she picks a different field, never while she types.
+  const lastScrolled = useRef<string | null>(null);
   useEffect(() => {
     const root = frame.current;
     if (!root) return;
-    root.querySelectorAll(".wt-selected").forEach((node) => node.classList.remove("wt-selected"));
-    const field = fields.find((item) => item.key === selected);
-    if (!field || field.kind === "link") return;
-    const wanted = normalize(valueOf(field));
     const timer = setTimeout(() => {
-      const match = Array.from(root.querySelectorAll(PICKABLE)).find((node) => normalize(node.textContent ?? "") === wanted);
-      if (match) {
-        match.classList.add("wt-selected");
-        match.scrollIntoView({ block: "center", behavior: "smooth" });
+      root.querySelectorAll(".wt-selected").forEach((node) => node.classList.remove("wt-selected"));
+      const field = fields.find((item) => item.key === selected);
+      if (!field || field.kind === "link") return;
+      const wanted = normalize(valueOf(field));
+      const match = Array.from(root.querySelectorAll<HTMLElement>(PICKABLE))
+        .find((node) => normalize(node.textContent ?? "") === wanted);
+      if (!match) return;
+      match.classList.add("wt-selected");
+      if (lastScrolled.current !== selected) {
+        lastScrolled.current = selected;
+        const offset = match.getBoundingClientRect().top - root.getBoundingClientRect().top;
+        root.scrollTo({ top: root.scrollTop + offset - root.clientHeight / 3, behavior: "smooth" });
       }
     }, 60);
     return () => clearTimeout(timer);
@@ -520,7 +560,7 @@ function Preview({
         }}
         onSubmitCapture={(event) => event.preventDefault()}
       >
-        <PreviewBoundary key={renderKey}>
+        <PreviewBoundary>
           <Suspense fallback={<Skeleton className="m-6 h-[60vh]" />}>
             {page.builderPage
               ? <PublishedWebsite page={page.builderPage}><PageComponent /></PublishedWebsite>

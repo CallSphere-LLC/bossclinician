@@ -77,6 +77,11 @@ export function isSafeLink(value: string): boolean {
   return /^(https:\/\/[^/\\]+|mailto:[^\s]+@[^\s]+|tel:\+?[0-9().\- ]+)/i.test(href);
 }
 
+/** An original value that is an address rather than words, whatever its key. */
+export function looksLikeLink(value: string): boolean {
+  return /^(\/|#|https?:\/\/|mailto:|tel:)\S*$/i.test(value.trim());
+}
+
 export function isLinkLocator(locator: string): boolean {
   return /(^|[.:-])(href|url|link|to|destination)$/i.test(locator) || /(Href|Url|Link)$/.test(locator);
 }
@@ -116,6 +121,8 @@ const SKIP_KEYS = new Set([
   "srcset", "mime", "embed", "embedUrl", "vimeo", "youtube", "wistia", "posterSrc", "thumbnail", "avatar",
   "logo", "slot", "testId", "hash", "position", "objectPosition", "align", "layout",
 ]);
+/** Key endings that name a setting the code switches on, not words. */
+const SKIP_KEY_PATTERN = /(accent|tone|surface|theme|variant|appearance|placement|release|status|mode|style|layout|kind|type|id|slug|key|route|path|src|icon|color|colour)$/i;
 const UNSAFE_SEGMENTS = new Set(["__proto__", "prototype", "constructor"]);
 const PARAGRAPH_HINT = /(body|description|paragraph|paragraphs|lede|intro|outro|text|copy|quote|answer|summary|detail|details|note|closing|story|bio|banner|subtitle|sub)$/i;
 
@@ -206,7 +213,7 @@ export function listObjectFields(
     if (typeof node === "string") {
       const last = path[path.length - 1];
       const locator = path.join(".");
-      const link = typeof last === "string" && isLinkLocator(last);
+      const link = (typeof last === "string" && isLinkLocator(last)) || looksLikeLink(node);
       if (link ? !isSafeLink(node) : !hasWords(node) || looksLikeAsset(node)) return;
       const top = path.length > 1 || Array.isArray(root) ? String(path[0]) : "general";
       const paragraph = node.length > 90 || (typeof last === "string" && PARAGRAPH_HINT.test(last))
@@ -228,7 +235,7 @@ export function listObjectFields(
     }
     if (node && typeof node === "object") {
       for (const [key, value] of Object.entries(node)) {
-        if (SKIP_KEYS.has(key) || UNSAFE_SEGMENTS.has(key)) continue;
+        if (SKIP_KEYS.has(key) || UNSAFE_SEGMENTS.has(key) || SKIP_KEY_PATTERN.test(key)) continue;
         walk(value, [...path, key], depth + 1);
       }
     }
@@ -304,7 +311,7 @@ export function applyObjectOverrides(
       stale.push(`${source}::${locator}`);
       continue;
     }
-    const link = isLinkLocator(String(path[path.length - 1]));
+    const link = isLinkLocator(String(path[path.length - 1])) || looksLikeLink(original);
     const value = cleanText(override.value);
     if (link && !isSafeLink(value)) continue;
     writePath(root, path, value);
@@ -344,15 +351,19 @@ export function escapeHtmlText(text: string): string {
 }
 
 function escapeAttribute(text: string): string {
-  return escapeHtmlText(text).replace(/"/g, "&quot;");
+  return escapeHtmlText(text).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 function sectionTitle(element: Element): string {
-  const label = element.attribs?.["aria-label"] || element.attribs?.["data-section"] || element.attribs?.id || "";
-  if (label) return humanizeLocator(label.replace(/[-_]+/g, " "));
+  const clip = (text: string) => (text.length > 60 ? text.slice(0, 57) + "…" : text);
+  const label = element.attribs?.["aria-label"] || element.attribs?.["data-section"] || "";
+  if (label) return clip(decodeEntities(label));
+  // Her headings name a section better than a developer's id ("s3") does.
   const heading = findFirst(element, (node) => /^h[1-6]$/.test(node.name));
-  const text = heading ? textOf(heading).replace(/\s+/g, " ").trim() : "";
-  return text ? (text.length > 60 ? text.slice(0, 57) + "…" : text) : "";
+  const text = heading ? decodeEntities(textOf(heading)).replace(/\s+/g, " ").trim() : "";
+  if (text) return clip(text);
+  const id = element.attribs?.id ?? "";
+  return id.length > 3 ? humanizeLocator(id.replace(/[-_]+/g, " ")) : "";
 }
 
 function findFirst(element: Element, test: (node: Element) => boolean): Element | null {

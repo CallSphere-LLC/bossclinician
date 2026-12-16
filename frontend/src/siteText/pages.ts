@@ -155,7 +155,9 @@ export async function loadPageFields(page: SiteTextPage): Promise<PageFields> {
   let placement: "before" | "after" | "replace" | undefined;
 
   if (page.builderPage) {
-    const document = await getWebsitePublication(page.builderPage).catch(() => null);
+    // Not caught: a failed read must stop the editor, not pass for "no builder
+    // page" — that would make her builder edits look stale and drop them.
+    const document = await getWebsitePublication(page.builderPage);
     if (document) {
       placement = document.placement ?? "after";
       replacedByBuilder = placement === "replace";

@@ -64,7 +64,7 @@ export const siteTextApi = {
   discard: (key: string) => call<SiteTextPageState>(page(key), { method: "DELETE" }),
   publish: (key: string, revision: number) =>
     call<SiteTextPageState>(page(key) + "/publish", { method: "POST", body: JSON.stringify({ revision }) }),
-  restore: (key: string, versionId: number) =>
+  restore: (key: string, versionId: number | "original") =>
     call<SiteTextPageState>(`${page(key)}/restore/${versionId}`, { method: "POST", body: "{}" }),
 };
 

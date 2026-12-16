@@ -19,7 +19,8 @@ import {
  *   GET    /:page                  the working copy, the live copy, the history
  *   PUT    /:page                  save the working copy (never touches the site)
  *   POST   /:page/publish          put the working copy live
- *   POST   /:page/restore/:id      put an earlier version live again ("undo")
+ *   POST   /:page/restore/:id      put an earlier version live again ("undo");
+ *                                   `original` puts back the words the site shipped with
  *   DELETE /:page                  throw the working copy away
  *
  * Mounted behind requireAuth + moduleGate("website"); going live additionally
@@ -173,12 +174,16 @@ siteTextAdminRouter.post(
   requirePermission("website.publish"),
   asyncHandler(async (req, res) => {
     const page = pageParam(req.params.page);
+    // "original" puts back the words the site ships with: a version with no edits.
+    const original = req.params.versionId === "original";
     const versionId = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).safeParse(req.params.versionId);
-    if (!versionId.success) throw badRequest("Unknown version");
-    const source = await pool.query(
-      "SELECT overrides FROM site_text_versions WHERE page_key = $1 AND id = $2",
-      [page, versionId.data],
-    );
+    if (!original && !versionId.success) throw badRequest("Unknown version");
+    const source = original
+      ? { rows: [{ overrides: {} }] }
+      : await pool.query(
+        "SELECT overrides FROM site_text_versions WHERE page_key = $1 AND id = $2",
+        [page, versionId.data],
+      );
     if (!source.rows[0]) throw notFound("That version no longer exists.");
     const checked = validateOverrides(source.rows[0].overrides);
     if (!checked.ok) throw badRequest(checked.error);
@@ -190,7 +195,7 @@ siteTextAdminRouter.post(
     await pool.query(
       `INSERT INTO site_text_versions (page_key, overrides, change_count, published_by, restored_from)
        VALUES ($1, $2::jsonb, $3, $4, $5)`,
-      [page, json, countChanges(checked.overrides), adminEmail(req), versionId.data],
+      [page, json, countChanges(checked.overrides), adminEmail(req), original ? null : versionId.data],
     );
     // The working copy follows the restore, so the next edit starts from what is live.
     await pool.query(

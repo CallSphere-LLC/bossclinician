@@ -71,6 +71,23 @@ export function isLinkKey(key: string): boolean {
     || /^href[0-9a-f]{8}-\d+$/.test(locator);
 }
 
+/** An original value that is an address rather than words. */
+export function looksLikeLink(value: string): boolean {
+  return /^(\/|#|https?:\/\/|mailto:|tel:)\S*$/i.test(value.trim());
+}
+
+/**
+ * The dollar amounts in a piece of text, sorted. Prices shown on the site must
+ * match what checkout charges, so Website text may reword around a price but
+ * never change one: that stays with the offer and the page builder, which
+ * check it against checkout.
+ */
+export function dollarAmounts(text: string): string[] {
+  return [...text.matchAll(/\$\s*(\d[\d,]*(?:\.\d{1,2})?)/g)]
+    .map((match) => String(Number(match[1].replace(/,/g, ""))))
+    .sort();
+}
+
 export type ValidationResult =
   | { ok: true; overrides: SiteTextOverrides }
   | { ok: false; error: string };
@@ -105,14 +122,21 @@ export function validateOverrides(input: unknown): ValidationResult {
       return { ok: false, error: `Each piece of text can be at most ${MAX_TEXT_LENGTH} characters.` };
     }
     const cleaned = cleanText(value);
-    if (isLinkKey(key) && !isSafeLink(cleaned)) {
+    const link = isLinkKey(key) || looksLikeLink(base);
+    if (link && !isSafeLink(cleaned)) {
       return {
         ok: false,
         error: "A button link must be a page on your site (like /apply), a full https:// address, an email (mailto:) or a phone number (tel:).",
       };
     }
-    if (!cleaned.trim() && !isLinkKey(key)) {
+    if (!cleaned.trim() && !link) {
       return { ok: false, error: "A piece of text can't be left empty. Use “Put back the original” instead." };
+    }
+    if (dollarAmounts(cleaned).join("|") !== dollarAmounts(base).join("|")) {
+      return {
+        ok: false,
+        error: "Prices can't be changed here, because they must match what checkout charges. Keep the same $ amounts, or change the price on the offer.",
+      };
     }
     if (cleaned === base) continue;
     overrides[key] = { value: cleaned, base: cleanText(base) };

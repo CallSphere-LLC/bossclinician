@@ -2,6 +2,7 @@ import {
   applyHtmlOverrides,
   cleanText,
   isSafeLink,
+  looksLikeLink,
   applyObjectOverrides,
   overridesFor,
   snapshotStrings,
@@ -130,7 +131,7 @@ export function siteTextDocument<T extends { sections: BuilderSection[] }>(
       const override = mine.get(field);
       if (!override || override.base !== section[field]) continue;
       const value = cleanText(override.value);
-      if (field === "destination" && !isSafeLink(value)) continue;
+      if ((field === "destination" || looksLikeLink(section[field])) && !isSafeLink(value)) continue;
       next = { ...next, [field]: value };
     }
     if (next !== section) changed = true;

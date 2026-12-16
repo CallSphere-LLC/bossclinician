@@ -25,6 +25,16 @@ describe("validateOverrides", () => {
     expect(validateOverrides({ "club::hero.title": { value: "   ", base: "Old" } }).ok).toBe(false);
   });
 
+  it("never lets a price change", () => {
+    expect(validateOverrides({ "club::pricing.0": { value: "Now $97 only", base: "Enroll for $997" } }).ok).toBe(false);
+    expect(validateOverrides({ "club::pricing.0": { value: "Join for $997 today", base: "Enroll for $997" } }).ok).toBe(true);
+    expect(validateOverrides({ "club::x.y": { value: "Free!", base: "$1,000 value" } }).ok).toBe(false);
+  });
+
+  it("treats an address as a link even under a plain key", () => {
+    expect(validateOverrides({ "club::hero.join": { value: "javascript:x", base: "/club/checkout" } }).ok).toBe(false);
+  });
+
   it("caps text length", () => {
     expect(validateOverrides({ "club::hero.title": { value: "x".repeat(6001), base: "Old" } }).ok).toBe(false);
   });
