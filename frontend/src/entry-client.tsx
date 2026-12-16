@@ -7,8 +7,7 @@ import { BrowserRouter } from "react-router";
 import App from "./App";
 import { enableEntrances } from "./hooks/useEntranceMotion";
 import { SSR_PAYLOAD_ID, SsrProvider, type SsrPayload, type SsrRuntime } from "./ssr/context";
-import { preloadPublicRoute } from "./ssr/preload";
-import { isAdminUiPath } from "./lib/hostAccess";
+import { isPublicRoute, preloadPublicRoute } from "./ssr/preload";
 import { applySiteText, SITE_TEXT_SSR_KEY } from "./siteText/runtime";
 import "./index.css";
 import "./content/starter/source.css";
@@ -98,8 +97,9 @@ if (isUnavailableUi(window.location.origin)) {
       headSink: null,
     }),
   );
-  if (isAdminUiPath(window.location.pathname)) {
-    // The admin applies her drafts itself, inside its preview.
+  if (!isPublicRoute(window.location.pathname)) {
+    // The member app and the admin carry no marketing copy to wait for (the
+    // admin applies her drafts itself, inside its preview).
     start();
   } else {
     // A public page the server did not render (or could not): fetch the
@@ -108,8 +108,9 @@ if (isUnavailableUi(window.location.origin)) {
     let started = false;
     const once = () => { if (!started) { started = true; start(); } };
     setTimeout(once, 1500);
-    fetch(((import.meta.env.VITE_API_BASE as string | undefined) ?? "/api") + "/site-text", { credentials: "omit" })
-      .then((res) => (res.ok ? res.json() : {}))
+    Promise.resolve()
+      .then(() => fetch(((import.meta.env.VITE_API_BASE as string | undefined) ?? "/api") + "/site-text", { credentials: "omit" }))
+      .then((res) => (res?.ok ? res.json() : {}))
       // Too late is skipped, not applied: words must not change under a page
       // that has already rendered.
       .then((body: unknown) => (started ? undefined : applySiteText(body)))

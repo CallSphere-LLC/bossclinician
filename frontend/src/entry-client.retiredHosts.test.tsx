@@ -3,7 +3,8 @@ const calls = vi.hoisted(()=>({
   render:vi.fn(),createRoot:vi.fn(),hydrateRoot:vi.fn(),preload:vi.fn(async()=>{}),entrances:vi.fn(),
 }));
 vi.mock("react-dom/client",()=>({createRoot:calls.createRoot,hydrateRoot:calls.hydrateRoot}));
-vi.mock("./ssr/preload",()=>({preloadPublicRoute:calls.preload}));
+vi.mock("./ssr/preload",()=>({preloadPublicRoute:calls.preload,isPublicRoute:(path:string)=>path==="/"}));
+vi.mock("./siteText/runtime",()=>({applySiteText:async()=>{},SITE_TEXT_SSR_KEY:"site-text"}));
 vi.mock("./App",()=>({default:()=>null}));
 vi.mock("./hooks/useEntranceMotion",()=>({enableEntrances:calls.entrances}));
 vi.mock("./lib/adminTransport",()=>({clearLegacyAdminToken:vi.fn()}));

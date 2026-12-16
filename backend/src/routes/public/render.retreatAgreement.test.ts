@@ -13,6 +13,7 @@ vi.mock("../../ssr/renderer", () => ({ renderPage: render, ssrKeys: () => null }
 vi.mock("../../ssr/loaders", () => ({}));
 vi.mock("../../services/loungeSeats", () => ({}));
 vi.mock("./retreatsPublic", () => ({}));
+vi.mock("../../services/siteText", () => ({ loadPublishedSiteTextSafe: async () => ({}) }));
 import { renderRouter } from "./render";
 
 let server: Server;
@@ -32,7 +33,7 @@ describe("public retreat agreement rendering", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
     expect(await response.text()).toContain("June 15–20, 2027");
-    expect(render).toHaveBeenCalledWith(path, {});
+    expect(render).toHaveBeenCalledWith(path, { "site-text": {} });
   });
   it("routes both public spellings through nginx to the HTML renderer", () => {
     const config = readFileSync(resolve(__dirname, "../../../../nginx/site.conf"), "utf8");

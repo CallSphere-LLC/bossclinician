@@ -60,7 +60,7 @@ export function cleanText(value: string): string {
   return value
     .replace(/\r\n?/g, "\n")
     // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‍  ﻿]/g, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200D\u2028\u2029\uFEFF]/g, "")
     .slice(0, MAX_TEXT_LENGTH);
 }
 
