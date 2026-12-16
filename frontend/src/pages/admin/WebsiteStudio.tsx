@@ -415,7 +415,7 @@ function Overview() {
         <h2 className="text-base font-semibold text-ink">Pick a page to start</h2>
         <p className="mt-1 text-sm text-ink-soft">Each page opens with the editors it supports:</p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-3">
-          {TABS.map((t) => {
+          {TABS.filter((t) => t.id !== "settings").map((t) => {
             const Icon = t.icon;
             return (
               <li key={t.id} className="rounded-xl border border-hairline/60 bg-white/[0.02] p-4">
