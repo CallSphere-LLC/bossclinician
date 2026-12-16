@@ -714,22 +714,6 @@ function Results({
         </Btn>
       </div>
 
-      {!launch && (
-        <div className="mb-6 grid items-center gap-4 rounded-[17px] bg-[#0F1E3A] p-6 text-[#FFFFFF] sm:grid-cols-[1fr_auto] sm:px-7">
-          <div>
-            <h2 className="font-display text-[1.42rem]">{board ? "Your next season is about leading the business." : "Build a practice that works for your life."}</h2>
-            <p className="mt-2 text-[0.91rem] text-[#D9CFE6]">
-              {board
-                ? "Explore executive-level strategy and leadership support inside the application-only Boardroom."
-                : "Get ongoing strategy, tools and support inside the Boss Clinician Lounge."}
-            </p>
-          </div>
-          <BtnLink to={board ? LINKS.boardroom : LINKS.lounge} kind="gold" className="w-full sm:w-auto" onClick={() => track(board ? "boardroom" : "lounge")}>
-            {board ? "Apply for the Boardroom →" : "Explore the Lounge →"}
-          </BtnLink>
-        </div>
-      )}
-
       <Panel className="grid items-center gap-8 p-6 sm:p-9 md:grid-cols-[0.9fr_1.1fr]">
         <div className="text-center">
           <Eyebrow>{launch ? "Your launch readiness score" : "Your score"}</Eyebrow>
@@ -841,14 +825,12 @@ function Results({
       <section className="mt-9">
         <div className="mb-4">
           <h2 className="font-display text-[1.65rem] sm:text-[2.4rem]">
-            {launch ? "Build your practice with the right support." : board ? "Your next level of support" : "Make your next move with support."}
+            {launch ? "Build your practice with the right support." : "Ready to work on what your results revealed?"}
           </h2>
           <p className="mt-2 text-[#5C457D]">
             {launch
               ? "A comprehensive program or a focused one-time resource for your next step."
-              : board
-                ? "Explore the Boardroom first, or choose a lower-commitment option that fits your current needs."
-                : "Choose ongoing guidance or a focused, one-time resource based on the support you selected."}
+              : "Whether you’re ready for ongoing guidance or prefer to tackle one area of your practice at a time, there’s support available for where you are right now."}
           </p>
         </div>
 
@@ -932,7 +914,7 @@ function Results({
                   <li>Guided business plan and implementation support</li>
                 </ul>
                 <BtnLink to={LINKS.lounge} className="mt-auto" onClick={() => track("lounge")}>
-                  View Current Membership Options →
+                  Explore the Boss Clinician Lounge →
                 </BtnLink>
                 <p className="text-[0.84rem] text-[#5C457D]">Monthly plans have a six-month minimum; review current plans and terms on the membership page.</p>
               </div>
@@ -988,28 +970,18 @@ function Results({
               : "The recommended resource changes with your selection. Your original score does not change."}
           </p>
         </div>
-      </section>
 
-      {!launch && (
-        <section className="mt-9 rounded-[22px] bg-[#0F1E3A] p-7 text-[#FFFFFF] sm:p-10" aria-labelledby="pfs-ready">
-          <h2 id="pfs-ready" className="font-display text-[1.65rem] leading-tight sm:text-[2.2rem]">
-            Ready to work on what your results revealed?
-          </h2>
-          <p className="mt-3 max-w-[62ch] text-[#D9CFE6]">
-            Whether you’re ready for ongoing guidance or prefer to tackle one area of your practice at a time, there’s support available for where you are right
-            now.
-          </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <BtnLink to={LINKS.lounge} kind="gold" onClick={() => track("lounge_ready")}>
-              Explore the Boss Clinician Lounge
-            </BtnLink>
+        {!launch && (
+          <div className="mt-5 flex flex-col gap-3 rounded-[14px] border border-[#D9CFE6] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[0.95rem]">Prefer to work on one area at a time? See resources matched to common practice challenges.</p>
             {/* A plain link so the browser lands on the #practice-support anchor. */}
-            <a href={RESOURCE_HUB_SUPPORT_HREF} className={cn(BTN_BASE, BTN.secondary)} onClick={() => track("resource_hub")}>
+            <a href={RESOURCE_HUB_SUPPORT_HREF} className={cn(BTN_BASE, BTN.secondary, "shrink-0")} onClick={() => track("resource_hub")}>
               Find Resources for My Practice
             </a>
           </div>
-        </section>
-      )}
+        )}
+      </section>
+
 
       <Panel className="mt-9 grid items-center gap-6 p-6 sm:p-7 md:grid-cols-2">
         <div className="grid min-h-[200px] content-center gap-2.5 rounded-[13px] border border-[#A78BC4] bg-[linear-gradient(130deg,#D9CFE6,#F7F4FA)] p-6">

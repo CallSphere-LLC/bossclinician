@@ -130,7 +130,7 @@ export const practicePrepTraining = {
  * the old recording, so v2 plays without a track until a new .vtt is made; set
  * PRACTICE_PREP_VIDEO_V2.captions to its path when it exists.
  */
-export const PRACTICE_PREP_VIDEO_V2_LIVE = false;
+export const PRACTICE_PREP_VIDEO_V2_LIVE = true;
 
 const PRACTICE_PREP_VIDEO_V1 = {
   url: "/uploads/landing-practice-prep-training-720p.mp4",
@@ -142,7 +142,8 @@ const PRACTICE_PREP_VIDEO_V1 = {
 const PRACTICE_PREP_VIDEO_V2 = {
   url: "/uploads/landing-practice-prep-training-v2-720p.mp4",
   poster: "/images/landing/practice-prep-training-v2-poster.jpg",
-  captions: undefined as string | undefined,
+  // Captions from the recording's own embedded track, speaker label removed, name spelling fixed.
+  captions: "/captions/practice-prep-training-v2.en.vtt" as string | undefined,
 };
 
 const PRACTICE_PREP_RECORDING = PRACTICE_PREP_VIDEO_V2_LIVE ? PRACTICE_PREP_VIDEO_V2 : PRACTICE_PREP_VIDEO_V1;
