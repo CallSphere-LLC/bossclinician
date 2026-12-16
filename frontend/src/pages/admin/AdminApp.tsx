@@ -84,6 +84,7 @@ import { loginPathFor } from "@/pages/admin/adminReturnTo";
 // console should not carry that bundle for the one tab that opens it.
 const CommunityPreview = lazy(() => import("@/pages/admin/CommunityPreview"));
 const CoursePreview = lazy(() => import("@/pages/admin/CoursePreview"));
+const LinkInBioAdmin = lazy(() => import("@/pages/admin/LinkInBioAdmin"));
 // FlourisHealer retreat dashboard, owner preview (row 248): the guest dashboard bundle.
 const RetreatPreview = lazy(() => import("@/pages/admin/retreats/RetreatPreview"));
 // Checkout preview for an offer (any status): outside AdminLayout, it checks sign-in itself.
@@ -193,7 +194,7 @@ function ProtectedRoutes() {
         <Route path="/pages" element={<WebsiteStudio />} />
         <Route path="/pages/drafts" element={<Navigate to="/admin/pages/club?tab=builder" replace />} />
         <Route path="/pages/:page" element={<WebsiteStudio />} />
-        {/* LINK-IN-BIO: the parent adds <Route path="/link-in-bio" …> here. */}
+        <Route path="/link-in-bio" element={<LazyScreen><LinkInBioAdmin /></LazyScreen>} />
 
         {/* Marketing */}
         <Route path="/marketing/overview" element={<MarketingOverview />} />

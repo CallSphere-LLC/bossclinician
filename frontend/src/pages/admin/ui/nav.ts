@@ -123,10 +123,10 @@ export const NAV_GROUPS: NavGroup[] = [
     // resources are pieces of the public site she edits, so they follow Blog.
     children: [
       { to: "/admin/pages", label: "Website Editing Studio", ready: true },
-      // LINK-IN-BIO: the parent adds { to: "/admin/link-in-bio", label: "Link in bio", ready: true } here.
       { to: "/admin/blog", label: "Blog", ready: true },
       { to: "/admin/testimonials", label: "Testimonials", ready: true },
       { to: "/admin/resources", label: "Resources", ready: true },
+      { to: "/admin/link-in-bio", label: "Link in bio", ready: true },
     ],
   },
   {

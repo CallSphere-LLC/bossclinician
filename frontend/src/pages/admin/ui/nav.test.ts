@@ -81,6 +81,7 @@ describe("the sidebar's shape", () => {
       "/admin/blog",
       "/admin/testimonials",
       "/admin/resources",
+      "/admin/link-in-bio",
       // "Website text" (/admin/website-text) folded into the Website Editing
       // Studio at /admin/pages; its old address redirects there (adminAliases).
       "/admin/pages",
