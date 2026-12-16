@@ -3,7 +3,7 @@ import { GlassCard } from "@/components/luxe/GlassCard";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { LuxePageHero } from "@/components/luxe/LuxePageHero";
 import { Section } from "@/components/luxe/Section";
-import { optIn as c } from "@/content/leadMagnets";
+import { KICKSTART_OPT_IN_PAUSED, optIn as c } from "@/content/leadMagnets";
 import { Rise } from "./parts";
 
 /**
@@ -20,7 +20,7 @@ export default function OptIn() {
 
       <Section surface="base" space="md" aria-label={c.eyebrow} containerClassName="max-w-6xl">
         <ul className="grid list-none gap-5 sm:grid-cols-2">
-          {c.guides.map((guide, i) => (
+          {c.guides.filter((guide) => !(KICKSTART_OPT_IN_PAUSED && guide.to === "/kickstartguide")).map((guide, i) => (
             <li key={guide.to}>
               <Rise delay={0.05 * i} className="h-full">
                 <GlassCard accent={i % 2 === 0 ? "gold" : "plum"} interactive={false} className="flex h-full flex-col overflow-hidden">

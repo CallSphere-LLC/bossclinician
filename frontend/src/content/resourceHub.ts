@@ -124,6 +124,9 @@ export const avatarSections: AvatarSectionData[] = [
           "Just starting your practice or want to make sure you're building on the right foundation? This guide walks you through exactly what to set up first so you don't waste time or money on the wrong things.",
         ctaLabel: "Download the Free Kick Start Guide",
         href: "/kickstartguide",
+        // Paused 16 Dec 2026: the guide is now the gift on the Practice Prep
+        // Training video page. Kept here so the switch can bring it back.
+        release: "kickstart",
       },
       {
         id: "practice-prep-training",
@@ -195,8 +198,8 @@ export const avatarSections: AvatarSectionData[] = [
       ],
     },
     cta: {
-      // Row 245: "monthly kits" is not a Club benefit.
-      body: "Ready for the full foundation-building experience with live coaching, practical resources, and a community that actually gets it?",
+      // Yvette, 16 Dec 2026: no live coaching; her wording, verbatim.
+      body: "The Boss Clinician Club is a self-paced private practice education program designed to help clinicians build their private practices with structure and confidence. Members receive lifetime educational access under the enrollment agreement, practical business resources and 12 months of complimentary peer community access.",
       label: "Explore the Club",
       to: "/club",
     },
@@ -234,50 +237,10 @@ export const avatarSections: AvatarSectionData[] = [
         release: "freedomAudit",
       },
     ],
-    paid: {
-      heading: "Start with one thing you want to change",
-      cards: [
-        {
-          id: "not-everyones-therapist",
-          label: "Mini-course",
-          title: "Not Everyone’s Therapist",
-          description:
-            "Your profile lists anxiety, depression and trauma. So do many others. Clarify who you want to reach and what makes your expertise relevant.",
-          price: "$67",
-          ctaLabel: "Explore the Training",
-          href: NET_HREF,
-          image: NET_IMAGE,
-          release: "net",
-        },
-        {
-          id: "from-profile-to-profit",
-          label: "Workbook",
-          title: "From Profile to Profit",
-          description:
-            "Paying for directory listings but receiving few relevant inquiries? Rewrite your profile using client-centered prompts, examples and a publishing checklist.",
-          price: "$47",
-          caption: "Included in the Boss Clinician Lounge",
-          ctaLabel: "Get the Workbook",
-          href: PROFILE_HREF,
-          image: PROFILE_IMAGE,
-        },
-        {
-          id: "ramp-up-rate-formula",
-          label: "Pricing tool",
-          title: "Ramp-Up Rate Formula",
-          description:
-            "Compare private-pay rate and caseload scenarios before making a rate decision.",
-          // Offer 23, the live checkout price (28 Nov 2026).
-          price: "$97",
-          ctaLabel: "Explore the Formula",
-          href: "/courses/ramp-up-rate-formula",
-          image: {
-            src: "/images/63feb84d0c9d.webp",
-            alt: "Ramp-Up Rate Formula workbook and rate calculators shown on a laptop and tablets",
-          },
-        },
-      ],
-    },
+    // The paid shelf that was here ("Start with one thing you want to change")
+    // is replaced by the "What Does Your Practice Need Right Now?" block
+    // (practiceSupport below, Yvette 16 Dec 2026), drawn between the audit
+    // and this closing Lounge invitation.
     cta: {
       body: "Ready to make the practice you already built work better for your income, energy, and future?",
       label: "Join the Boss Clinician Lounge",
@@ -375,6 +338,92 @@ export const avatarSections: AvatarSectionData[] = [
     },
   },
 ];
+
+/**
+ * Sustain It's "What Does Your Practice Need Right Now?" block (Yvette, 16 Dec
+ * 2026), anchored at /resource-hub#practice-support. Each card leads with the
+ * problem, then the product. Prices are the live checkout prices already used
+ * on the hub; the Lounge's comes from /api/lounge/pricing at render time.
+ */
+export interface PracticeSupportCard {
+  id: string;
+  problem: string;
+  product: string;
+  description: string;
+  /** Fixed price string; the Lounge card leaves this out and prints its phase price. */
+  price?: string;
+  ctaLabel: string;
+  href: string;
+  image: { src: string; alt: string };
+}
+
+export const PRACTICE_SUPPORT_ID = "practice-support";
+
+export const practiceSupport = {
+  heading: "What Does Your Practice Need Right Now?",
+  sub: "You don't necessarily need another comprehensive program. Sometimes, you simply need the right resource to address the specific area of your practice that's holding you back.",
+  cards: [
+    {
+      id: "not-everyones-therapist",
+      problem: "I’m struggling to attract the right clients.",
+      product: "Not Everyone’s Therapist",
+      description: "Stop marketing to everyone. Start attracting the clients you actually want to work with.",
+      price: "$67",
+      ctaLabel: "Explore the Training",
+      href: NET_HREF,
+      image: NET_IMAGE,
+    },
+    {
+      id: "from-profile-to-profit",
+      problem: "My directory profile isn’t converting views into inquiries.",
+      product: "From Profile to Profit — Individual Edition",
+      description: "Turn your therapist directory profile into a clearer invitation for aligned clients to reach out.",
+      price: "$47",
+      ctaLabel: "Explore the Workbook",
+      href: PROFILE_HREF,
+      image: PROFILE_IMAGE,
+    },
+    {
+      id: "ramp-up-rate-formula",
+      problem: "I’m working too much for what I’m earning.",
+      product: "Ramp-Up Rate Formula",
+      description: "Calculate a session rate around your expenses, income goals and the number of clients you actually want to see.",
+      price: "$97",
+      ctaLabel: "Explore the Rate Formula",
+      href: "/courses/ramp-up-rate-formula",
+      image: {
+        src: "/images/63feb84d0c9d.webp",
+        alt: "Ramp-Up Rate Formula workbook and rate calculators shown on a laptop and tablets",
+      },
+    },
+    {
+      id: "business-essentials",
+      problem: "I need to get organized and understand my business numbers.",
+      product: "Business Essentials",
+      description: "The Business Planner and the Google Sheets Business Tracker: ready-to-use digital tools for your numbers, deadlines and priorities. One-time purchase, no subscription.",
+      // Planner $37, Tracker $97, CEO Bundle $117 (BusinessEssentialsFeature).
+      price: "From $37",
+      ctaLabel: "Explore Business Essentials",
+      href: "/business-essentials",
+      image: {
+        src: "/images/business-essentials/ceo-bundle.webp",
+        alt: "The Boss Clinician Business Planner on a tablet beside the Business Tracker on a laptop",
+      },
+    },
+    {
+      id: "lounge",
+      problem: "I need ongoing support to make my practice more sustainable.",
+      product: "Boss Clinician Lounge",
+      description: "A membership for established clinicians making the practice they already built more sustainable for their income, energy and future.",
+      ctaLabel: "Explore the Lounge",
+      href: "/lounge",
+      image: {
+        src: "/images/lounge/lounge-devices-mockup.webp",
+        alt: "The Lounge member area shown on a desktop monitor, a laptop and a tablet",
+      },
+    },
+  ] as PracticeSupportCard[],
+};
 
 export const strategistCreds = [
   "LCSW",
