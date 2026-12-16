@@ -396,7 +396,7 @@ function Eyebrow({ children }: { children: ReactNode }) {
 const BTN_BASE =
   "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] px-5 py-3 text-center text-base font-bold no-underline transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#A78BC4] disabled:cursor-not-allowed disabled:opacity-50";
 const BTN = {
-  primary: "bg-[#0F1E3A] text-white hover:bg-[#5C457D]",
+  primary: "bg-[#0F1E3A] text-[#FFFFFF] hover:bg-[#5C457D]",
   secondary: "border border-[#A78BC4] bg-white text-[#5C457D] hover:bg-[#D9CFE6]",
   gold: "bg-[#C9A46A] text-[#0F1E3A] hover:bg-[#D9CFE6]",
 } as const;
@@ -715,7 +715,7 @@ function Results({
       </div>
 
       {!launch && (
-        <div className="mb-6 grid items-center gap-4 rounded-[17px] bg-[#0F1E3A] p-6 text-white sm:grid-cols-[1fr_auto] sm:px-7">
+        <div className="mb-6 grid items-center gap-4 rounded-[17px] bg-[#0F1E3A] p-6 text-[#FFFFFF] sm:grid-cols-[1fr_auto] sm:px-7">
           <div>
             <h2 className="font-display text-[1.42rem]">{board ? "Your next season is about leading the business." : "Build a practice that works for your life."}</h2>
             <p className="mt-2 text-[0.91rem] text-[#D9CFE6]">
@@ -991,7 +991,7 @@ function Results({
       </section>
 
       {!launch && (
-        <section className="mt-9 rounded-[22px] bg-[#0F1E3A] p-7 text-white sm:p-10" aria-labelledby="pfs-ready">
+        <section className="mt-9 rounded-[22px] bg-[#0F1E3A] p-7 text-[#FFFFFF] sm:p-10" aria-labelledby="pfs-ready">
           <h2 id="pfs-ready" className="font-display text-[1.65rem] leading-tight sm:text-[2.2rem]">
             Ready to work on what your results revealed?
           </h2>
