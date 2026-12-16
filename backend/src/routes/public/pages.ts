@@ -1,3 +1,4 @@
+import { loadPublishedSiteText } from "../../services/siteText";
 import { loadWebsitePublication, isWebsitePageKey } from "../../services/websitePublications";
 import { Router } from "express";
 import { pool } from "../../db/pool";
@@ -23,5 +24,17 @@ pagesRouter.get(
     if (!isWebsitePageKey(req.params.page)) throw notFound("Page not found");
     res.set("Cache-Control", "public, max-age=0, must-revalidate");
     res.json(await loadWebsitePublication(req.params.page));
+  })
+);
+
+/**
+ * The owner's published "Website text" edits, for a public page the server did
+ * not render. Server-rendered pages carry the same object in their payload.
+ */
+pagesRouter.get(
+  "/site-text",
+  asyncHandler(async (_req, res) => {
+    res.set("Cache-Control", "public, max-age=0, must-revalidate");
+    res.json(await loadPublishedSiteText());
   })
 );

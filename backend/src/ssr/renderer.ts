@@ -39,6 +39,7 @@ interface SsrBundle {
   render(url: string, payload: SsrPayload): Promise<RenderResult>;
   ssrKeys: {
     websitePublication?(page: string): string;
+    siteText?(): string;
     testimonials(): string;
     courses(): string;
     resources(): string;

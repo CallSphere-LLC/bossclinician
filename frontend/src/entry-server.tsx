@@ -9,6 +9,7 @@ import type { HeadDescriptor } from "./seo/types";
 import { SSR_PAYLOAD_ID, SsrProvider, type SsrPayload } from "./ssr/context";
 import { ssrKeys } from "./ssr/keys";
 import { preloadPublicRoute } from "./ssr/preload";
+import { applySiteText, SITE_TEXT_SSR_KEY } from "./siteText/runtime";
 
 /**
  * The server half of the app.
@@ -39,6 +40,9 @@ export async function render(url: string, payload: SsrPayload): Promise<RenderRe
   // A retired request never preloads a page or exposes its loader payload.
   const renderPayload = unavailable ? { ...payload, indexable: false, data: {} } : payload;
   if (!unavailable) await preloadPublicRoute(pathname);
+  // Published "Website text" edits. Applied immediately before the synchronous
+  // renderToString below, so no other request can swap them mid-render.
+  await applySiteText(unavailable ? {} : renderPayload.data[SITE_TEXT_SSR_KEY]);
 
   // Per request, never module-level: two concurrent renders must not be able to
   // read each other's head tags.

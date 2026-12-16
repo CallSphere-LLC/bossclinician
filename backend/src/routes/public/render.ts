@@ -14,6 +14,7 @@ import { loungePricingStatus } from "../../services/loungeSeats";
 import { loadPublicPodcast } from "./growthPublic";
 import { getListedRetreat, listUpcomingRetreats } from "./retreatsPublic";
 import { isWebsitePageKey, loadWebsitePublication } from "../../services/websitePublications";
+import { loadPublishedSiteTextSafe } from "../../services/siteText";
 
 /**
  * HTML for the public marketing pages.
@@ -169,6 +170,11 @@ for (const route of ROUTES) {
           console.error("[ssr] %s loaded no data:", JSON.stringify(req.originalUrl), (err as Error).message);
         }
       }
+
+      // Every rendered page carries the owner's published "Website text"
+      // edits: the app lays them over its copy before rendering, and the
+      // browser does the same before hydrating, so both agree word for word.
+      data = { ...data, [keys?.siteText?.() ?? "site-text"]: await loadPublishedSiteTextSafe() };
 
       const page = await renderPage(req.originalUrl, data);
       if (!page) {

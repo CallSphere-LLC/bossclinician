@@ -8,6 +8,8 @@ import App from "./App";
 import { enableEntrances } from "./hooks/useEntranceMotion";
 import { SSR_PAYLOAD_ID, SsrProvider, type SsrPayload, type SsrRuntime } from "./ssr/context";
 import { preloadPublicRoute } from "./ssr/preload";
+import { isAdminUiPath } from "./lib/hostAccess";
+import { applySiteText, SITE_TEXT_SSR_KEY } from "./siteText/runtime";
 import "./index.css";
 import "./content/starter/source.css";
 // Server-rendered routes whose stylesheet must ship in the entry CSS.
@@ -76,8 +78,13 @@ if (isUnavailableUi(window.location.origin)) {
   // rejection to show for it. Hydrating anyway is the lesser failure: React
   // falls back to rendering the page itself, and the worst case becomes a
   // loading state that a refresh (which fetches a current index.html) clears.
-  void preloadPublicRoute(window.location.pathname)
-    .catch(() => undefined)
+  // The owner's published "Website text" edits are laid over the content
+  // objects before hydration, exactly as the server did before rendering, so
+  // both sides produce the same words.
+  void Promise.all([
+    preloadPublicRoute(window.location.pathname).catch(() => undefined),
+    applySiteText(payload.data[SITE_TEXT_SSR_KEY]),
+  ])
     .then(() => {
       hydrateRoot(container, tree({ payload, headSink: null }));
     });
@@ -85,10 +92,28 @@ if (isUnavailableUi(window.location.origin)) {
   // No server render to agree with: the member app and the admin boot straight
   // into the client, so their entrance animations start immediately.
   enableEntrances();
-  createRoot(container).render(
+  const start = () => createRoot(container).render(
     tree({
       payload: { origin: window.location.origin, indexable: true, data: {} },
       headSink: null,
     }),
   );
+  if (isAdminUiPath(window.location.pathname)) {
+    // The admin applies her drafts itself, inside its preview.
+    start();
+  } else {
+    // A public page the server did not render (or could not): fetch the
+    // published edits first, but never wait long for them — after 1.5 s the
+    // page renders with its shipped wording, as it always has.
+    let started = false;
+    const once = () => { if (!started) { started = true; start(); } };
+    setTimeout(once, 1500);
+    fetch(((import.meta.env.VITE_API_BASE as string | undefined) ?? "/api") + "/site-text", { credentials: "omit" })
+      .then((res) => (res.ok ? res.json() : {}))
+      // Too late is skipped, not applied: words must not change under a page
+      // that has already rendered.
+      .then((body: unknown) => (started ? undefined : applySiteText(body)))
+      .catch(() => undefined)
+      .then(once);
+  }
 }
