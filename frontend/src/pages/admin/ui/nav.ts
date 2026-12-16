@@ -122,6 +122,7 @@ export const NAV_GROUPS: NavGroup[] = [
     // resources are pieces of the public site she edits, so they follow.
     children: [
       { to: "/admin/pages", label: "Website Pages", ready: true },
+      { to: "/admin/website-text", label: "Website text", ready: true },
       { to: "/admin/blog", label: "Blog", ready: true },
       { to: "/admin/testimonials", label: "Testimonials", ready: true },
       { to: "/admin/resources", label: "Resources", ready: true },

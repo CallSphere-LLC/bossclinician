@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { Seo } from "@/components/Seo";
 import { BoardroomApplication } from "@/components/boardroom/BoardroomApplication";
 import { boardroom as b, type BoardroomPhoto } from "@/content/boardroom";
+import { siteHtml } from "@/siteText/runtime";
 import { useHashScroll } from "@/hooks/useHashScroll";
 import { faqPageNode } from "@/seo/schema";
 import { useHeadContext } from "@/ssr/context";
@@ -213,14 +214,14 @@ export default function Boardroom() {
         </div>
       </nav>
 
-      <div dangerouslySetInnerHTML={{ __html: heroHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: siteHtml("html:boardroom-hero", heroHtml) }} />
 
       <section className="br-section br-dark" aria-labelledby="br-overview-title">
         <h2 id="br-overview-title" className="br-overview-title">Inside The Boardroom</h2>
         <BoardroomVsl />
       </section>
 
-      <div dangerouslySetInnerHTML={{ __html: nextHireHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: siteHtml("html:boardroom-next-hire", nextHireHtml) }} />
 
       <section className="br-section br-dark">
         <div className="br-split br-reveal">
@@ -242,9 +243,9 @@ export default function Boardroom() {
         </p>
       </section>
 
-      <div dangerouslySetInnerHTML={{ __html: practiceStructureHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: siteHtml("html:boardroom-structure", practiceStructureHtml) }} />
 
-      <div dangerouslySetInnerHTML={{ __html: threeDecisionCardsHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: siteHtml("html:boardroom-decisions", threeDecisionCardsHtml) }} />
 
       <section className="br-pathways br-section">
         <div className="br-section-heading br-reveal">
@@ -269,10 +270,10 @@ export default function Boardroom() {
         </div>
       </section>
 
-      <div dangerouslySetInnerHTML={{ __html: ceoDashboardHtml }} />
-      <div dangerouslySetInnerHTML={{ __html: membershipAndResourceHubHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: siteHtml("html:boardroom-dashboard", ceoDashboardHtml) }} />
+      <div dangerouslySetInnerHTML={{ __html: siteHtml("html:boardroom-membership", membershipAndResourceHubHtml) }} />
 
-      <div dangerouslySetInnerHTML={{ __html: ceoCouncilHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: siteHtml("html:boardroom-council", ceoCouncilHtml) }} />
 
       <section className="br-story br-section">
         <div className="br-story-photo br-reveal">

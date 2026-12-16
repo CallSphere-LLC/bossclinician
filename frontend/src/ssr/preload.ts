@@ -27,3 +27,8 @@ export function warmPublicRoute(pathname: string): void {
   if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "")) return;
   void preloadPublicRoute(pathname).catch(() => undefined);
 }
+
+/** Whether a URL is one of the public marketing pages (not the member app or admin). */
+export function isPublicRoute(pathname: string): boolean {
+  return PUBLIC_ROUTES.some((route) => matchPath(route.path, pathname) !== null);
+}

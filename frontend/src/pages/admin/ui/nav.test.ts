@@ -46,7 +46,7 @@ describe("the sidebar's shape", () => {
 
   it("opens each group with Kajabi's own items, in Kajabi's order", () => {
     expect(labelsOf("sales").slice(0, 1)).toEqual(["Payments"]);
-    expect(labelsOf("website").slice(0, 2)).toEqual(["Website Pages", "Blog"]);
+    expect(labelsOf("website").slice(0, 3)).toEqual(["Website Pages", "Website text", "Blog"]);
     expect(labelsOf("marketing")[0]).toBe("Overview");
     expect(labelsOf("marketing")[1]).toBe("Email Campaigns");
     expect(labelsOf("contacts").slice(0, 3)).toEqual(["All Contacts", "Insights", "Assessments"]);
@@ -82,6 +82,7 @@ describe("the sidebar's shape", () => {
       "/admin/testimonials",
       "/admin/resources",
       "/admin/pages",
+      "/admin/website-text",
       "/admin/marketing/overview",
       "/admin/marketing/events",
       "/admin/marketing/campaigns",

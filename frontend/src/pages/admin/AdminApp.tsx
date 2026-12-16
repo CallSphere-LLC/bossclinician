@@ -89,6 +89,7 @@ const CoursePreview = lazy(() => import("@/pages/admin/CoursePreview"));
 const RetreatPreview = lazy(() => import("@/pages/admin/retreats/RetreatPreview"));
 // Checkout preview for an offer (any status): outside AdminLayout, it checks sign-in itself.
 const CheckoutPreview = lazy(() => import("@/pages/admin/CheckoutPreview"));
+const WebsiteText = lazy(() => import("@/pages/admin/WebsiteText"));
 
 // Website Traffic section: lazy so the charts and tables for Google Ads, GA4 and
 // Search Console load only when one of these screens is opened.
@@ -189,6 +190,8 @@ function ProtectedRoutes() {
         <Route path="/resources" element={<ResourcesAdmin />} />
         <Route path="/pages" element={<PagesAdmin />} />
         <Route path="/pages/drafts" element={<WebsiteDrafts />} />
+        <Route path="/website-text" element={<LazyScreen><WebsiteText /></LazyScreen>} />
+        <Route path="/website-text/:page" element={<LazyScreen><WebsiteText /></LazyScreen>} />
 
         {/* Marketing */}
         <Route path="/marketing/overview" element={<MarketingOverview />} />

@@ -1,0 +1,40 @@
+/* Website text editor: the live preview of a public page inside the admin. */
+
+/* A transform makes this box the containing block for the page's fixed
+   elements (sticky bars, floating buttons), so they stay inside the preview. */
+.wt-preview {
+  transform: translateZ(0);
+  isolation: isolate;
+}
+
+.wt-preview :is(h1, h2, h3, h4, h5, h6, p, li, a, button, blockquote, figcaption, summary, dt, dd, label) {
+  cursor: text;
+}
+
+.wt-preview :is(h1, h2, h3, h4, h5, h6, p, li, a, button, blockquote, figcaption, summary, dt, dd, label):hover {
+  outline: 2px dashed rgb(212 175 110 / 0.75);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.wt-preview section:hover {
+  outline: 1px solid rgb(212 175 110 / 0.3);
+  outline-offset: -1px;
+}
+
+.wt-preview .wt-selected {
+  outline: 2px solid rgb(212 175 110) !important;
+  outline-offset: 4px;
+  border-radius: 4px;
+  background-color: rgb(212 175 110 / 0.12);
+}
+
+.wt-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-page-link {
+    transition: none;
+  }
+}

@@ -11,6 +11,7 @@ import { isStandaloneWebsitePage, websitePath } from "./websitePages";
 import { DomUtils, parseDocument } from "htmlparser2";
 import { sanitizeWebsiteHtml } from "./websiteHtml";
 import { WebsiteSections, type WebsiteDocument } from "./WebsiteSections";
+import { siteTextDocument } from "@/siteText/runtime";
 
 function publicationMetadata(document: WebsiteDocument) {
   let description: string | undefined;
@@ -71,7 +72,9 @@ function publicationMetadata(document: WebsiteDocument) {
 
 export function PublishedWebsite({ page, children }: { page: string; children?: ReactNode }) {
   const publication = usePageData(ssrKeys.websitePublication(page), () => getWebsitePublication(page));
-  const content = publication.data;
+  // The owner's "Website text" edits, laid over the builder's own words. The
+  // same object comes back when she has none, so nothing else re-renders.
+  const content = publication.data ? siteTextDocument(page, publication.data) : publication.data;
   const standalone = isStandaloneWebsitePage(page) || content?.placement === "replace";
   const { origin } = useHeadContext();
   const metadata = useMemo(

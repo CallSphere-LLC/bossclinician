@@ -8,6 +8,8 @@
  */
 export const ssrKeys = {
   websitePublication: (page: string) => `website:publication:${page}`,
+  /** Every page: the owner's published "Website text" edits (siteText/runtime.ts). */
+  siteText: () => "site-text",
   testimonials: () => "testimonials",
   courses: () => "courses",
   resources: () => "resources",
