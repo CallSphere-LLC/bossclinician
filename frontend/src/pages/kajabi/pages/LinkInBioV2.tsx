@@ -4,7 +4,7 @@ import {
   linkInBioTrackLabel,
   trackLinkInBioClick,
   type PublicLinkInBioButton,
-} from "@/lib/linkInBioApi";
+} from "@/lib/linkInBioPublic";
 // Both inlined for the same reason as the classic page: a lazy route's CSS
 // chunk is not linked into the server render.
 import baseCss from "./linkInBio.css?inline";
@@ -40,13 +40,13 @@ export default function LinkInBioV2({
             <img src={LINK_IN_BIO_AVATAR.src} alt={LINK_IN_BIO_AVATAR.alt} width={96} height={96} decoding="async" />
           </div>
           <p className="lib-name">
-            Yvette Howard, <em>LCSW</em>
+            Hey, I’m Yvette Howard, <em>LCSW.</em>
           </p>
           <p className="lib-handle">@bossclinician</p>
           <h1 className="lib-v2-headline">{headline}</h1>
         </div>
 
-        <hr className="lib-v2-rule" />
+        <div className="lib-v2-rule" aria-hidden />
 
         <nav aria-label="Links">
           <ul className="lib-v2-links">

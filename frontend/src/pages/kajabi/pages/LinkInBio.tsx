@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useSsrSeed } from "@/ssr/context";
 import { ssrKeys } from "@/ssr/keys";
-import { fetchPublicLinkInBio, LINK_IN_BIO_PREVIEW, type PublicLinkInBio } from "@/lib/linkInBioApi";
+import { fetchPublicLinkInBio, LINK_IN_BIO_PREVIEW, type PublicLinkInBio } from "@/lib/linkInBioPublic";
 import LinkInBioV2 from "./LinkInBioV2";
 import { Seo } from "@/components/Seo";
 // Inlined, not imported: the server render does not link a lazy route's CSS
