@@ -6,23 +6,10 @@ import { GlassCard } from "@/components/luxe/GlassCard";
 import { LuxeButton, LuxePill } from "@/components/luxe/LuxeButton";
 import { footer } from "@/content/site";
 import { ConsentGate } from "@/components/consent/ConsentGate";
+import { homePage } from "@/content/home";
 
 const EASE_LUXE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const VIEWPORT = { once: true, margin: "-12% 0px -8% 0px" } as const;
-
-/**
- * The four topics, with the leading emoji the live site sets on each. The
- * glyph is decorative — `aria-hidden` keeps screen readers on the words — and
- * sits at its own optical size so it does not fight the uppercase tracking of
- * the label beside it.
- */
-const TOPICS = [
-  { emoji: "📈", label: "Practice Strategy" },
-  { emoji: "💡", label: "CEO Mindset" },
-  { emoji: "💰", label: "Pricing Tips" },
-  { emoji: "👑", label: "Group Practice" },
-] as const;
-
 
 /**
  * Live Instagram feed.
@@ -66,7 +53,7 @@ function InstagramFeed({ reduce }: { reduce: boolean | null }) {
     >
       <iframe
         src={`https://lightwidget.com/widgets/${LIGHTWIDGET_ID}.html`}
-        title="Latest posts from @bossclinician on Instagram"
+        title={homePage.instagram.feedTitle}
         scrolling="no"
         loading="lazy"
         className="lightwidget-widget block aspect-square w-full border-0"
@@ -108,6 +95,7 @@ function CameraGlyph({ className }: { className?: string }) {
 
 export function LuxeInstagram() {
   const reduce = useEntranceMotion();
+  const copy = homePage.instagram;
 
   return (
     <Section
@@ -121,8 +109,8 @@ export function LuxeInstagram() {
     >
       <SectionTitle
         align="center"
-        eyebrow="FOLLOW ALONG ON INSTAGRAM"
-        title="More strategy. Less fluff. Every day."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
         className="max-w-3xl"
         titleClassName="text-[1.8rem] leading-[1.14] sm:text-[2.4rem] lg:text-[2.8rem]"
       />
@@ -140,11 +128,11 @@ export function LuxeInstagram() {
           <p className="mt-5 font-display text-xl text-white">{footer.instagramHandle}</p>
 
           <p className="copy-luxe mt-2 text-pretty text-sm">
-            Private practice strategy for clinicians building on their own terms
+            {copy.tagline}
           </p>
 
           <ul className="mt-5 flex list-none flex-wrap justify-center gap-2">
-            {TOPICS.map((topic) => (
+            {copy.topics.map((topic) => (
               <li key={topic.label}>
                 <LuxePill>
                   <span aria-hidden className="mr-1.5 text-[0.8rem] leading-none tracking-normal">
@@ -160,13 +148,13 @@ export function LuxeInstagram() {
 
       {/* LightWidget is a third-party embed (its own script and iframe), so it
           loads only once the visitor allows embedded content. */}
-      <ConsentGate category="media" what="our latest Instagram posts" className="mx-auto mt-12 max-w-2xl">
+      <ConsentGate category="media" what={copy.consentWhat} className="mx-auto mt-12 max-w-2xl">
         <InstagramFeed reduce={reduce} />
       </ConsentGate>
 
       <motion.div {...rise(reduce, 0.14)} className="mt-9 text-center">
         <LuxeButton variant="foil" size="md" href={footer.instagram} target="_blank">
-          Follow on Instagram
+          {copy.cta}
           <svg
             aria-hidden
             viewBox="0 0 20 8"
@@ -183,7 +171,7 @@ export function LuxeInstagram() {
           </svg>
         </LuxeButton>
         <p className="mt-4 text-pretty text-xs text-orchid-faint">
-          Join thousands of clinicians building smarter practices
+          {copy.footnote}
         </p>
       </motion.div>
     </Section>

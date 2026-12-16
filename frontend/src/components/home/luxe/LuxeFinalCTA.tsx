@@ -2,11 +2,10 @@ import { motion } from "motion/react";
 import { useEntranceMotion } from "@/hooks/useEntranceMotion";
 import { Section } from "@/components/luxe/Section";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
+import { homePage } from "@/content/home";
 
 const EASE_LUXE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const VIEWPORT = { once: true, margin: "-12% 0px -8% 0px" } as const;
-
-const QUIZ_ROUTE = "/practice-quiz";
 
 /**
  * One rise recipe for the closing stack; only the delay changes. Reduced-motion
@@ -35,6 +34,7 @@ function rise(reduce: boolean | null, delay: number) {
  */
 export function LuxeFinalCTA() {
   const reduce = useEntranceMotion();
+  const copy = homePage.finalCta;
 
   return (
     <Section
@@ -76,35 +76,33 @@ export function LuxeFinalCTA() {
         />
 
         <motion.span {...rise(reduce, 0.04)} className="eyebrow-luxe">
-          EVERY STAGE HAS A NEXT STEP. THIS IS YOURS.
+          {copy.eyebrow}
         </motion.span>
 
         {/* The largest type on the page. Both lines live in one h2 so the
             section keeps a single heading; the spans carry the stagger. */}
         <h2 className="text-balance font-display text-[2.6rem] font-normal leading-[1.02] tracking-tight text-white sm:text-[4.2rem] lg:text-[5.6rem]">
           <motion.span {...rise(reduce, 0.14)} className="block">
-            Build it. Sustain it.
+            {copy.title}
           </motion.span>
           <motion.span
             {...rise(reduce, 0.28)}
             className="text-foil mt-1 block font-display italic sm:mt-1.5"
           >
-            Lead it.
+            {copy.titleAccent}
           </motion.span>
         </h2>
 
         <motion.p {...rise(reduce, 0.44)} className="copy-luxe mx-auto mt-8 max-w-xl text-pretty">
-          Wherever you are in practice ownership, the goal is the same: a practice that supports
-          your income, your energy, and your future, without depending on you for everything. Start
-          with the stage you are in.
+          {copy.body}
         </motion.p>
 
         <motion.div
           {...rise(reduce, 0.58)}
           className="mt-8 flex flex-wrap items-center justify-center gap-4"
         >
-          <LuxeButton variant="foil" size="lg" href="#offers">
-            Find the Support You Need
+          <LuxeButton variant="foil" size="lg" href={copy.href}>
+            {copy.cta}
           </LuxeButton>
         </motion.div>
 
@@ -115,13 +113,13 @@ export function LuxeFinalCTA() {
           {...rise(reduce, 0.7)}
           className="mt-8 flex flex-wrap items-center justify-center gap-x-2.5 text-sm text-orchid-faint"
         >
-          Not sure where you fit?
+          {copy.quizLead}
           <LuxeButton
             variant="quiet"
-            to={QUIZ_ROUTE}
+            to={copy.quizHref}
             className="min-h-[44px] text-[0.72rem] tracking-[0.14em]"
           >
-            Take the 2-minute quiz →
+            {copy.quizCta}
           </LuxeButton>
         </motion.p>
 

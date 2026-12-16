@@ -18,6 +18,7 @@ import {
   defaultCourseMeta,
 } from "@/content/courses";
 import type { Course } from "@/types";
+import { coursesPage } from "@/content/coursesPage";
 
 /**
  * Courses — the Obsidian Luxe rebuild of the training library.
@@ -33,18 +34,7 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 /** Anchor target for the hero's "Explore the Library" action. */
 const LIBRARY_ID = "training-library";
 
-const HERO_HEADLINE = "Choose the Tool for the Decision in Front of You.";
-
-// The hero used to repeat the manifesto sentence below as its lede; the
-// manifesto band keeps the one remaining copy.
-const MANIFESTO =
-  "IT'S TIME TO DITCH THE OVERWHELM AND BUILD THE PROFITABLE, PEACEFUL, FULLY ALIGNED PRACTICE YOU’VE BEEN DREAMING OF.";
-
-const MISSION =
-  "Helping therapists build profitable practices, embrace confidence, and create a lifestyle filled with freedom, fulfillment, and financial peace.";
-
-const LIBRARY_BODY =
-  "Created to help therapists step into their CEO identity, attract aligned clients, and run a practice that feels good and grows consistently.";
+// Copy lives in content/coursesPage.ts ("Website text") and is read at render.
 
 /**
  * Break the headline at its natural turn so the second clause can be set in
@@ -57,8 +47,6 @@ function splitOnce(text: string, marker: string): [string, string | undefined] {
   if (at < 0) return [text, undefined];
   return [text.slice(0, at), text.slice(at + 1)];
 }
-
-const [HERO_TITLE, HERO_ACCENT] = splitOnce(HERO_HEADLINE, " for the Decision");
 
 /** Shared grading recipe for the two editorial photographs on this page. */
 const PLATE_GRADE = "brightness-[0.82] contrast-[1.06] saturate-[0.8]";
@@ -83,11 +71,11 @@ const GRID =
 const CTA_CLASS = "min-h-[44px] w-full px-5 py-3.5 text-center leading-[1.45] tracking-[0.1em]";
 
 const STAGES = [
-  { label: "All Products", slugs: [], style: "border-hairline text-ink" },
-  { label: "Build It", slugs: ["private-practice-starter-suite", "prepare-to-profit-journal", "credential-with-confidence", "private-practice-protection-pack", "not-everyones-therapist"], style: "border-emerald-600 bg-emerald-950 text-emerald-100" },
-  { label: "Sustain It", slugs: ["not-everyones-therapist", "from-profile-to-profit", "fully-booked-toolkit", "client-consultation-call-script", "marketing-mastery-for-therapists", "provider-partnership-guide", "ramp-up-rate-formula", "private-practice-protection-pack"], style: "border-violet-400 bg-violet-950 text-violet-100" },
-  { label: "Lead It", slugs: ["credentialing-success-formula", "provider-partnership-guide", "private-practice-protection-pack", "not-everyones-therapist"], style: "border-amber-400 bg-slate-950 text-amber-100" },
-  { label: "Continuing Education", slugs: ["profitable-private-practices-training", "audit-proof-your-practice-on-demand", "dos-and-donts-of-clinical-documentation-replay"], style: "border-hairline text-ink" },
+  { slugs: [], style: "border-hairline text-ink" },
+  { slugs: ["private-practice-starter-suite", "prepare-to-profit-journal", "credential-with-confidence", "private-practice-protection-pack", "not-everyones-therapist"], style: "border-emerald-600 bg-emerald-950 text-emerald-100" },
+  { slugs: ["not-everyones-therapist", "from-profile-to-profit", "fully-booked-toolkit", "client-consultation-call-script", "marketing-mastery-for-therapists", "provider-partnership-guide", "ramp-up-rate-formula", "private-practice-protection-pack"], style: "border-violet-400 bg-violet-950 text-violet-100" },
+  { slugs: ["credentialing-success-formula", "provider-partnership-guide", "private-practice-protection-pack", "not-everyones-therapist"], style: "border-amber-400 bg-slate-950 text-amber-100" },
+  { slugs: ["profitable-private-practices-training", "audit-proof-your-practice-on-demand", "dos-and-donts-of-clinical-documentation-replay"], style: "border-hairline text-ink" },
 ];
 
 /**
@@ -99,32 +87,30 @@ const STAGES = [
 function libraryCourse(course: Course): Course {
   if (course.slug === "therapist-niche-clarity-accelerator") {
     return { ...course, slug: "not-everyones-therapist", url: "/not-everyones-therapist",
-      title: "Not Everyone’s Therapist", image: "/images/november-resources/niche-thumbnail.webp",
-      subtitle: "Four-part training with two implementation workbooks",
-      description: "Stop marketing to everyone. Start attracting the clients you actually want to work with.",
-      priceText: "$67" };
+      image: "/images/november-resources/niche-thumbnail.webp",
+      ...coursesPage.notEveryonesTherapist };
   }
   if (course.slug === "private-practice-protection-pack") {
     return { ...course, url: "/courses/private-practice-protection-pack",
       image: "/images/november-resources/protection-edition-product-mockup.webp",
-      subtitle: "2027 Expanded Edition",
-      description: "Editable clinical and administrative templates for private practice.",
-      priceText: "$197" };
+      ...coursesPage.protectionPack };
   }
   return course;
 }
 
 function courseAction(slug: string) {
-  if (slug === "from-profile-to-profit") return "View Workbook";
-  if (["fully-booked-toolkit", "marketing-mastery-for-therapists"].includes(slug)) return "View Toolkit";
-  if (["credential-with-confidence", "credentialing-success-formula", "not-everyones-therapist", ...STAGES[4].slugs].includes(slug)) return "View Training";
-  return "View Product";
+  const { actions } = coursesPage;
+  if (slug === "from-profile-to-profit") return actions.workbook;
+  if (["fully-booked-toolkit", "marketing-mastery-for-therapists"].includes(slug)) return actions.toolkit;
+  if (["credential-with-confidence", "credentialing-success-formula", "not-everyones-therapist", ...STAGES[4].slugs].includes(slug)) return actions.training;
+  return actions.product;
 }
 
 export default function Courses() {
   const { data: courses, loading } = useCollection(api.courses, fallbackCourses, ssrKeys.courses());
   const [stage, setStage] = useState(0);
   const [query, setQuery] = useState("");
+  const [HERO_TITLE, HERO_ACCENT] = splitOnce(coursesPage.headline, " for the Decision");
   const published = courses.filter((c) => c.published && c.slug !== "rate-negotiation-letter-template" && c.slug !== "directory-makeover-audit").sort((a, b) => a.sort - b.sort);
 
   const term = query.toLocaleLowerCase().trim();
@@ -135,18 +121,18 @@ export default function Courses() {
   return (
     <>
       <Seo
-        title="Private Practice Courses for Therapists | Boss Clinician"
-        description="Self-paced courses and tools for therapists starting a private practice, growing a caseload, setting rates, credentialing and running operations, plus continuing education trainings."
+        title={coursesPage.seo.title}
+        description={coursesPage.seo.description}
       />
 
       <LuxePageHero
-        eyebrow="Courses"
+        eyebrow={coursesPage.eyebrow}
         title={HERO_TITLE}
         titleAccent={HERO_ACCENT}
         tone="violet"
         actions={
           <LuxeButton variant="foil" size="lg" href={`#${LIBRARY_ID}`}>
-            Explore the Library
+            {coursesPage.exploreLibrary}
           </LuxeButton>
         }
         aside={<LibraryPlate />}
@@ -167,33 +153,33 @@ export default function Courses() {
         <SectionTitle
           title={
             <>
-              Explore the{" "}
+              {coursesPage.libraryTitleLead}{" "}
               <span className="text-foil font-display italic">
-                Boss Clinician Training Library →
+                {coursesPage.libraryTitleAccent}
               </span>
             </>
           }
-          body={LIBRARY_BODY}
+          body={coursesPage.libraryBody}
         />
 
         <div className="mt-8 space-y-5">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Practice stage">
             {STAGES.map((entry, index) => (
-              <button key={entry.label} type="button" aria-pressed={stage === index} onClick={() => setStage(index)}
+              <button key={index} type="button" aria-pressed={stage === index} onClick={() => setStage(index)}
                 className={cn("min-h-11 rounded-full border px-4 text-sm transition-shadow",
                   entry.style, stage === index && "font-semibold ring-2 ring-gold ring-offset-2 ring-offset-night")}>
-                {entry.label}
+                {coursesPage.stages[index]}
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <label className="block w-full max-w-md text-sm font-semibold text-ink">
-              Search the library
+              {coursesPage.searchLabel}
               <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
                 className="mt-2 block min-h-11 w-full rounded-lg border border-hairline bg-night px-3 text-ink"
-                placeholder="Try credentialing or documentation" />
+                placeholder={coursesPage.searchPlaceholder} />
             </label>
-            <LuxeButton variant="outline" to="/resource-hub">Browse free resources</LuxeButton>
+            <LuxeButton variant="outline" to="/resource-hub">{coursesPage.browseFree}</LuxeButton>
           </div>
         </div>
 
@@ -201,7 +187,7 @@ export default function Courses() {
           {loading && published.length === 0 ? (
             <CatalogueSkeleton />
           ) : catalogue.length === 0 ? (
-            published.length > 0 ? <p role="status" className="text-ink">No products match this search and stage.</p> : <EmptyLibrary />
+            published.length > 0 ? <p role="status" className="text-ink">{coursesPage.noMatch}</p> : <EmptyLibrary />
           ) : (
             <RevealGroup as="ul" className={GRID}>
               {catalogue.map((course, i) => (
@@ -247,7 +233,7 @@ function MissionBand() {
           "sm:text-[1.02rem] sm:leading-[1.8] sm:tracking-[0.18em]",
         )}
       >
-        {MANIFESTO}
+        {coursesPage.manifesto}
       </motion.p>
 
       <GoldRule className="mx-auto mt-8" />
@@ -271,13 +257,13 @@ function MissionBand() {
           className="text-center lg:text-left"
         >
           <h2 className="text-balance font-display text-[2rem] font-medium leading-[1.12] text-white sm:text-[2.4rem]">
-            Boss Clinician
-            <span className="text-foil mt-1 block font-display italic">Mission</span>
+            {coursesPage.missionTitle}
+            <span className="text-foil mt-1 block font-display italic">{coursesPage.missionAccent}</span>
           </h2>
 
           <GoldRule className="mx-auto mt-7 lg:mx-0" />
 
-          <p className="copy-luxe mt-7 text-pretty">{MISSION}</p>
+          <p className="copy-luxe mt-7 text-pretty">{coursesPage.mission}</p>
         </motion.div>
       </GlassCard>
     </Section>
@@ -306,7 +292,7 @@ function LibraryPlate() {
       <div className="relative overflow-hidden rounded-2xl border border-gold/25 shadow-[0_44px_100px_-36px_rgba(0,0,0,0.95)]">
         <img
           src="/images/ea58a63aae60.png"
-          alt="Boss Clinician private practice training resources for therapists"
+          alt={coursesPage.libraryImageAlt}
           width={815}
           height={720}
           decoding="async"
@@ -352,7 +338,7 @@ function MissionPortrait() {
       <div className="relative overflow-hidden rounded-full border border-gold/30 shadow-[0_36px_84px_-34px_rgba(0,0,0,0.95)]">
         <img
           src="/images/faff351d997d.png"
-          alt="Yvette Howard, private practice strategist for therapists and clinicians"
+          alt={coursesPage.portraitAlt}
           width={867}
           height={867}
           loading="lazy"
@@ -380,7 +366,7 @@ function CourseCard({ course, accent }: { course: Course; accent: Accent }) {
           ends on a crisp edge: a hairline plus the foil rule. */}
       <Link
         to={href}
-        aria-label={`View ${course.title}`}
+        aria-label={`${coursesPage.viewPrefix}${course.title}`}
         className="media-well relative block aspect-[16/10] w-full overflow-hidden border-b border-hairline bg-night-deep"
       >
         <img
@@ -442,7 +428,7 @@ function CatalogueSkeleton() {
   return (
     <div>
       <p role="status" className="copy-luxe text-center text-sm">
-        Loading courses…
+        {coursesPage.loading}
       </p>
 
       <ul aria-hidden className={cn(GRID, "mt-8")}>
@@ -490,11 +476,11 @@ function EmptyLibrary() {
       </span>
 
       <p role="status" className="copy-luxe mt-5 text-pretty text-sm">
-        The training library is being updated. Please check back soon.
+        {coursesPage.empty}
       </p>
 
       <LuxeButton variant="glass" size="sm" to="/resource-hub" className="mt-6 min-h-[44px]">
-        Visit the Resource Hub
+        {coursesPage.emptyCta}
       </LuxeButton>
     </GlassCard>
   );

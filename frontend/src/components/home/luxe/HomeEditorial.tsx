@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Section, SectionTitle } from "@/components/luxe/Section";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
+import { homePage } from "@/content/home";
 
 function Editorial({ heading, aside, children, surface }: {
   heading: string;
@@ -17,6 +18,10 @@ function Editorial({ heading, aside, children, surface }: {
   );
 }
 
+function Paragraphs({ items }: { items: readonly string[] }) {
+  return <>{items.map((text, i) => <p key={i}>{text}</p>)}</>;
+}
+
 function List({ items }: { items: readonly string[] }) {
   return <ul className="list-disc space-y-2 pl-6 marker:text-gold">{items.map((item) => <li key={item}>{item}</li>)}</ul>;
 }
@@ -28,40 +33,38 @@ function List({ items }: { items: readonly string[] }) {
  * longer personal history stays on the About page.
  */
 export function HomeOpening() {
+  const copy = homePage.opening;
   return (
     <Editorial
-      heading="You know how to care for your clients. But who taught you how to build a practice that takes care of you, too?"
-      aside={<em className="italic">(And I don’t wanna hear you blaming grad school. 😂)</em>}
+      heading={copy.heading}
+      aside={<em className="italic">{copy.aside}</em>}
       surface="raised"
     >
-      <p>Maybe you’re figuring out how to leave your agency job without putting your income at risk. Maybe you own the practice, but taking time off still means worrying about money. Or you’ve hired a team, yet every decision still comes back to you.</p>
-      <p>That’s where I come in.</p>
-      <p>I’m Yvette Howard, LCSW, owner of Brighter Tomorrow and founder of Boss Clinician. I started my practice while working, built a full caseload, and grew a group practice—then learned that more clients and a bigger team didn’t automatically create more freedom.</p>
-      <p>Now I help mental health providers work through those business decisions, with support that fits their stage of practice ownership.</p>
-      <LuxeButton href="#offers" variant="foil">Find the Support You Need</LuxeButton>
+      <Paragraphs items={copy.paragraphs} />
+      <LuxeButton href={copy.href} variant="foil">{copy.cta}</LuxeButton>
     </Editorial>
   );
 }
 
 export function HomeCoreBelief() {
+  const copy = homePage.coreBelief;
   return (
-    <Editorial heading="More Is Not Always the Answer. Better Decisions Are." surface="deep">
-      <p>You may not need:</p>
-      <List items={["another directory.", "another insurance panel.", "another certification.", "another income stream.", "another employee.", "another marketing strategy."]} />
-      <p>Before you add something new, you need to understand what the practice you already built actually needs.</p>
-      <p>Boss Clinician helps you make those decisions based on your numbers, your goals, your values, and the life you actually want.</p>
-      <LuxeButton href="#offers" variant="foil">Find the Support You Need</LuxeButton>
+    <Editorial heading={copy.heading} surface="deep">
+      <p>{copy.intro}</p>
+      <List items={copy.list} />
+      <Paragraphs items={copy.paragraphs} />
+      <LuxeButton href={copy.href} variant="foil">{copy.cta}</LuxeButton>
     </Editorial>
   );
 }
 
 export function HomeTrust() {
+  const copy = homePage.trust;
   return (
-    <Editorial heading="You Won’t Get One-Size-Fits-All Advice Here." surface="base">
-      <p>I will not automatically tell you to:</p>
-      <List items={["leave insurance", "go cash pay", "raise your rates", "hire clinicians", "start coaching", "launch a course", "run ads", "become an influencer"]} />
-      <p>Sometimes those things make sense. Sometimes they do not.</p>
-      <p>The work is figuring out what makes sense for your practice.</p>
+    <Editorial heading={copy.heading} surface="base">
+      <p>{copy.intro}</p>
+      <List items={copy.list} />
+      <Paragraphs items={copy.paragraphs} />
     </Editorial>
   );
 }
@@ -71,10 +74,10 @@ export function HomeTrust() {
  * 245). Everyday moments the reader is working toward, not a promised result.
  */
 export function HomePictureThis() {
+  const copy = homePage.pictureThis;
   return (
-    <Editorial heading="What It Looks Like When the Practice Fits Your Life." surface="deep">
-      <p>You keep your own doctor’s appointment, and nobody’s week falls apart. You say yes to the midweek lunch invite before you check your schedule. You close your laptop on Friday with your notes done. Your team answers the insurance question, and you hear about it after.</p>
-      <p>That’s not a bigger practice. It’s a better-built one.</p>
+    <Editorial heading={copy.heading} surface="deep">
+      <Paragraphs items={copy.paragraphs} />
     </Editorial>
   );
 }
@@ -84,14 +87,15 @@ export function HomePictureThis() {
  * Build / Sustain / Lead progression, and not part of any membership.
  */
 export function HomeRetreatFeature() {
+  const copy = homePage.retreatFeature;
   return (
     <Section surface="base" space="sm" aria-label="FlourisHealer Retreats" containerClassName="max-w-3xl">
       <div className="text-center">
-        <span className="eyebrow-luxe">FlourisHealer Retreats</span>
+        <span className="eyebrow-luxe">{copy.eyebrow}</span>
         <p className="copy-luxe mx-auto mt-2 max-w-2xl text-pretty">
-          Spend June 15–20, 2027, at a private villa in Ubud, Bali, with therapists, social workers, and other women in helping professions. Join a group outing or take a quiet afternoon by the pool.
+          {copy.body}
         </p>
-        <LuxeButton to="/retreats" variant="outline" className="mt-7">Explore FlourisHealer Retreats</LuxeButton>
+        <LuxeButton to={copy.href} variant="outline" className="mt-7">{copy.cta}</LuxeButton>
       </div>
     </Section>
   );

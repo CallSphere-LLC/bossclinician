@@ -6,7 +6,7 @@ import { MobileLegalIndex } from "./MobileLegalIndex";
 export default function TermsOfUse() {
   return (
     <div className="flex flex-col [&>section:first-of-type]:order-1 [&>section:last-of-type]:order-3 xl:block">
-      <MobileLegalIndex clauses={termsOfUse.clauses} label="Terms of Use" />
+      <MobileLegalIndex clauses={termsOfUse.clauses} label={termsOfUse.title} />
       <KajabiLegalDocument doc={termsOfUse} />
     </div>
   );

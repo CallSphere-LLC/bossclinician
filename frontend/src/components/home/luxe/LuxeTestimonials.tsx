@@ -3,6 +3,7 @@ import { Section, SectionTitle } from "@/components/luxe/Section";
 import { GlassCard } from "@/components/luxe/GlassCard";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { cn } from "@/lib/cn";
+import { homePage } from "@/content/home";
 
 type CardAccent = "green" | "plum" | "gold";
 
@@ -54,8 +55,8 @@ export function LuxeTestimonials({ testimonials }: LuxeTestimonialsProps) {
     >
       <SectionTitle
         align="center"
-        eyebrow="Real Clinicians. Real Results."
-        title="Hear from the clinicians who chose to build differently."
+        eyebrow={homePage.testimonials.eyebrow}
+        title={homePage.testimonials.title}
       />
 
       <RevealGroup

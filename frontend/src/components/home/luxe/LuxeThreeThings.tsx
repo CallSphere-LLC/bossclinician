@@ -4,33 +4,11 @@ import { Section, SectionTitle, GoldRule } from "@/components/luxe/Section";
 import { GlassCard } from "@/components/luxe/GlassCard";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
-
-interface Thing {
-  numeral: string;
-  title: string;
-  body: string;
-}
-
-const THINGS: readonly Thing[] = [
-  {
-    numeral: "01",
-    title: "A community that actually gets it.",
-    body: "Private practice is isolating by design, and that isolation keeps clinicians stuck. You need a room full of people who understand the billing, the burnout, the platforms, and the vision, and building right alongside you.",
-  },
-  {
-    numeral: "02",
-    title: "A strategy built for your specific stage.",
-    body: "Whether you're building your foundation, making an established practice more sustainable, or learning to lead a growing business, the strategy has to match the stage you're actually in.",
-  },
-  {
-    numeral: "03",
-    title: "The tools to actually implement it.",
-    body: "Boss Clinician combines practical education, live strategy support, implementation tools, and stage-specific communities so you can actually make the changes your practice needs.",
-  },
-];
+import { homePage } from "@/content/home";
 
 export function LuxeThreeThings() {
   const reduce = useEntranceMotion();
+  const copy = homePage.threeThings;
 
   return (
     <Section
@@ -42,8 +20,8 @@ export function LuxeThreeThings() {
     >
       <SectionTitle
         align="center"
-        eyebrow="What It Takes to Own a Practice at Every Stage"
-        title="Every stage of practice ownership needs three things."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
       />
 
       {/*
@@ -56,7 +34,7 @@ export function LuxeThreeThings() {
         as="ol"
         className="mx-auto mt-10 grid max-w-xl list-none grid-cols-1 items-stretch gap-6 sm:mt-10 lg:mt-12 lg:max-w-none lg:grid-cols-3 lg:gap-8"
       >
-        {THINGS.map((thing) => (
+        {copy.items.map((thing) => (
           <RevealItem key={thing.numeral} as="li" className="h-full">
             {/* overflow-hidden clips the numeral's bloom to the rounded corner;
                 it does not touch the card's own ambient shadow. */}
@@ -102,8 +80,8 @@ export function LuxeThreeThings() {
         transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
         className="mt-10 flex justify-center sm:mt-10 lg:mt-12"
       >
-        <LuxeButton variant="foil" size="lg" href="#offers">
-          Find the Support You Need
+        <LuxeButton variant="foil" size="lg" href={copy.href}>
+          {copy.cta}
         </LuxeButton>
       </motion.div>
     </Section>

@@ -7,6 +7,7 @@ import { FloatingCall } from "@/components/community/FloatingCall";
 import { CookieConsent } from "@/components/consent/CookieConsent";
 import { cn } from "@/lib/cn";
 import { GtagLoader } from "@/lib/gtag";
+import { siteHeader } from "@/content/siteChrome";
 
 /**
  * Every public route now renders in the Obsidian Luxe dark theme.
@@ -48,7 +49,7 @@ export function Layout({ children }: { children: ReactNode }) {
           "focus:text-sm focus:font-semibold focus:text-[#06040b]",
         )}
       >
-        Skip to main content
+        {siteHeader.skipLink}
       </a>
       {!chromeless && <Header transparentAtTop={transparentHeader} />}
       {/* tabIndex -1 so the skip link moves keyboard focus here, not only the

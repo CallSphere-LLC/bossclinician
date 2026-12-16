@@ -36,6 +36,13 @@ export const SITE_TEXT_PAGES = new Set([
   "blog",
   "business-essentials",
   "practice-reset-planner",
+  "site-chrome",
+  "privacy-policy",
+  "disclaimer",
+  "financial-disclaimer",
+  "cookie-policy",
+  "accessibility",
+  "terms",
 ]);
 
 export function isSiteTextPage(page: string): boolean {

@@ -1,0 +1,203 @@
+/**
+ * Every word on /business-essentials (pages/BusinessEssentials.tsx), so the
+ * page can be edited from "Website text". Prices, checkout slugs and image
+ * files stay in the page: they are wiring, and the checkout re-reads the offer.
+ */
+export const businessEssentials = {
+  seo: {
+    title: "Private Practice Business Planner & Tracker | Boss Clinician",
+    description:
+      "Business Essentials for mental health private practice owners: the Business Planner (2027 Edition), the Google Sheets Business Tracker with Quick-Start Guide, or both in the CEO Business Bundle. One-time purchase.",
+  },
+  quickStart: {
+    title: "Business Tracker Quick-Start Guide",
+    description:
+      "A beginner-friendly guide that walks you through setting up your tracker, understanding your business numbers and establishing simple routines for managing your private practice. Includes practical examples and guidance on what to complete first and what can wait as your practice grows.",
+    /** Kept with its trailing space: the guide's title follows it directly. */
+    includedLabel: "Included: ",
+  },
+  hero: {
+    eyebrow: "Boss Clinician Business Essentials",
+    title: "Stop Just Owning a Practice. Start Running It Like a CEO.",
+    lede: "You already have an EHR to manage your clients. Now get the tools to manage your business.",
+    body: "Meet the Boss Clinician Business Planner & Business Tracker — two ready-to-use digital tools designed specifically for mental health private practice owners. Know your numbers, stay ahead of deadlines and organize your business responsibilities without juggling multiple spreadsheets or building a system from scratch.",
+    emphasis: "No complicated spreadsheet setup. No recurring subscription.",
+    cta: "Shop Business Essentials",
+    ctaHref: "#shop",
+    note: "Starting at $37 · One-time purchase · Digital products",
+    imageAlt: "CEO Business Bundle: the Business Planner on a tablet beside the Business Tracker on a laptop",
+  },
+  strip: ["Designed by a clinician", "Built for private practice", "No recurring subscription"],
+  problem: {
+    eyebrow: "The business behind your clinical work",
+    title: "One practice shouldn’t need a dozen different spreadsheets.",
+    intro: "You’re managing an entire business between therapy sessions. Sound familiar?",
+    scenes: [
+      { title: "Month-end numbers", body: "Opening your EHR, bank account and spreadsheets to figure out what your practice actually earned." },
+      { title: "Professional deadlines", body: "Searching your inbox for credentialing updates or checking when your license and CEUs are due." },
+      { title: "Business priorities", body: "Trying to remember which administrative tasks are still outstanding after your last session." },
+    ],
+    closing: "You don’t need another monthly subscription. You need a system built for the business you actually own.",
+  },
+  founder: {
+    imageAlt: "Yvette Howard, LCSW, writing in a notebook at her desk",
+    eyebrow: "Meet the founder",
+    title: "Built out of my own need. Created for yours.",
+    paragraphs: [
+      "I originally created this planner for myself. As a licensed clinical social worker and private practice owner, I needed somewhere to organize my business responsibilities, track my goals, stay on top of deadlines and make more intentional decisions.",
+      "Traditional planners weren’t designed around the unique responsibilities of mental health professionals. So I created something that was.",
+      "Now I’m sharing that industry-specific perspective with other clinicians who want to run their businesses with greater intention.",
+    ],
+    signatureName: "Yvette Howard, LCSW",
+    signatureRole: "Founder, Boss Clinician",
+  },
+  planner: {
+    previewAria: "Open the watermarked Business Planner PDF preview (opens in a new tab)",
+    imageAlt: "Business Planner 2027 Edition cover and hyperlinked index",
+    eyebrow: "01 / Plan your business",
+    title: "Boss Clinician Business Planner",
+    edition: "2027 Edition · January–December",
+    lede: "Your client appointments aren’t the only things that deserve a place on your calendar.",
+    body: "148 interactive digital pages to organize your vision, priorities and business responsibilities throughout the year.",
+    features: [
+      "Annual vision and SMART goals — turn priorities into actionable plans.",
+      "Daily, weekly and monthly planning; weekly CEO checklists.",
+      "Monthly, quarterly and annual business checklists and reflections.",
+      "Financial planning, monthly budgets and practice performance metrics.",
+      "Licensure, credentialing and continuing education trackers.",
+      "Marketing and content calendars, mindset and self-care check-ins.",
+      "Hyperlinked navigation for easy access.",
+    ],
+    price: "$37",
+    note: "One-time purchase · Future annual editions sold separately",
+    cta: "Get the Business Planner",
+    insideAria: "Open the Business Planner sample pages (opens in a new tab)",
+    insideAlt: "Six planner pages: annual goals, monthly planner, weekly checklist, budget, renewals and content calendar",
+  },
+  tracker: {
+    eyebrow: "02 / Track your business",
+    title: "Boss Clinician Business Tracker",
+    subtitle: "You Don’t Need a Business Degree to Understand Your Business.",
+    lede: "Designed by a clinician, for clinicians.",
+    paragraphs: [
+      "The Boss Clinician Business Tracker helps you organize your practice information without building complicated spreadsheets or figuring out formulas on your own.",
+      "Simply enter your information, follow the beginner-friendly guidance, and start understanding what your business numbers are telling you.",
+    ],
+    emphasis: "Less guessing. More clarity. Better business decisions.",
+    setup: "Make your own Google Sheets copy, set your practice name and year on the Start Here tab, and fill in the lavender input cells. The Dashboard summarizes what you enter, and color-coded reminders highlight approaching deadlines.",
+    features: [
+      { label: "Start Here & Dashboard:", text: "Customize your settings and review essential metrics." },
+      { label: "Checklists & Tasks:", text: "Keep recurring responsibilities and projects visible." },
+      { label: "Goals & KPIs:", text: "Monitor goals, inquiries, clients, sessions and revenue." },
+      { label: "Budget:", text: "Compare planned and actual income and expenses." },
+      { label: "Renewals & Payers:", text: "Track deadlines, credentialing and reimbursement rates." },
+      { label: "Continuing Education:", text: "Monitor completed and required hours." },
+    ],
+    price: "$97",
+    note: "One-time purchase · 10 organized tabs · Quick-Start Guide included",
+    cta: "Get the Business Tracker",
+    previewAria: "Open the watermarked Business Tracker PDF preview (opens in a new tab)",
+    imageAlt: "Business Tracker on a laptop showing the sample dashboard",
+    gallery: [
+      {
+        aria: "Open the Business Tracker sample views (opens in a new tab)",
+        alt: "Six Business Tracker sample views including budgeting, KPIs and deadlines",
+        caption: "Six of the business management views included in the Tracker.",
+      },
+      {
+        aria: "Open the Business Tracker dashboard preview (opens in a new tab)",
+        alt: "Business Tracker dashboard close-up with sample settings and metrics",
+        caption: "Sample dashboard settings, not actual practice results.",
+      },
+    ],
+  },
+  previews: {
+    eyebrow: "Take a closer look",
+    title: "See what’s inside before you buy.",
+    body: "Explore the limited, watermarked PDF previews. Both products are delivered digitally in your secure My Purchases library, with access and setup instructions.",
+    plannerAlt: "Business Planner preview cover",
+    plannerLabel: "Preview the Planner — 2027 Edition (PDF)",
+    trackerAlt: "Business Tracker preview cover",
+    trackerLabel: "View the Tracker preview (PDF)",
+  },
+  shop: {
+    eyebrow: "Better together",
+    title: "Plan with intention. Track with confidence.",
+    body: "Use the Planner to organize what you’re working toward and the Tracker to monitor your numbers, progress and deadlines. Choose the tools that fit your practice.",
+    planner: {
+      title: "Business Planner",
+      edition: "2027 Edition",
+      price: "$37",
+      body: "148-page digital planner for your vision, priorities and responsibilities.",
+      cta: "Get the Business Planner",
+    },
+    tracker: {
+      title: "Business Tracker",
+      price: "$97",
+      /** The Quick-Start Guide's title sits between these two. */
+      bodyBefore: "10-tab Google Sheets system for your numbers, deadlines and performance. Includes the ",
+      bodyAfter: ".",
+      cta: "Get the Business Tracker",
+    },
+    bundle: {
+      badge: "Both products",
+      title: "CEO Business Bundle",
+      price: "$117",
+      wasPrice: "$134",
+      saving: "combined individual price · Save $17",
+      /** The Quick-Start Guide's title sits between these two. */
+      bodyBefore: "The complete Business Planner (2027 Edition) and Business Tracker, plus the ",
+      bodyAfter: ". Two digital products, one payment.",
+      cta: "Get the CEO Business Bundle",
+    },
+    compareAlt: "Comparison of the Business Planner at $37, the Business Tracker at $97 and the CEO Business Bundle at $117",
+  },
+  fit: {
+    eyebrow: "Made for practice owners",
+    title: "Is this right for you?",
+    paragraphs: [
+      "These tools are designed for mental health professionals who want a more organized approach to their practice finances, professional renewals, marketing and administration — whether starting, rebuilding or already established.",
+      "They are self-guided digital resources, not coaching, clinical software or a substitute for professional advice.",
+    ],
+    cta: "Choose your business tools",
+    ctaHref: "#shop",
+    imageAlt: "Yvette Howard wearing a female-owned business T-shirt",
+  },
+  faq: {
+    eyebrow: "Good to know",
+    title: "Frequently asked questions",
+    items: [
+      { q: "Does this replace my EHR?", a: "No. These tools complement your existing EHR and focus on the business side of your practice." },
+      { q: "Do I need to be good with spreadsheets?", a: "No. The Tracker includes instructions, organized input fields, built-in calculations and the Business Tracker Quick-Start Guide." },
+      { q: "Is there a monthly subscription?", a: "No. Each product is available for a one-time payment." },
+      { q: "Is the Business Planner dated?", a: "Yes. The Business Planner is released in annual editions. The current 2027 Edition includes dated planning pages for January through December 2027." },
+      { q: "Does my purchase include future planner editions?", a: "Your purchase includes the Business Planner edition identified at the time of purchase. Future annual editions are sold separately." },
+      { q: "Can I customize the Business Tracker?", a: "Yes. You receive access to create your own Google Sheets copy and customize it for your practice." },
+      { q: "Can I purchase the products separately?", a: "Yes. Choose the Planner, Tracker or complete Bundle." },
+      { q: "Can I share my purchase with another clinician?", a: "Your purchase is licensed for individual use within your own practice. Redistribution, resale and unauthorized reproduction are prohibited." },
+      { q: "Does this include coaching?", a: "No. These are self-guided digital business management resources." },
+      { q: "Can I enter patient information?", a: "These tools are intended for business organization and aggregate metrics, not identifiable patient records." },
+      { q: "Are refunds available?", a: "Due to the digital nature of these products, purchases are generally nonrefundable, except where required by applicable law." },
+    ],
+  },
+  close: {
+    eyebrow: "Your next CEO move",
+    title: "Your clients deserve a great clinician. Your business deserves a great CEO.",
+    body: "Know what your practice earned, which deadlines are approaching and what needs your attention next. Give the business you’ve worked so hard to build the structure it deserves.",
+    emphasis: "Run your practice like the CEO you are.",
+    cta: "Get your CEO Business Bundle — $117",
+    note: "One payment. No recurring subscription.",
+  },
+  legal: {
+    paragraphs: [
+      "Digital products only. No physical items or devices included.",
+      "These resources are provided for educational and business organization purposes and are not substitutes for legal, financial, accounting or compliance advice. Users are responsible for verifying requirements applicable to their own practices.",
+    ],
+    termsLabel: "Terms of Use",
+    termsHref: "/terms",
+    privacyLabel: "Privacy Policy",
+    privacyHref: "/privacy-policy",
+    supportLabel: "Contact support",
+    supportHref: "mailto:support@bossclinician.com",
+  },
+};

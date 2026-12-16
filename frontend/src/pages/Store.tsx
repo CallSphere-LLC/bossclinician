@@ -8,16 +8,11 @@ import { cn } from "@/lib/cn";
 import { ORGANIZATION_ID, absoluteUrl } from "@/seo/schema";
 import type { JsonLdNode } from "@/seo/types";
 import { useHeadContext } from "@/ssr/context";
+import { storePage } from "@/content/storePage";
 
 /** The store presents the audit as a service and the letter as a download. */
 
-/* ── Copy, verbatim from the live page ───────────────────────────────────── */
-
-const EYEBROW = "The Boss Clinician Store";
-
-const HEADLINE = "Build a smoother, more profitable practice with support!";
-
-const SERVICES_HEADING = "SERVICES";
+/* Copy lives in content/storePage.ts ("Website text") and is read at render. */
 
 /**
  * Break the headline at its natural clause so the second half can be set in
@@ -30,8 +25,6 @@ function splitOnce(text: string, marker: string): [string, string | undefined] {
   if (at < 0) return [text, undefined];
   return [text.slice(0, at), text.slice(at + 1)];
 }
-
-const [HERO_TITLE, HERO_ACCENT] = splitOnce(HEADLINE, " more profitable");
 
 interface Service {
   name: string;
@@ -51,9 +44,10 @@ interface Service {
  * than as a good/better/best ladder: only the tint, hairline and hover glow
  * change, while geometry, type scale and CTA weight stay identical.
  */
-const SERVICES: readonly Service[] = [
+type ServiceLink = Omit<Service, "name" | "note" | "cta">;
+
+const SERVICE_LINKS: readonly ServiceLink[] = [
   {
-    name: "The Boardroom",
     price: "",
     // The mastermind's own page, where the application is. No checkout: the
     // Boardroom is by application and invitation.
@@ -61,17 +55,18 @@ const SERVICES: readonly Service[] = [
     image:
       "/images/migrated-840e01072ac7.png",
     accent: "gold",
-    note: "Application-only mastermind",
-    cta: "Explore The Boardroom",
   },
   {
-    name: "Directory Makeover Audit",
     price: "",
     to: "/services/directory-makeover-audit",
     image: "/images/87e2e475b3ec.webp",
     accent: "plum",
   },
 ];
+
+function services(): Service[] {
+  return SERVICE_LINKS.map((link, index) => ({ ...link, ...storePage.services[index] }));
+}
 
 /* ── Structured data ─────────────────────────────────────────────────────── */
 
@@ -90,8 +85,8 @@ function offerNode(origin: string, service: Service): JsonLdNode | null {
   };
 }
 
-function serviceNodes(origin: string): JsonLdNode[] {
-  return SERVICES.map((service) => {
+function serviceNodes(origin: string, list: Service[]): JsonLdNode[] {
+  return list.map((service) => {
     const offer = offerNode(origin, service);
 
     return {
@@ -107,18 +102,20 @@ function serviceNodes(origin: string): JsonLdNode[] {
 
 export default function Store() {
   const { origin } = useHeadContext();
+  const SERVICES = services();
+  const [HERO_TITLE, HERO_ACCENT] = splitOnce(storePage.headline, " more profitable");
 
   return (
     <>
       {/* Product images remain on their own cards. */}
       <Seo
-        title="Services & Downloads for Therapists | Boss Clinician Store"
-        description="Explore The Boardroom, an application-only mastermind, see the Directory Makeover Audit service, or get the Rate Negotiation Letter Template download. Self-paced courses are in the Courses library."
-        jsonLd={serviceNodes(origin)}
+        title={storePage.seo.title}
+        description={storePage.seo.description}
+        jsonLd={serviceNodes(origin, SERVICES)}
       />
 
       <LuxePageHero
-        eyebrow={EYEBROW}
+        eyebrow={storePage.eyebrow}
         title={HERO_TITLE}
         titleAccent={HERO_ACCENT}
         tone="violet"
@@ -136,14 +133,14 @@ export default function Store() {
             SectionTitle scale would run to three lines on a phone, so the size
             is stepped down and the tracking opened instead. */}
         <SectionTitle
-          title={SERVICES_HEADING}
+          title={storePage.servicesHeading}
           titleClassName="text-[1.5rem] tracking-[0.06em] sm:text-[2rem] sm:tracking-[0.08em] lg:text-[2.4rem]"
         />
 
         {/* Service cards share one responsive grid. */}
         <div className="mt-8 flex flex-wrap justify-center gap-4">
-          <LuxeButton to="/courses" variant="outline">Explore Courses</LuxeButton>
-          <LuxeButton to="/resources" variant="outline">Browse Free Resources</LuxeButton>
+          <LuxeButton to="/courses" variant="outline">{storePage.exploreCourses}</LuxeButton>
+          <LuxeButton to="/resources" variant="outline">{storePage.browseResources}</LuxeButton>
         </div>
         <RevealGroup
           as="ul"
@@ -157,10 +154,10 @@ export default function Store() {
         </RevealGroup>
       </Section>
       <Section surface="raised" space="md" aria-label="Downloads">
-        <SectionTitle title="Downloads" body="Templates and tools to keep and use in your practice." />
+        <SectionTitle title={storePage.downloadsHeading} body={storePage.downloadsBody} />
         <div className="mx-auto mt-10 max-w-md">
           <ServiceCard service={{
-            name: "Rate Negotiation Letter Template",
+            name: storePage.download.name,
             price: "",
             to: "/downloads/rate-negotiation-letter-template",
             image: "/images/fb13cb030751.webp",
@@ -225,7 +222,7 @@ function ServiceCard({ service }: { service: Service }) {
               </span>
             </p>
           ) : (
-            <p className="mt-5 text-sm text-orchid">{service.note ?? "See current options and prices"}</p>
+            <p className="mt-5 text-sm text-orchid">{service.note ?? storePage.defaultNote}</p>
           )}
 
           <LuxeButton
@@ -236,8 +233,8 @@ function ServiceCard({ service }: { service: Service }) {
           >
             {service.cta ?? (
               <>
-                Get Started
-                <span className="sr-only"> with {service.name}</span>
+                {storePage.getStarted}
+                <span className="sr-only">{storePage.getStartedWith}{service.name}</span>
               </>
             )}
           </LuxeButton>

@@ -4,6 +4,7 @@ import { useCollection } from "@/hooks/useCollection";
 import { ssrKeys } from "@/ssr/keys";
 import { api } from "@/lib/api";
 import { testimonials as fallbackTestimonials } from "@/content/testimonials";
+import { homePage } from "@/content/home";
 
 import { LuxeHero } from "@/components/home/luxe/LuxeHero";
 import { LuxeCredBar } from "@/components/home/luxe/LuxeCredBar";
@@ -34,10 +35,7 @@ export default function Home() {
 
   return (
     <>
-      <Seo
-        title="Private Practice Coaching for Therapists | Boss Clinician"
-        description="Private practice coaching for therapists from Yvette Howard, LCSW: build a practice that pays you consistently and fits the life you actually have."
-      />
+      <Seo title={homePage.seo.title} description={homePage.seo.description} />
       <LuxeHero />
       <HomeOpening />
       <LuxeCredBar />

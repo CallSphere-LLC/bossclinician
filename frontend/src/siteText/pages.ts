@@ -91,6 +91,96 @@ export const SITE_TEXT_PAGES: SiteTextPage[] = [
     objects: ["contact"],
     component: () => import("@/pages/Contact"),
   },
+  {
+    key: "home", label: "Home", path: "/", builderPage: "home",
+    blurb: "The front page of the website.",
+    objects: ["home"],
+    component: () => import("@/pages/Home"),
+  },
+  {
+    key: "about", label: "About", path: "/about", builderPage: "about",
+    blurb: "Yvette's story, credentials and press.",
+    objects: ["about"],
+    component: () => import("@/pages/About"),
+  },
+  {
+    key: "site-chrome", label: "Header menu and footer", path: "/",
+    blurb: "The menu, its dropdowns and buttons, and the footer, on every page.",
+    objects: ["site-header", "site-footer"],
+    component: () => import("@/pages/SiteChromePreview"),
+  },
+  {
+    key: "business-essentials", label: "Business Essentials", path: "/business-essentials", builderPage: "business-essentials",
+    blurb: "The Quick-Start Guide and toolkit sales page.",
+    objects: ["business-essentials"],
+    component: () => import("@/pages/BusinessEssentials"),
+  },
+  {
+    key: "practice-reset-planner", label: "Practice Reset Planner", path: "/practice-reset-planner", builderPage: "practice-reset-planner",
+    blurb: "The free planner sign-up page.",
+    objects: ["practice-reset-planner", "reset-planner-form"],
+    component: () => import("@/pages/PracticeResetPlanner"),
+  },
+  {
+    key: "resources", label: "Resources", path: "/resources", builderPage: "resources",
+    blurb: "The free resources page (the list itself is in Website › Resources).",
+    objects: ["resources-page"],
+    component: () => import("@/pages/Resources"),
+  },
+  {
+    key: "blog", label: "Blog", path: "/blog", builderPage: "blog",
+    blurb: "The blog's front page (posts are in Website › Blog).",
+    objects: ["blog-page"],
+    component: () => import("@/pages/Blog"),
+  },
+  {
+    key: "store", label: "Store", path: "/store", builderPage: "store",
+    blurb: "Services and downloads.",
+    objects: ["store"],
+    component: () => import("@/pages/Store"),
+  },
+  {
+    key: "courses", label: "Courses", path: "/courses", builderPage: "courses",
+    blurb: "The course library.",
+    objects: ["courses"],
+    component: () => import("@/pages/Courses"),
+  },
+  {
+    key: "privacy-policy", label: "Privacy Policy", path: "/privacy-policy",
+    blurb: "Legal page.",
+    objects: ["privacy-policy"],
+    component: () => import("@/pages/legal/PrivacyPolicy"),
+  },
+  {
+    key: "disclaimer", label: "Disclaimer", path: "/disclaimer",
+    blurb: "Legal page.",
+    objects: ["disclaimer"],
+    component: () => import("@/pages/legal/Disclaimer"),
+  },
+  {
+    key: "financial-disclaimer", label: "Financial Disclaimer", path: "/financial-disclaimer",
+    blurb: "Legal page.",
+    objects: ["financial-disclaimer"],
+    component: () => import("@/pages/legal/FinancialDisclaimer"),
+  },
+  {
+    key: "cookie-policy", label: "Cookie Policy", path: "/cookie-policy",
+    blurb: "Legal page.",
+    objects: ["cookie-policy"],
+    component: () => import("@/pages/legal/CookiePolicy"),
+  },
+  {
+    key: "accessibility", label: "Accessibility Statement", path: "/accessibility",
+    blurb: "Legal page.",
+    objects: ["accessibility"],
+    component: () => import("@/pages/legal/AccessibilityStatement"),
+  },
+  {
+    key: "terms", label: "Terms of Use", path: "/terms",
+    blurb: "Legal page.",
+    objects: ["terms-of-use"],
+    component: () => import("@/pages/kajabi/pages/TermsOfUse"),
+  },
 ];
 
 /** Pages whose words are already edited on another admin screen. */
@@ -105,14 +195,7 @@ export const EDITED_ELSEWHERE: { label: string; where: string; to: string }[] = 
 ];
 
 /** Public pages whose words are still written into the page's code. */
-export const NOT_YET: { label: string; path: string }[] = [
-  { label: "Home", path: "/" },
-  { label: "About", path: "/about" },
-  { label: "Header menu and footer", path: "/" },
-  { label: "Business Essentials", path: "/business-essentials" },
-  { label: "Store and Courses lists", path: "/store" },
-  { label: "Legal pages", path: "/privacy-policy" },
-];
+export const NOT_YET: { label: string; path: string }[] = [];
 
 export function siteTextPage(key: string): SiteTextPage | undefined {
   return SITE_TEXT_PAGES.find((page) => page.key === key);

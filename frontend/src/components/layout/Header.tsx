@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Container } from "@/components/ui/Container";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { NavDropdown } from "@/components/layout/NavDropdown";
-import { headerActions, isNavMenu, nav } from "@/content/site";
+import { isNavMenu, siteHeader, type NavEntry } from "@/content/siteChrome";
 import { cn } from "@/lib/cn";
 import { ShoppingCart } from "lucide-react";
 import { readCart } from "@/lib/cart";
@@ -44,16 +44,20 @@ export function Header({ transparentAtTop = false }: HeaderProps) {
   // session is restored in an effect), so the markup hydrates as signed-out
   // and switches once the refresh settles.
   const { member } = useMember();
-  const accountAction = member ? MEMBER_ACTION : headerActions.logIn;
+  // Read while rendering, not at module load: "Website text" edits these
+  // objects in place (content/siteChrome.ts).
+  const { menu: nav, actions: headerActions, brand } = siteHeader;
+  const accountAction = member ? siteHeader.memberAction : headerActions.logIn;
+  const mobileRows = mobileRowsFor(nav);
   useEffect(() => {
-    const menu = nav.find((item) => isNavMenu(item) && item.label === openMenu);
+    const menu = siteHeader.menu.find((item) => isNavMenu(item) && item.label === openMenu);
     if (menu && isNavMenu(menu)) menu.items.forEach((item) => warmPublicRoute(item.to));
   }, [openMenu]);
   // The sheet shows every destination at once, so opening it warms all of them
   // rather than one section at a time.
   useEffect(() => {
     if (!open) return;
-    for (const row of MOBILE_ROWS) if (row.to) warmPublicRoute(row.to);
+    for (const row of mobileRowsFor(siteHeader.menu)) if (row.to) warmPublicRoute(row.to);
   }, [open]);
   useEffect(() => {
     const refresh = () => setCartCount(readCart().length);
@@ -172,9 +176,9 @@ export function Header({ transparentAtTop = false }: HeaderProps) {
           className="group relative shrink-0 focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold font-display text-[1.32rem] max-[359px]:text-[1.15rem] font-bold leading-[1.05] tracking-[0.03em] text-white"
           onClick={() => setOpen(false)}
         >
-          Boss <em className="text-foil italic">Clinician</em>
+          {`${brand.name} `}<em className="text-foil italic">{brand.nameAccent}</em>
           <span className="mt-1 block font-body text-[0.52rem] font-bold not-italic uppercase tracking-[0.26em] max-[359px]:hidden sm:tracking-[0.34em] text-gold/70 transition-colors duration-300 group-hover:text-gold">
-            Lead. Heal. Elevate.
+            {brand.tagline}
           </span>
         </Link>
 
@@ -311,11 +315,11 @@ export function Header({ transparentAtTop = false }: HeaderProps) {
             className="absolute inset-x-0 top-full max-h-[calc(100dvh-68px)] overflow-y-auto border-t border-white/[0.07] bg-night-deep xl:hidden"
           >
             <Container as="nav" aria-label="Mobile" className="flex flex-col py-2">
-              {MOBILE_ROWS.map((row, index) => (
+              {mobileRows.map((row, index) => (
                 <Fragment key={row.key}>
                   {/* A hairline between rows, but never between a group
                       heading and the first item it introduces. */}
-                  {index > 0 && MOBILE_ROWS[index - 1].kind !== "heading" && (
+                  {index > 0 && mobileRows[index - 1].kind !== "heading" && (
                     <div aria-hidden className="rule-faint" />
                   )}
                   {row.kind === "heading" ? (
@@ -374,9 +378,6 @@ export function Header({ transparentAtTop = false }: HeaderProps) {
   );
 }
 
-/** What the Log In link becomes for a signed-in member: their account home. */
-const MEMBER_ACTION = { label: "My Account", to: "/account" };
-
 /** One line of the mobile sheet: a destination, or the gold label over a group. */
 type MobileRow =
   | { kind: "heading"; key: string; label: string; to?: string }
@@ -391,16 +392,23 @@ type MobileRow =
  * to it; the desktop bar keeps its dropdowns, where the label must stay a
  * button because it owns a panel.
  */
-const MOBILE_ROWS: MobileRow[] = nav.flatMap((entry): MobileRow[] =>
-  isNavMenu(entry)
-    ? [
-        { kind: "heading", key: `group:${entry.label}`, label: entry.label === "Learn" ? "Programs" : entry.label, to: entry.to },
-        ...entry.items.map(
-          (item): MobileRow => ({ kind: "link", key: `${entry.label}:${item.to}`, label: item.label, to: item.to }),
-        ),
-      ]
-    : [...(entry.label === "Courses" ? [{kind: "heading" as const, key:"explore",label:"Explore"}] : []), { kind: "link", key: entry.to, label: entry.label, to: entry.to }],
-);
+// Identity, not wording, picks out these two entries: both can be renamed.
+const LEARN_MENU = siteHeader.menu.find((entry) => isNavMenu(entry) && entry.items.some((item) => item.to === "/club"));
+const COURSES_LINK = siteHeader.menu.find((entry) => !isNavMenu(entry) && entry.to === "/courses");
+
+function mobileRowsFor(nav: NavEntry[]): MobileRow[] {
+  const { learnHeading, exploreHeading } = siteHeader.mobile;
+  return nav.flatMap((entry, position): MobileRow[] =>
+    isNavMenu(entry)
+      ? [
+          { kind: "heading", key: `group:${position}`, label: entry === LEARN_MENU ? learnHeading : entry.label, to: entry.to },
+          ...entry.items.map(
+            (item, index): MobileRow => ({ kind: "link", key: `${position}:${index}`, label: item.label, to: item.to }),
+          ),
+        ]
+      : [...(entry === COURSES_LINK ? [{ kind: "heading" as const, key: "explore", label: exploreHeading }] : []), { kind: "link", key: `${position}`, label: entry.label, to: entry.to }],
+  );
+}
 
 /** Centred, letterspaced caps — the source menu's type, in this site's scale. */
 const MOBILE_ITEM =

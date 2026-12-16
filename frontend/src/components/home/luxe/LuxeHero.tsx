@@ -6,21 +6,16 @@ import { GlassCard } from "@/components/luxe/GlassCard";
 import { KineticText } from "@/components/luxe/KineticText";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { Container } from "@/components/ui/Container";
+import { homePage } from "@/content/home";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /**
- * The hero sign-off line from bossclinician.com, verbatim: "Build it. · Sustain
- * it. · Lead it. · Leave it on your terms." Kept as data so the separators can
- * be rendered as decoration, not copy. `short` is what the desktop rail prints
- * and `name` what the phone plaque prints; here they are the same words.
+ * The hero sign-off line from bossclinician.com (words in content/home.ts,
+ * `hero.signOff`), with a tone per phrase that warms toward the last one. The
+ * separators are rendered as decoration, not copy.
  */
-const TIERS = [
-  { name: "Build it.", short: "Build it.", tone: "text-orchid" },
-  { name: "Sustain it.", short: "Sustain it.", tone: "text-white/85" },
-  { name: "Lead it.", short: "Lead it.", tone: "text-white/85" },
-  { name: "Leave it on your terms.", short: "Leave it on your terms.", tone: "text-gold-bright" },
-];
+const TIER_TONES = ["text-orchid", "text-white/85", "text-white/85", "text-gold-bright"];
 
 /**
  * The hero is above the fold, so it rises on mount rather than on scroll — a
@@ -61,6 +56,7 @@ export function LuxeHero() {
   });
   // The portrait trails the scroll by ~56px, so the copy appears to move past it.
   const portraitY = useTransform(scrollYProgress, [0, 1], [0, 56]);
+  const copy = homePage.hero;
 
   return (
     <section
@@ -100,7 +96,7 @@ export function LuxeHero() {
               {/* 0.6rem resolved to 9.6px on a phone — below the floor where a
                   wide-tracked uppercase label stays comfortably readable. */}
               <span className="eyebrow-luxe mb-0 text-[0.7rem] tracking-[0.16em] sm:text-[0.68rem] sm:tracking-[0.28em]">
-                YVETTE HOWARD, LCSW | PRIVATE PRACTICE STRATEGIST
+                {copy.eyebrow}
               </span>
             </motion.div>
 
@@ -111,10 +107,10 @@ export function LuxeHero() {
                 KineticText collapses to plain text under reduced motion. */}
             <h1 className="mt-6 text-balance font-display text-[length:min(3rem,15vw)] font-normal leading-[1.03] tracking-[-0.02em] text-white sm:mt-7 sm:text-[3.6rem] md:text-[4.2rem] lg:text-[3.1rem] xl:text-[3.7rem] 2xl:text-[4.5rem]">
               <span className="block">
-                <KineticText text="Build a Private Practice" immediate delay={0.16} />
+                <KineticText text={copy.title} immediate delay={0.16} />
               </span>
               <span className="text-foil mt-1.5 block font-display italic">
-                <KineticText text="You Can Actually Stay In." immediate delay={0.42} />
+                <KineticText text={copy.titleAccent} immediate delay={0.42} />
               </span>
             </h1>
 
@@ -122,8 +118,7 @@ export function LuxeHero() {
               {...rise(staticEntrance, 0.24)}
               className="copy-luxe mt-7 max-w-[34rem] text-pretty sm:mt-8 sm:text-[1.04rem] lg:text-[1.08rem]"
             >
-              Make your practice pay you consistently and fit the life you actually have, whether
-              you’re still employed, running a solo practice, or leading a team.
+              {copy.lede}
             </motion.p>
 
             <motion.div
@@ -134,8 +129,8 @@ export function LuxeHero() {
                   the comparison section the secondary one. "Find My Next Step"
                   always means the quiz; "Find the Support You Need" always
                   means the Club / Lounge / Boardroom cards. */}
-              <LuxeButton to="/practice-quiz" variant="foil" size="lg">
-                Find My Next Step
+              <LuxeButton to={copy.primaryHref} variant="foil" size="lg">
+                {copy.primaryCta}
                 <svg
                   viewBox="0 0 16 16"
                   aria-hidden
@@ -149,8 +144,8 @@ export function LuxeHero() {
                   <path d="M2.5 8h11M9.5 4l4 4-4 4" />
                 </svg>
               </LuxeButton>
-              <LuxeButton href="#offers" variant="glass" size="lg">
-                Find the Support You Need
+              <LuxeButton href={copy.secondaryHref} variant="glass" size="lg">
+                {copy.secondaryCta}
               </LuxeButton>
             </motion.div>
 
@@ -158,7 +153,7 @@ export function LuxeHero() {
               {...rise(staticEntrance, 0.44)}
               className="mt-9 flex items-center gap-4 text-[0.66rem] font-bold uppercase tracking-[0.32em] text-gold sm:mt-8 sm:text-[0.7rem]"
             >
-              LEAD. HEAL. ELEVATE.
+              {copy.motto}
               <span aria-hidden className="rule-faint hidden w-16 shrink-0 sm:block" />
             </motion.p>
 
@@ -167,7 +162,7 @@ export function LuxeHero() {
                 there is dead space under the face. From lg the portrait is a
                 full-height column and the plaque sat over the subject, so the
                 tiers move here instead and read as the closing line of the
-                pitch. One source of truth (TIERS) renders both; the inactive
+                pitch. One source of truth (hero.signOff) renders both; the inactive
                 one is display:none, so screen readers only ever meet one. */}
             <motion.div {...rise(staticEntrance, 0.54)} className="mt-6 hidden w-fit max-w-full lg:block">
               {/* Between lg and xl the column is too narrow for one line, and a
@@ -181,7 +176,7 @@ export function LuxeHero() {
                     aria-hidden
                     className="shrink-0 text-[0.62rem] font-semibold uppercase leading-none tracking-[0.2em] text-gold/85"
                   >
-                    Boss Clinician
+                    {copy.brand}
                   </span>
                 </div>
                 <span aria-hidden className="hidden h-7 w-px shrink-0 bg-ink/10 xl:block" />
@@ -190,13 +185,13 @@ export function LuxeHero() {
                     Leave on your terms) is what a single-colour dotted run
                     would flatten away. */}
                 <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                  {TIERS.map((tier, i) => (
-                    <Fragment key={tier.name}>
+                  {copy.signOff.map((tier, i) => (
+                    <Fragment key={tier}>
                       {i > 0 && <li aria-hidden className="h-3 w-px bg-ink/10" />}
                       <li
-                        className={`whitespace-nowrap text-[0.78rem] font-medium tracking-[0.07em] ${tier.tone}`}
+                        className={`whitespace-nowrap text-[0.78rem] font-medium tracking-[0.07em] ${TIER_TONES[i] ?? TIER_TONES[1]}`}
                       >
-                        {tier.short}
+                        {tier}
                       </li>
                     </Fragment>
                   ))}
@@ -222,7 +217,7 @@ export function LuxeHero() {
               >
                 <img
                   src="/images/yvette-hero-seated.jpg"
-                  alt="Yvette Howard, LCSW, Private Practice Strategist and founder of Boss Clinician, seated at her desk in a purple suit"
+                  alt={copy.portraitAlt}
                   width={960}
                   height={1309}
                   decoding="async"
@@ -256,14 +251,14 @@ export function LuxeHero() {
                       overflow the plaque. Each tier being its own flex item
                       gives the browser somewhere to wrap. */}
                   <ul className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] font-medium leading-[1.7] tracking-[0.08em] text-orchid sm:text-[0.66rem] sm:tracking-[0.13em]">
-                    {TIERS.map((tier, i) => (
-                      <Fragment key={tier.name}>
+                    {copy.signOff.map((tier, i) => (
+                      <Fragment key={tier}>
                         {i > 0 && (
                           <li aria-hidden className="text-gold/60">
                             &middot;
                           </li>
                         )}
-                        <li>{tier.name}</li>
+                        <li>{tier}</li>
                       </Fragment>
                     ))}
                   </ul>

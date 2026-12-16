@@ -6,94 +6,18 @@ import { GlassCard } from "@/components/luxe/GlassCard";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { cn } from "@/lib/cn";
-import { MASTERCLASS_ROUTE } from "@/lib/masterclass";
+import { homePage } from "@/content/home";
 
 type OfferAccent = "green" | "plum" | "gold";
 
-interface Offer {
-  ribbon: string;
-  name: string;
-  /** The one-line promise set in bold under the tier name on bossclinician.com. */
-  tagline: string;
-  /** One string per paragraph, verbatim from bossclinician.com. */
-  desc: readonly string[];
-  audience: string;
-  /** Yvette's approved "I help" statement for the stage, in "you" voice. */
-  help: string;
-  cta: string;
-  /** Internal route of the offer's own sales page. */
-  to: string;
-  /** The free training under the main button (her Club and Lounge cards). */
-  secondary?: { label: string; to: string };
-  accent: OfferAccent;
-}
-
-/**
- * Internal on purpose: an absolute bossclinician.com link is a link to this app
- * after cutover, and the redirect map already sends /offer-quiz here.
+/*
+ * Stage-card copy, CTAs and "I help" lines (website handoff of 21 Nov 2026,
+ * sheet row 245) live in content/home.ts → `homePage.offers`. Each programme
+ * has its own sales page; the Club and Lounge cards also carry their free
+ * training under the main button.
  */
-const QUIZ_HREF = "/practice-quiz";
 
-/**
- * Stage-card introductions, CTAs and "I help" lines as approved in the
- * website handoff of 21 Nov 2026 (sheet row 245).
- *
- * Each programme has its own sales page — /club and /lounge, as on the source
- * site, and /boardroom, Yvette's page for the mastermind (its application is at
- * the foot of that page). Copy as on her home page of 15 Oct 2026, which also
- * put each programme's free training under its button: the Practice Prep
- * Training for the Club, the Freedom Masterclass for the Lounge.
- */
-const OFFERS: readonly Offer[] = [
-  {
-    ribbon: "BUILD IT",
-    name: "The Club",
-    tagline: "Build a Private Practice You Won’t Have to Undo Later.",
-    desc: [
-      "You want a practice of your own. You also have bills, benefits, and real reasons not to quit without a plan. Build the foundation at your own pace, with 5.75 CE hours and a year of community.",
-    ],
-    audience: "For: The clinician building or rebuilding",
-    help: "Start your private practice while still covering your bills and planning for the benefits you rely on.",
-    cta: "Explore The Club",
-    to: "/club",
-    secondary: { label: "Watch the Free Training", to: "/practicepreptraining" },
-    accent: "green",
-  },
-  {
-    ribbon: "SUSTAIN IT",
-    name: "The Lounge",
-    tagline: "Build a Financially Secure Practice Without Relying on a Packed Caseload.",
-    desc: [
-      "Business coaching for established mental health private practice owners who want steadier referrals, stronger finances, and time away from sessions.",
-    ],
-    audience: "For: The Established Practice Owner",
-    help: "Build a plan to pay yourself consistently and make room for time away from sessions.",
-    cta: "Explore The Lounge",
-    to: "/lounge",
-    secondary: { label: "Watch the Free Masterclass", to: MASTERCLASS_ROUTE },
-    accent: "plum",
-  },
-  {
-    ribbon: "LEAD IT",
-    name: "The Boardroom",
-    tagline: "Build a Practice That Can Grow Beyond You.",
-    desc: [
-      "You’re preparing to hire, or you already have a team. Make decisions about payroll, capacity, leadership, and delegation with a clearer view of the business.",
-    ],
-    audience: "For: The Practice Owner Building or Leading a Team",
-    help: "Build a team that can handle daily operations so you can step away.",
-    cta: "Explore The Boardroom",
-    to: "/boardroom",
-    accent: "gold",
-  },
-];
 
-/**
- * Accent is the ONLY thing that differs between the three cards — geometry,
- * type scale and depth stay identical so the tiers read as siblings rather
- * than as a good/better/best upsell ladder. `rgb` feeds the two gradients
- * (ribbon bloom, ribbon hairline) that Tailwind cannot express as utilities.
- */
 const ACCENT: Record<OfferAccent, { ribbon: string; label: string; rgb: string }> = {
   green: { ribbon: "bg-green-bright/[0.09]", label: "text-green-bright", rgb: "107, 168, 145" },
   plum: { ribbon: "bg-plum-bright/[0.14]", label: "text-lilac", rgb: "167, 139, 196" },
@@ -102,6 +26,7 @@ const ACCENT: Record<OfferAccent, { ribbon: string; label: string; rgb: string }
 
 export function LuxeOffers() {
   const reduce = useEntranceMotion();
+  const copy = homePage.offers;
 
   return (
     <Section
@@ -121,8 +46,8 @@ export function LuxeOffers() {
     >
       <SectionTitle
         align="center"
-        eyebrow="Find the Offer Built for Your Stage"
-        title="Wherever you are in your practice, there’s support for your next step."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
       />
 
       {/* Three parallel offers = a list. Capped below lg because the stacked
@@ -131,8 +56,8 @@ export function LuxeOffers() {
         as="ul"
         className="mx-auto mt-10 grid max-w-md list-none grid-cols-1 items-stretch gap-7 sm:mt-10 sm:max-w-xl lg:mt-12 lg:max-w-none lg:grid-cols-3"
       >
-        {OFFERS.map((offer) => {
-          const tone = ACCENT[offer.accent];
+        {copy.items.map((offer) => {
+          const tone = ACCENT[offer.accent as OfferAccent];
 
           return (
             <RevealItem key={offer.name} as="li" className="h-full">
@@ -208,7 +133,7 @@ export function LuxeOffers() {
                   <LuxeButton
                     variant="gild"
                     size="sm"
-                    to={offer.to}
+                    to={offer.href}
                     className="mt-6 min-h-[44px] w-full"
                   >
                     {offer.cta}
@@ -217,7 +142,7 @@ export function LuxeOffers() {
                     <LuxeButton
                       variant="glass"
                       size="sm"
-                      to={offer.secondary.to}
+                      to={offer.secondary.href}
                       className="mt-3 min-h-[44px] w-full"
                     >
                       <svg viewBox="0 0 16 16" aria-hidden className="h-3 w-3" fill="currentColor">
@@ -261,13 +186,13 @@ export function LuxeOffers() {
           </span>
 
           <p className="copy-luxe min-w-0 text-pretty text-sm">
-            <span className="font-semibold text-white">Not sure which is right for you?</span>{" "}
-            Take the 2-minute quiz:{" "}
+            <span className="font-semibold text-white">{copy.quizLead}</span>{" "}
+            {copy.quizPrompt}{" "}
             <Link
-              to={QUIZ_HREF}
+              to={copy.quizHref}
               className="font-normal text-gold underline decoration-gold/35 underline-offset-4 transition-colors duration-300 ease-luxe hover:text-gold-bright hover:decoration-gold-bright/70"
             >
-              Which Boss Clinician Offer Is Right for You?
+              {copy.quizLink}
             </Link>
           </p>
         </GlassCard>

@@ -63,6 +63,23 @@ export const OBJECT_SOURCES: Record<string, ObjectSource> = {
     load: () => import("@/content/freedomMasterclass").then((m) => m.freedomMasterclass),
   },
   contact: { id: "contact", load: () => import("@/content/site").then((m) => m.contactPage) },
+  home: { id: "home", load: () => import("@/content/home").then((m) => m.homePage) },
+  about: { id: "about", load: () => import("@/content/about").then((m) => m.aboutPage) },
+  "site-header": { id: "site-header", load: () => import("@/content/siteChrome").then((m) => m.siteHeader) },
+  "site-footer": { id: "site-footer", load: () => import("@/content/siteChrome").then((m) => m.siteFooter), skip: ["bookACall"] },
+  "business-essentials": { id: "business-essentials", load: () => import("@/content/businessEssentials").then((m) => m.businessEssentials) },
+  "practice-reset-planner": { id: "practice-reset-planner", load: () => import("@/content/practiceResetPlanner").then((m) => m.practiceResetPlanner) },
+  "reset-planner-form": { id: "reset-planner-form", load: () => import("@/content/kajabiPages").then((m) => m.resetPlannerForm) },
+  "resources-page": { id: "resources-page", load: () => import("@/content/resourcesPage").then((m) => m.resourcesPage) },
+  "blog-page": { id: "blog-page", load: () => import("@/content/blogPage").then((m) => m.blogPage) },
+  store: { id: "store", load: () => import("@/content/storePage").then((m) => m.storePage) },
+  courses: { id: "courses", load: () => import("@/content/coursesPage").then((m) => m.coursesPage) },
+  "privacy-policy": { id: "privacy-policy", load: () => import("@/content/legal").then((m) => m.privacyPolicy) },
+  disclaimer: { id: "disclaimer", load: () => import("@/content/legal").then((m) => m.disclaimer) },
+  "financial-disclaimer": { id: "financial-disclaimer", load: () => import("@/content/legal").then((m) => m.financialDisclaimer) },
+  "cookie-policy": { id: "cookie-policy", load: () => import("@/content/legal").then((m) => m.cookiePolicy) },
+  accessibility: { id: "accessibility", load: () => import("@/content/legal").then((m) => m.accessibilityStatement) },
+  "terms-of-use": { id: "terms-of-use", load: () => import("@/content/kajabiPagesLegal").then((m) => m.termsOfUse) },
 };
 
 export const HTML_SOURCES: Record<string, HtmlSource> = {

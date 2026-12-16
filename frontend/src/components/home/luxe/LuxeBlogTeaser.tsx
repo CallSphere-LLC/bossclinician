@@ -7,6 +7,7 @@ import { GlassCard, type Accent } from "@/components/luxe/GlassCard";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { findBlogPostBySlug } from "@/content/blog";
+import { homePage } from "@/content/home";
 
 /**
  * Fades the typographic plate (a card with no photo) into the copy block.
@@ -25,57 +26,6 @@ const ACCENT_RGB: Record<CardAccent, string> = {
   plum: "141, 110, 190",
   gold: "201, 164, 106",
 };
-
-interface Teaser {
-  category: string;
-  title: string;
-  excerpt: string;
-  /** Slug of the same post on THIS site, once it has been migrated across. */
-  localSlug?: string;
-  /**
-   * Internal fallback used until the post exists here. Never an absolute
-   * bossclinician.com URL: after cutover that domain is this app, and a post it
-   * does not have would be a dead end rather than a fallback.
-   */
-  fallbackTo: string;
-  accent: CardAccent;
-}
-
-/**
- * The three posts the live site features, in its order. This is an editorial
- * selection rather than "the newest three", which is why it is spelled out
- * here instead of sliced off `blogCards()` — the running order on the home
- * page is a decision, not a byproduct of publish dates.
- */
-const TEASERS: readonly Teaser[] = [
-  {
-    category: "Private Practice Strategy",
-    title: "Why Your Private Practice Marketing Isn’t Working (And What to Do Instead)",
-    excerpt:
-      "The marketing I tried when I opened my practice looked productive. Here is how I learned what actually brought the right clients.",
-    localSlug: "why-your-private-practice-marketing-isn-t-working-and-what-to-do-instead",
-    fallbackTo: "/blog",
-    accent: "green",
-  },
-  {
-    category: "Income Strategy",
-    title: "How to Stop Seeing 25+ Clients a Week and Still Hit Your Income Goals",
-    excerpt:
-      "The math behind caseload, income, and capacity, and how to build a model that does not require your maximum clinical output.",
-    localSlug: "how-to-stop-seeing-25-clients-a-week-and-still-hit-your-income-goals",
-    fallbackTo: "/blog",
-    accent: "plum",
-  },
-  {
-    category: "Sustainable Practice",
-    title: "Afraid to Charge? Ditching the Money Guilt as a Therapist",
-    excerpt:
-      "Many therapists struggle with money guilt when charging for services. Learn how to price your work sustainably without compromising ethics or care.",
-    localSlug: "money-guilt-therapists-charging-fees",
-    fallbackTo: "/blog",
-    accent: "gold",
-  },
-];
 
 const LINK_CLASSES = [
   "group block h-full rounded-2xl",
@@ -119,8 +69,16 @@ function CoverPlate({ accent }: { accent: CardAccent }) {
   );
 }
 
+/**
+ * The three posts the live site features, in its order (content/home.ts →
+ * `homePage.blog.posts`). An editorial selection rather than "the newest
+ * three": the running order on the home page is a decision, not a byproduct of
+ * publish dates. `fallbackHref` is internal on purpose — after cutover an
+ * absolute bossclinician.com link would be this app.
+ */
 export function LuxeBlogTeaser() {
   const reduce = useEntranceMotion();
+  const copy = homePage.blog;
 
   return (
     <Section
@@ -132,8 +90,8 @@ export function LuxeBlogTeaser() {
     >
       <SectionTitle
         align="center"
-        eyebrow="From the Blog"
-        title="Real talk about building your private practice."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
       />
 
       {/* Capped to a single readable column below md so the 16:10 covers don't
@@ -142,14 +100,14 @@ export function LuxeBlogTeaser() {
         as="ul"
         className="mx-auto mt-10 grid max-w-md list-none grid-cols-1 items-stretch gap-6 sm:mt-10 md:max-w-none md:grid-cols-2 lg:mt-12 lg:grid-cols-3"
       >
-        {TEASERS.map((post) => {
+        {copy.posts.map((post) => {
           // Resolved at render, not hardcoded: the moment the post lands in
           // the local content file the card starts pointing at it instead of
           // sending the reader off-site.
           const local = post.localSlug ? findBlogPostBySlug(post.localSlug) : undefined;
 
           const card: ReactNode = (
-            <GlassCard accent={post.accent} className="flex h-full flex-col overflow-hidden">
+            <GlassCard accent={post.accent as CardAccent} className="flex h-full flex-col overflow-hidden">
               <div className="relative aspect-[16/10] w-full overflow-hidden">
                 {local?.coverImage ? (
                   <>
@@ -167,7 +125,7 @@ export function LuxeBlogTeaser() {
                   </>
                 ) : (
                   <>
-                    <CoverPlate accent={post.accent} />
+                    <CoverPlate accent={post.accent as CardAccent} />
                     <div aria-hidden className="absolute inset-0" style={{ background: COVER_SCRIM }} />
                   </>
                 )}
@@ -191,7 +149,7 @@ export function LuxeBlogTeaser() {
                 <div aria-hidden className="rule-faint mt-6 w-full" />
 
                 <span className="mt-5 inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-gold">
-                  Read More
+                  {copy.readMore}
                   <svg
                     aria-hidden
                     viewBox="0 0 20 8"
@@ -220,7 +178,7 @@ export function LuxeBlogTeaser() {
                   {card}
                 </Link>
               ) : (
-                <Link to={post.fallbackTo} className={LINK_CLASSES}>
+                <Link to={post.fallbackHref} className={LINK_CLASSES}>
                   {card}
                 </Link>
               )}
@@ -236,8 +194,8 @@ export function LuxeBlogTeaser() {
         transition={{ duration: 0.7, delay: reduce ? 0 : 0.12, ease: [0.22, 1, 0.36, 1] }}
         className="mt-12 text-center"
       >
-        <LuxeButton variant="outline" size="lg" to="/blog">
-          Read All Posts
+        <LuxeButton variant="outline" size="lg" to={copy.href}>
+          {copy.cta}
         </LuxeButton>
       </motion.div>
     </Section>

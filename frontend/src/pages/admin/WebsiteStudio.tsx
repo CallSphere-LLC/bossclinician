@@ -47,7 +47,7 @@ const TextEditor = lazy(() => import("./WebsiteText").then((m) => ({ default: m.
 export type StudioTab = "text" | "settings" | "builder";
 
 const TABS: { id: StudioTab; label: string; icon: typeof Type; blurb: string }[] = [
-  { id: "text", label: "Text", icon: Type, blurb: "Click words in a preview, save, publish, put back earlier versions." },
+  { id: "text", label: "Text & SEO", icon: Type, blurb: "Click words in a preview, change the Google title and description, publish, put back earlier versions." },
   { id: "settings", label: "Page settings & SEO", icon: Settings2, blurb: "Page title, Google description and stored page words." },
   { id: "builder", label: "Page builder", icon: LayoutTemplate, blurb: "Sections, full HTML, colours, publish or take offline." },
 ];
@@ -56,7 +56,6 @@ type Filter = "all" | StudioTab | "custom";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "text", label: "Text" },
-  { id: "settings", label: "Settings & SEO" },
   { id: "builder", label: "Page builder" },
   { id: "custom", label: "Custom pages" },
 ];
@@ -74,7 +73,7 @@ interface StudioPage {
 
 /** Every page any of the three editors can change, merged by its key. */
 export function buildStudioPages(
-  dbPages: PageSummary[],
+  _dbPages: PageSummary[],
   customPages: Record<string, string>,
   textSummary: SiteTextSummary[],
 ): StudioPage[] {
@@ -96,13 +95,9 @@ export function buildStudioPages(
     item.tabs.push("text");
     item.text = textByPage.get(page.key);
   }
-  for (const page of dbPages) {
-    const item = entry(page.slug);
-    item.label ||= page.title || humanizeKey(page.slug);
-    item.path ||= page.slug === "home" ? "/" : "/" + page.slug;
-    item.updatedAt = page.updatedAt;
-    item.tabs.push("settings");
-  }
+  // The stored "page settings" drafts (home, about, work-with-me) never reached
+  // the live site; every page's title and Google description is now part of its
+  // words on the Text tab, so those drafts are no longer offered.
   for (const [key, label] of Object.entries({ ...websitePages, ...customPages })) {
     const item = entry(key);
     item.label ||= label || key.replace(/^custom:/, "");
@@ -444,7 +439,7 @@ function Overview() {
             ))}
           </ul>
         </Card>
-        <Card className="p-5">
+        {NOT_YET.length > 0 && <Card className="p-5">
           <h2 className="text-base font-semibold text-ink">Words not editable here yet</h2>
           <p className="mt-1 text-sm text-ink-soft">These words are still part of the site's code. Ask your web team to change them.</p>
           <ul className="mt-3 divide-y divide-hairline">
@@ -455,7 +450,7 @@ function Overview() {
               </li>
             ))}
           </ul>
-        </Card>
+        </Card>}
       </div>
     </div>
   );

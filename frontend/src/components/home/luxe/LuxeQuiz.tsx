@@ -5,34 +5,18 @@ import { Section } from "@/components/luxe/Section";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { cn } from "@/lib/cn";
+import { homePage } from "@/content/home";
 
-interface Stage {
-  label: string;
-  /** Colour + matching bloom. A 6px dot reads muddy on near-black without one. */
-  dot: string;
-}
-
-/** Green → gold → plum, so the three stages read as one progression. */
-const STAGES: readonly Stage[] = [
-  {
-    label: "Building It",
-    dot: "bg-green-bright shadow-[0_0_10px_rgba(107,168,145,0.6)]",
-  },
-  {
-    label: "Sustaining It",
-    dot: "bg-gold shadow-[0_0_10px_rgba(201,164,106,0.6)]",
-  },
-  {
-    label: "Leading It",
-    dot: "bg-plum-bright shadow-[0_0_10px_rgba(123,94,167,0.75)]",
-  },
+/**
+ * Dot colour + matching bloom per stage chip (words in `homePage.quiz.stages`).
+ * Green → gold → plum, so the three stages read as one progression; a 6px dot
+ * reads muddy on near-black without the bloom.
+ */
+const STAGE_DOTS = [
+  "bg-green-bright shadow-[0_0_10px_rgba(107,168,145,0.6)]",
+  "bg-gold shadow-[0_0_10px_rgba(201,164,106,0.6)]",
+  "bg-plum-bright shadow-[0_0_10px_rgba(123,94,167,0.75)]",
 ];
-
-const META = [
-  "No email required to start",
-  "2 minutes",
-  "4 personalized results",
-] as const;
 
 const EASE_LUXE = [0.22, 1, 0.36, 1] as const;
 const VIEWPORT = { once: true, margin: "-12% 0px -8% 0px" } as const;
@@ -46,6 +30,7 @@ const VIEWPORT = { once: true, margin: "-12% 0px -8% 0px" } as const;
  */
 export function LuxeQuiz() {
   const reduce = useEntranceMotion();
+  const copy = homePage.quiz;
 
   return (
     <Section
@@ -74,17 +59,15 @@ export function LuxeQuiz() {
         viewport={VIEWPORT}
         transition={{ duration: 0.75, ease: EASE_LUXE }}
       >
-        <span className="eyebrow-luxe">FREE 2-MINUTE QUIZ</span>
+        <span className="eyebrow-luxe">{copy.eyebrow}</span>
 
         <h2 className="text-balance font-display text-[1.9rem] font-medium leading-[1.12] text-white sm:text-[2.6rem] lg:text-[3rem]">
-          Is Your Practice Set Up to{" "}
-          <span className="text-foil italic">Pay You</span> or Just Keep You
-          Busy?
+          {copy.title}{" "}
+          <span className="text-foil italic">{copy.titleAccent}</span>{` ${copy.titleEnd}`}
         </h2>
 
         <p className="copy-luxe mx-auto mt-6 max-w-xl text-pretty">
-          Find out exactly what type of practice builder you are and get 3
-          specific next steps for your stage, in 2 minutes.
+          {copy.body}
         </p>
       </motion.div>
 
@@ -92,14 +75,14 @@ export function LuxeQuiz() {
         as="ul"
         className="mt-9 flex list-none flex-wrap items-center justify-center gap-2.5 sm:gap-3"
       >
-        {STAGES.map((stage) => (
-          <RevealItem key={stage.label} as="li">
+        {copy.stages.map((stage, i) => (
+          <RevealItem key={stage} as="li">
             <span className="glass-soft inline-flex min-h-[2.75rem] items-center gap-2.5 rounded-full px-5 py-2.5 text-sm text-orchid transition-colors duration-500 ease-luxe hover:text-white">
               <span
                 aria-hidden
-                className={cn("h-1.5 w-1.5 shrink-0 rounded-full", stage.dot)}
+                className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STAGE_DOTS[i % STAGE_DOTS.length])}
               />
-              {stage.label}
+              {stage}
             </span>
           </RevealItem>
         ))}
@@ -114,8 +97,8 @@ export function LuxeQuiz() {
         {/* The quiz landing page now exists on this site, so this keeps the
             visitor in the app instead of bouncing them to the old Kajabi
             property mid-funnel. */}
-        <LuxeButton variant="foil" size="lg" className="mt-10" to="/practice-quiz">
-          Take the Free Quiz
+        <LuxeButton variant="foil" size="lg" className="mt-10" to={copy.href}>
+          {copy.cta}
           {/* Decorative: the arrow is a direction cue, not part of the link's
               accessible name. */}
           <svg
@@ -134,7 +117,7 @@ export function LuxeQuiz() {
         </LuxeButton>
 
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs tracking-wide text-orchid-faint">
-          {META.map((item, i) => (
+          {copy.meta.map((item, i) => (
             <Fragment key={item}>
               {i > 0 && (
                 <span aria-hidden className="text-orchid-faint/60">

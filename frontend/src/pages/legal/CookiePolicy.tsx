@@ -6,6 +6,7 @@ import { LuxePageHero } from "@/components/luxe/LuxePageHero";
 import { Section } from "@/components/luxe/Section";
 import { openCookiePreferences } from "@/lib/consent";
 import { cn } from "@/lib/cn";
+import { cookiePolicy as t, type CookieRow as Row } from "@/content/legal";
 
 /**
  * /cookie-policy — what this site stores in a visitor's browser and why.
@@ -17,81 +18,10 @@ import { cn } from "@/lib/cn";
  * of those should be reflected here.
  */
 
-const UPDATED = "December 2, 2026";
-const EMAIL = "yvette@bossclinician.com";
-
 const LINK = cn(
   "text-gold underline decoration-gold/40 underline-offset-4",
   "transition-colors duration-300 hover:text-gold-bright hover:decoration-gold",
 );
-
-interface Row {
-  name: string;
-  purpose: string;
-  lasts: string;
-}
-
-const ESSENTIAL: Row[] = [
-  {
-    name: "bc_member_refresh, bc_member_active",
-    purpose: "Keep you signed in to your member account and let the site know a session is open.",
-    lasts: "Until you sign out, or the session expires",
-  },
-  {
-    name: "bc_member_docs",
-    purpose: "Lets your browser open the course files and documents your membership includes.",
-    lasts: "While you are signed in",
-  },
-  {
-    name: "__Host-bc_admin_session, __Host-bc_admin_refresh",
-    purpose: "Sign-in for Boss Clinician staff on the admin site. Never set for visitors or members.",
-    lasts: "Until sign-out, or the session expires",
-  },
-  {
-    name: "bc_voice_visitor",
-    purpose: "Keeps a conversation with the site's assistant together. Set only if you use the assistant.",
-    lasts: "Up to 1 year",
-  },
-  {
-    name: "bc_ref",
-    purpose:
-      "Partner referral. Set only when you arrive by following a Boss Clinician partner's link, so that partner is credited if you buy. It holds a random code, not your name or email.",
-    lasts: "The partner program's referral window (usually 30 days)",
-  },
-  {
-    name: "Browser storage (not cookies)",
-    purpose:
-      "Your cart, your light or dark theme, progress in quizzes and planners, and your cookie choice (bc_cookie_consent). Kept in your browser only.",
-    lasts: "Until you clear it",
-  },
-  {
-    name: "Stripe and PayPal",
-    purpose:
-      "On checkout pages only, our payment providers set their own cookies to process your payment and prevent fraud.",
-    lasts: "Set by the provider",
-  },
-];
-
-const OPTIONAL: Row[] = [
-  {
-    name: "Embedded content and social media",
-    purpose:
-      "The Instagram feed on the home page is provided by LightWidget, and a page may use a video player hosted by YouTube (privacy-enhanced mode), Vimeo, Loom or Wistia. When they load, those companies may set their own cookies and receive your IP address. Our own videos play from this site and need no permission.",
-    lasts: "Set by each provider",
-  },
-  {
-    name: "Analytics: bc_vid, bc_sid (browser storage)",
-    purpose:
-      "Our own website analytics. bc_vid is a random code that recognises your browser when you come back; bc_sid groups the pages of one visit. Nothing is shared with another company. Removed as soon as you withdraw analytics consent.",
-    lasts: "bc_vid until you clear it or withdraw consent; bc_sid until the tab closes or after 30 minutes without activity",
-  },
-  {
-    name: "Third-party analytics and advertising tags",
-    purpose:
-      "Tools such as the Google Analytics tag or the Meta pixel. We do not run any of these on the site today. If we add them, they will stay off unless you allow analytics.",
-    lasts: "—",
-  },
-];
 
 function Heading({ children }: { children: ReactNode }) {
   return (
@@ -114,13 +44,13 @@ function CookieTable({ rows, caption }: { rows: Row[]; caption: string }) {
         <thead className="hidden bg-white/[0.04] sm:table-header-group">
           <tr>
             <th scope="col" className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-gold">
-              Name
+              {t.table.nameHeading}
             </th>
             <th scope="col" className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-gold">
-              What it does
+              {t.table.purposeHeading}
             </th>
             <th scope="col" className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-gold">
-              How long
+              {t.table.lastsHeading}
             </th>
           </tr>
         </thead>
@@ -132,7 +62,7 @@ function CookieTable({ rows, caption }: { rows: Row[]; caption: string }) {
               </th>
               <td className="copy-luxe block px-4 pt-1.5 align-top text-pretty sm:table-cell sm:py-4">{row.purpose}</td>
               <td className="block px-4 pb-4 pt-1.5 align-top text-orchid-faint sm:table-cell sm:py-4">
-                <span className="sm:hidden">How long: </span>
+                <span className="sm:hidden">{t.table.lastsPrefix}</span>
                 {row.lasts}
               </td>
             </tr>
@@ -146,95 +76,56 @@ function CookieTable({ rows, caption }: { rows: Row[]; caption: string }) {
 export default function CookiePolicy() {
   return (
     <>
-      <Seo
-        title="Cookie Policy | Boss Clinician"
-        description="Which cookies and browser storage the Boss Clinician website uses, why, and how to change your choice at any time."
-      />
+      <Seo title={t.seo.title} description={t.seo.description} />
 
-      <LuxePageHero eyebrow="Legal" title="Cookie Policy" lede={`Last updated ${UPDATED}`} tone="gold" />
+      <LuxePageHero eyebrow={t.hero.eyebrow} title={t.hero.title} lede={t.hero.lede} tone="gold" />
 
-      <Section surface="base" space="md" aria-label="Cookie Policy">
+      <Section surface="base" space="md" aria-label={t.sectionLabel}>
         <article className="mx-auto max-w-[70ch]">
-          <Heading>What cookies are</Heading>
-          <P>
-            Cookies are small text files a website stores in your browser. Sites also use similar
-            browser storage (such as local storage) for the same purposes. This policy covers both,
-            and calls them all “cookies”.
-          </P>
+          <Heading>{t.whatCookiesAre.heading}</Heading>
+          <P>{t.whatCookiesAre.body}</P>
 
-          <Heading>How we use them</Heading>
-          <P>
-            We use only what the site needs to work until you choose otherwise. The first time you
-            visit, a banner asks whether you also allow optional cookies. Nothing optional loads
-            until you accept it, and choosing “Reject non-essential” keeps the site fully usable.
-            We do not sell information collected through cookies.
-          </P>
+          <Heading>{t.howWeUse.heading}</Heading>
+          <P>{t.howWeUse.body}</P>
 
-          <Heading>Essential cookies</Heading>
-          <P>
-            These keep you signed in, hold your cart, take payments securely and remember your
-            settings. They cannot be switched off here, but you can block them in your browser,
-            in which case parts of the site (signing in, checkout) will not work.
-          </P>
-          <CookieTable rows={ESSENTIAL} caption="Essential cookies and browser storage" />
+          <Heading>{t.essential.heading}</Heading>
+          <P>{t.essential.body}</P>
+          <CookieTable rows={t.essential.rows} caption={t.essential.caption} />
 
-          <Heading>Optional cookies</Heading>
-          <P>Used only if you allow them in the cookie banner or in Cookie preferences.</P>
-          <CookieTable rows={OPTIONAL} caption="Optional cookie categories" />
+          <Heading>{t.optional.heading}</Heading>
+          <P>{t.optional.body}</P>
+          <CookieTable rows={t.optional.rows} caption={t.optional.caption} />
 
-          <Heading>Our own website analytics</Heading>
-          <P>
-            If you allow analytics, this site measures how it is used, on our own servers only. For
-            each visit we record the pages you view (without anything after the “?” in the address),
-            how long you spend and how far you scroll, the site or campaign that sent you (including
-            advertising click codes such as gclid), clicks on buttons such as “Book a call”, your
-            browser and device type, and an approximate location. We do not store your full IP
-            address: it is shortened to the network it belongs to, and the network’s registered owner
-            (for example a company or university) may be looked up from public internet records.
-          </P>
-          <P>
-            If you later send an enquiry, book a call, submit a form or quiz, join the mailing list
-            or buy, that visit history is linked to your contact record so we can see what was
-            useful to you. We do not measure the admin site, your member account, the library or
-            course pages, or checkout confirmation pages, and we never sell this information. Raw
-            visit records are deleted after 13 months. Without analytics consent none of this is
-            collected.
-          </P>
+          <Heading>{t.analytics.heading}</Heading>
+          {t.analytics.paragraphs.map((paragraph, i) => (
+            <P key={i}>{paragraph}</P>
+          ))}
 
-          <Heading>Other services this site uses</Heading>
+          <Heading>{t.otherServices.heading}</Heading>
           <P>
-            The site’s typefaces are delivered by Google Fonts. Google Fonts does not set cookies,
-            but your browser connects to Google to download the font files, which shares your IP
-            address with Google. See the{" "}
+            {t.otherServices.before}{" "}
             <Link to="/privacy-policy" className={LINK}>
-              Privacy Policy
+              {t.otherServices.privacyLinkText}
             </Link>{" "}
-            for how we handle personal information more generally.
+            {t.otherServices.after}
           </P>
 
-          <Heading>Changing your choice</Heading>
-          <P>
-            You can change or withdraw your choice at any time from “Cookie preferences” at the foot
-            of every page, or with the button below. You can also delete cookies or block them in
-            your browser settings; your browser’s help pages explain how.
-          </P>
+          <Heading>{t.changingChoice.heading}</Heading>
+          <P>{t.changingChoice.body}</P>
           <LuxeButton type="button" variant="glass" size="md" onClick={openCookiePreferences} className="mt-6 min-h-[44px]">
-            Open cookie preferences
+            {t.changingChoice.button}
           </LuxeButton>
 
-          <Heading>Changes to this policy</Heading>
-          <P>
-            We will update this page when the cookies we use change, and change the date at the top.
-            If we add a new optional category, the banner will ask you again.
-          </P>
+          <Heading>{t.changes.heading}</Heading>
+          <P>{t.changes.body}</P>
 
-          <Heading>Questions</Heading>
+          <Heading>{t.questions.heading}</Heading>
           <P>
-            Email{" "}
-            <a href={`mailto:${EMAIL}`} className={LINK}>
-              {EMAIL}
+            {t.questions.before}{" "}
+            <a href={`mailto:${t.email}`} className={LINK}>
+              {t.email}
             </a>
-            .
+            {t.questions.after}
           </P>
         </article>
       </Section>

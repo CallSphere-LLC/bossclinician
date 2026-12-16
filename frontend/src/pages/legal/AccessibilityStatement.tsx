@@ -3,6 +3,7 @@ import { Seo } from "@/components/Seo";
 import { LuxePageHero } from "@/components/luxe/LuxePageHero";
 import { Section } from "@/components/luxe/Section";
 import { cn } from "@/lib/cn";
+import { accessibilityStatement as t } from "@/content/legal";
 
 /**
  * /accessibility — the site's accessibility statement (QA sheet row 96).
@@ -10,34 +11,14 @@ import { cn } from "@/lib/cn";
  * States only what the site actually does. Keep the "What we have done" list
  * true: each item is something in the code (Layout's skip link and landmarks,
  * the global :focus-visible outline in index.css, useEntranceMotion and the
- * reduced-motion rules, captions on the free trainings).
+ * reduced-motion rules, captions on the free trainings). The words live in
+ * content/legal.ts so "Website text" can edit them.
  */
-
-const UPDATED = "October 17, 2026";
-const EMAIL = "yvette@bossclinician.com";
 
 const LINK = cn(
   "text-gold underline decoration-gold/40 underline-offset-4",
   "transition-colors duration-300 hover:text-gold-bright hover:decoration-gold",
 );
-
-const DONE = [
-  "A “Skip to main content” link as the first thing on every page, and clear page regions (header, navigation, main content, footer) for screen readers.",
-  "Every page can be used with a keyboard, with a visible gold outline showing where you are.",
-  "Text alternatives for meaningful images; decorative images are hidden from screen readers.",
-  "Buttons that show only an icon (cart, menu, theme) have a spoken name.",
-  "Text sized and coloured for contrast against the background, in both the dark and light themes.",
-  "If your device is set to reduce motion, page animations and moving backgrounds stop, and decorative background videos show a still image instead.",
-  "Our free training videos play in the site's own player, with English captions.",
-  "Our sign-up forms label every field and announce errors when they appear.",
-  "Pages reflow for small screens and browser zoom.",
-];
-
-const KNOWN = [
-  "Some older PDF downloads and worksheets are not fully tagged for screen readers. Ask us and we will send an accessible version.",
-  "Recordings published before October 2026 may not have captions yet.",
-  "Content embedded from other companies (such as the Instagram feed) is controlled by those companies.",
-];
 
 function Heading({ children }: { children: ReactNode }) {
   return (
@@ -67,44 +48,31 @@ function List({ items }: { items: string[] }) {
 export default function AccessibilityStatement() {
   return (
     <>
-      <Seo
-        title="Accessibility Statement | Boss Clinician"
-        description="Boss Clinician's commitment to an accessible website: what we have done, what we are still working on, and how to ask for help."
-      />
+      <Seo title={t.seo.title} description={t.seo.description} />
 
-      <LuxePageHero eyebrow="Legal" title="Accessibility Statement" lede={`Last updated ${UPDATED}`} tone="gold" />
+      <LuxePageHero eyebrow={t.hero.eyebrow} title={t.hero.title} lede={t.hero.lede} tone="gold" />
 
-      <Section surface="base" space="md" aria-label="Accessibility Statement">
+      <Section surface="base" space="md" aria-label={t.sectionLabel}>
         <article className="mx-auto max-w-[70ch]">
-          <Heading>Our commitment</Heading>
+          <Heading>{t.commitment.heading}</Heading>
+          <P>{t.commitment.body}</P>
+
+          <Heading>{t.done.heading}</Heading>
+          <List items={t.done.items} />
+
+          <Heading>{t.known.heading}</Heading>
+          <List items={t.known.items} />
+
+          <Heading>{t.overlays.heading}</Heading>
+          <P>{t.overlays.body}</P>
+
+          <Heading>{t.barrier.heading}</Heading>
           <P>
-            Boss Clinician wants every clinician to be able to use this website, including people who
-            use a screen reader, a keyboard, voice control, magnification or captions. We aim to meet
-            the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, and we test the site
-            with these needs in mind as we build it.
-          </P>
-
-          <Heading>What we have done</Heading>
-          <List items={DONE} />
-
-          <Heading>What we are still working on</Heading>
-          <List items={KNOWN} />
-
-          <Heading>No overlays</Heading>
-          <P>
-            We do not use an accessibility “overlay” widget. We build accessibility into the pages
-            themselves, so they work with the assistive technology you already use.
-          </P>
-
-          <Heading>Tell us about a barrier</Heading>
-          <P>
-            If something on this site is hard to use, or you need information in a different format,
-            email{" "}
-            <a href={`mailto:${EMAIL}`} className={LINK}>
-              {EMAIL}
+            {t.barrier.before}{" "}
+            <a href={`mailto:${t.email}`} className={LINK}>
+              {t.email}
             </a>{" "}
-            with the page address and what happened. We aim to reply within 2 business days and will
-            work with you to provide the information or service another way while we fix it.
+            {t.barrier.after}
           </P>
         </article>
       </Section>

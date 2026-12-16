@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router";
 import { SsrProvider } from "@/ssr/context";
+import { MemberAuthProvider } from "@/hooks/useMember";
 import { applySiteText } from "./runtime";
 import { SITE_TEXT_PAGES, loadPageFields } from "./pages";
 import type { SiteTextOverrides } from "./core";
@@ -17,12 +18,15 @@ import type { SiteTextOverrides } from "./core";
 const MIN_SHARE: Record<string, number> = {
   club: 0.5, lounge: 0.5, boardroom: 0.5, retreats: 0.5, "upcoming-retreats": 0.2, "retreat-interest": 0.3,
   "resource-hub": 0.3, "practice-prep": 0.3, "freedom-masterclass": 0.3, contact: 0.3,
+  home: 0.9, about: 0.8, "site-chrome": 0.3, "business-essentials": 0.7, "practice-reset-planner": 0.6, resources: 0.6,
+  blog: 0.5, store: 0.8, courses: 0.7, "privacy-policy": 0.9, disclaimer: 0.6, "financial-disclaimer": 0.8,
+  "cookie-policy": 0.9, accessibility: 0.9, terms: 0.9,
 };
 
 function render(path: string, Page: () => ReactElement | null): string {
   return renderToString(
     <SsrProvider runtime={{ payload: { origin: "https://www.bossclinician.com", indexable: true, data: {} }, headSink: [] }}>
-      <StaticRouter location={path}><Page /></StaticRouter>
+      <StaticRouter location={path}><MemberAuthProvider><Page /></MemberAuthProvider></StaticRouter>
     </SsrProvider>,
   );
 }

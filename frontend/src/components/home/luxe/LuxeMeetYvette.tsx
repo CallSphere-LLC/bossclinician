@@ -2,30 +2,10 @@ import { motion } from "motion/react";
 import { useEntranceMotion } from "@/hooks/useEntranceMotion";
 import { Section, GoldRule } from "@/components/luxe/Section";
 import { LuxeButton, LuxePill } from "@/components/luxe/LuxeButton";
+import { homePage } from "@/content/home";
 
 const EASE_LUXE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const VIEWPORT = { once: true, margin: "-12% 0px -8% 0px" } as const;
-
-const STORY = [
-  "I started my private practice in 2018 and eventually built a multi-six-figure group practice.",
-  "I have navigated insurance panels, credentialing, audits, documentation, billing, hiring, contractor-to-employee transitions, payroll, leadership, systems, delegation, and the uncomfortable realization that high revenue does not automatically create freedom.",
-  "My practice eventually reached $500,000 in revenue.",
-  "And the year we reached our highest revenue was also the year I realized I did not want to keep running the business the same way.",
-  "The number did not save me.",
-  "The structure underneath it was still built on me.",
-  "That changed the way I think about private practice.",
-  "Today, I help clinicians make the business decisions I wish more of us understood before we became exhausted trying to hold everything together.",
-  "I am not here to convince you to build the biggest practice.",
-];
-
-const CLOSING = "I am here to help you build the practice that works for your life.";
-
-const CREDENTIALS: readonly string[] = [
-  "LCSW",
-  "GROUP PRACTICE OWNER",
-  "DOCTORAL CANDIDATE",
-  "PRIVATE PRACTICE STRATEGIST",
-];
 
 /** One rise recipe for the whole block; only the delay changes. */
 function rise(reduce: boolean | null, delay: number) {
@@ -45,6 +25,7 @@ function rise(reduce: boolean | null, delay: number) {
  */
 export function LuxeMeetYvette() {
   const reduce = useEntranceMotion();
+  const copy = homePage.meetYvette;
 
   return (
     <Section
@@ -82,7 +63,7 @@ export function LuxeMeetYvette() {
               <div className="relative overflow-hidden rounded-2xl border border-gold/25 shadow-[0_44px_100px_-36px_rgba(0,0,0,0.95)]">
                 <img
                   src="/images/home/yvette-meet-business-coach-mug.jpg"
-                  alt="Yvette Howard, LCSW, founder of Boss Clinician, smiling and holding a mug that reads business coach"
+                  alt={copy.portraitAlt}
                   width={1647}
                   height={1365}
                   loading="lazy"
@@ -109,14 +90,14 @@ export function LuxeMeetYvette() {
         {/* ── Story ──────────────────────────────────────────────────────── */}
         <div>
           <motion.span {...rise(reduce, 0.05)} className="eyebrow-luxe">
-            MEET YOUR STRATEGIST
+            {copy.eyebrow}
           </motion.span>
 
           <motion.h2
             {...rise(reduce, 0.14)}
             className="text-balance font-display text-[1.9rem] font-medium leading-[1.14] text-white sm:text-[2.4rem] lg:text-[2.9rem] lg:tracking-[-0.012em]"
           >
-            I Didn’t Learn This From the Sidelines.
+            {copy.title}
           </motion.h2>
 
           <motion.div {...rise(reduce, 0.24)}>
@@ -127,7 +108,7 @@ export function LuxeMeetYvette() {
             {...rise(reduce, 0.3)}
             className="mt-9 max-w-[62ch] space-y-5 sm:mt-10"
           >
-            {STORY.map((paragraph, i) => (
+            {copy.story.map((paragraph, i) => (
               <p key={paragraph} className="copy-luxe text-pretty">
                 {i === 0 ? (
                   <>
@@ -154,14 +135,14 @@ export function LuxeMeetYvette() {
             {...rise(reduce, 0.36)}
             className="mt-10 max-w-[58ch] text-pretty font-display text-[1.05rem] italic leading-[1.7] text-orchid-faint sm:text-[1.15rem]"
           >
-            {CLOSING}
+            {copy.closing}
           </motion.p>
 
           <motion.div
             {...rise(reduce, 0.42)}
             className="mt-10 flex flex-wrap items-center gap-2.5"
           >
-            {CREDENTIALS.map((credential) => (
+            {copy.credentials.map((credential) => (
               <LuxePill key={credential} accent="gold">
                 {credential}
               </LuxePill>
@@ -169,8 +150,8 @@ export function LuxeMeetYvette() {
           </motion.div>
 
           <motion.div {...rise(reduce, 0.48)} className="mt-10">
-            <LuxeButton variant="outline" size="md" to="/about">
-              Read My Full Story
+            <LuxeButton variant="outline" size="md" to={copy.href}>
+              {copy.cta}
               <svg
                 viewBox="0 0 16 16"
                 aria-hidden

@@ -2,13 +2,7 @@ import { motion } from "motion/react";
 import { useEntranceMotion } from "@/hooks/useEntranceMotion";
 import { Marquee } from "@/components/luxe/Marquee";
 import { cn } from "@/lib/cn";
-
-const CREDENTIALS = [
-  "MULTI-6-FIGURE GROUP PRACTICE OWNER",
-  "DOCTORAL CANDIDATE",
-  "LCSW",
-  "PRIVATE PRACTICE STRATEGIST",
-] as const;
+import { homePage } from "@/content/home";
 
 /**
  * Marquee duplicates the track once and translates -50%, so the loop only
@@ -28,6 +22,7 @@ const PASSES = 3;
  */
 export function LuxeCredBar({ className }: { className?: string }) {
   const reduce = useEntranceMotion();
+  const credentials = homePage.credentials;
 
   return (
     <motion.div
@@ -64,7 +59,7 @@ export function LuxeCredBar({ className }: { className?: string }) {
           switched in CSS (index.css, .cred-static / .cred-ticker) so server
           and client markup agree. */}
       <ul className="cred-static relative z-[1] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-5 py-4 text-center">
-        {CREDENTIALS.map((credential, i) => (
+        {credentials.map((credential, i) => (
           <li key={credential} className="flex min-w-0 items-center gap-4">
             {i > 0 && (
               <span aria-hidden className="text-[0.55rem] leading-none text-gold/60">
@@ -87,7 +82,7 @@ export function LuxeCredBar({ className }: { className?: string }) {
             // are visual filler, so a screen reader hears the list exactly once.
             aria-hidden={pass > 0 || undefined}
           >
-            {CREDENTIALS.map((credential) => (
+            {credentials.map((credential) => (
               <li
                 key={credential}
                 className="flex items-center gap-5 pr-5 sm:gap-7 sm:pr-7"

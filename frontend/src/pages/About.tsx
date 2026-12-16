@@ -10,6 +10,7 @@ import { GoldRule, Section, SectionTitle } from "@/components/luxe/Section";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { useEntranceMotion } from "@/hooks/useEntranceMotion";
 import { cn } from "@/lib/cn";
+import { aboutPage } from "@/content/about";
 
 const EASE_LUXE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const VIEWPORT = { once: true, margin: "-12% 0px -8% 0px" } as const;
@@ -37,11 +38,6 @@ const ACCENTS = ["green", "plum", "gold"] as const satisfies readonly Accent[];
    /practice-quiz — so the link goes there directly, in the same tab. The
    Club and Lounge CTAs open their own programme pages; the Boardroom's goes
    to the application on its own page. */
-const QUIZ_URL = "/practice-quiz";
-const CLUB = "/club";
-const LOUNGE = "/lounge";
-const BOARDROOM_APPLICATION = "/boardroom#apply";
-const BRIGHTER_TOMORROW = "https://brightertomorrowtherapy.com/";
 const EXTERNAL = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 const LINK_CLASS = cn(
@@ -50,159 +46,13 @@ const LINK_CLASS = cn(
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold",
 );
 
-/* ── Copy ─────────────────────────────────────────────────────────────── */
-
-const CREDENTIALS = [
-  "LCSW",
-  "GROUP PRACTICE OWNER",
-  "DOCTORAL CANDIDATE",
-  "PRIVATE PRACTICE STRATEGIST",
-  "FOUNDER · BOSS CLINICIAN",
-] as const;
-
-const FEATURED = [
-  {
-    label: "BOSS Network",
-    href: "https://bringingoutsuccessfulsisters.blogspot.com/2024/05/boss-member-spotlight-yvette-howard.html",
-  },
-  {
-    label: "Bold Journey",
-    href: "https://boldjourney.com/story-lesson-highlights-with-yvette-howard-highlight/",
-  },
-  {
-    label: "News 13",
-    href: "https://www.ktnv.com/news/fighting-the-stigma-importance-of-getting-more-black-americans-to-seek-mental-health-treatment",
-  },
-  { label: "Brighter Tomorrow Therapy", href: BRIGHTER_TOMORROW },
-] as const;
-
-/**
- * The News 5 segment, added to Featured In by the website handoff of 21 Nov
- * 2026 (sheet row 245). Hosted on this site, not embedded from Drive; title
- * and air date confirmed by Yvette. The station is named in text, no logo.
- */
-const NEWS5 = {
-  station: "News 5",
-  line: "I joined News 5 to talk about breaking the stigma around therapy.",
-  title: "Breaking the Stigma Around Therapy",
-  aired: "Aired November 16, 2026",
-  video: "/videos/about-news5-stigma",
-  captions: "/videos/captions/about-news5-stigma.en.vtt",
-} as const;
-
-const ORIGIN = [
-  "I was supposed to stay in my stable part-time job at a dialysis clinic and work for an agency. Follow the safe path. Keep waiting for the right moment to start living my purpose.",
-  "But every day, I watched patients sitting hooked up to machines for hours alone, scared, and emotionally drained yet no one was tending to the part of them that hurt the most. They were treated. But they weren't seen.",
-  "I didn't know it then, but that's where my real journey began. Not in a textbook. Not in grad school. But in a dialysis center, surrounded by the very real emotional pain that illness, trauma, and life can bring.",
-  '"What started as a job… awakened a calling."',
-  "Becoming a therapist wasn't just a career shift it felt like stepping into purpose. But I learned quickly that therapy wasn't just about diagnosis and treatment plans. It was about dignity. About sitting with people in their hardest moments and reminding them of their strength.",
-  "And while I loved the work... I didn't love the system. The agency hours. The productivity quotas. The endless paperwork. The burnout. I was helping others heal while slowly abandoning my own.",
-] as const;
-
-const LEAP = [
-  "In 2018, while still working at the dialysis clinic, I started seeing therapy clients on the side. By the time I left in 2019, I had built a caseload of 15 to 20 clients, a Vistaprint website I put together because I didn't really know what a niche was, headshots I booked off Groupon, I had a minimal business plan of just making sure I had clients with a mission statement to help my community.",
-  "I made every mistake you can imagine. I undercharged, overworked, skipped systems, and didn't even know what documentation auditors were looking for until I was audited and nearly lost thousands.",
-  "I was accidentally running a practice. Behind closed doors, I was praying it would all work out.",
-  "And it did. But not before I pushed myself to 25 to 30 clients a week and hit a wall so hard I couldn't ignore it anymore. A full caseload didn't equal financial peace. It didn't equal freedom. It just meant more of me to give away and less left for the life I was building it all for.",
-] as const;
-
-const TRUTH = [
-  "I joined Talkspace looking for volume. What I got was an 80 to 100 client messaging caseload, constant anxiety about crisis risk I couldn't properly assess, and an income that still didn't feel stable. I couldn't do good clinical work in that environment. I left.",
-  "I joined Alma with my group practice hoping for referrals and a billing structure that worked for my team. The referrals were minimal, and the billing model didn't fit what I had built. I left that too.",
-  "Here's what I learned: platforms are not a business model. They are a temporary solution that creates a permanent dependency. Every clinician I talk to who is struggling is struggling for the same reason they built their income on top of someone else's structure. And that structure was never designed for them to win.",
-] as const;
-
-const PLATFORMS = [
-  {
-    name: "TALKSPACE",
-    body: "80 to 100 clients. Messaging anxiety. Crisis risk I couldn't properly assess. An income that still didn't feel stable.",
-  },
-  {
-    name: "ALMA",
-    body: "Minimal referrals. A billing structure that didn't fit my team. Promises that didn't match the reality of running a group practice.",
-  },
-] as const;
-
-const SHIFT = [
-  "The moment everything changed was when I stopped operating as a therapist who happened to have a private practice and started leading like a CEO who happened to be a therapist.",
-] as const;
-
-const SHIFT_LEAD_IN = ["That shift created everything I have today:"] as const;
+/* ── Copy lives in @/content/about (editable from "Website text"); it is read
+   inside render so a published edit reaches the page. ─────────────────── */
 
 interface Win {
   text: string;
   link?: { phrase: string; href: string };
 }
-
-const SHIFT_WINS: readonly Win[] = [
-  {
-    text: "A thriving multi-six-figure group practice Brighter Tomorrow Counseling Services",
-    link: { phrase: "Brighter Tomorrow Counseling Services", href: BRIGHTER_TOMORROW },
-  },
-  { text: "A W2 team of therapists and admin staff I lead with heart" },
-  {
-    text: "Systems, workflows, billing, credentialing, and compliance processes that actually work",
-  },
-  { text: "The freedom to work 3 days a week and run my business from anywhere" },
-  {
-    text: "And eventually Boss Clinician, LLC the coaching company I wish I'd had when I started",
-  },
-];
-
-const SHIFT_CLOSE = [
-  "You cannot scale on top of a broken structure.",
-  "That's not a tagline. It's the lesson I learned the hard way through Talkspace, through Alma, through a full caseload that still left me financially anxious, and through building a group practice with no roadmap. Everything I teach comes from the road I already walked.",
-] as const;
-
-const NOW_BODY = [
-  "You're likely here because you're ready to build something of your own. Not just a practice a business, a legacy, a life. You're tired of guessing your way through decisions. Tired of building something that looks successful on paper but doesn't feel good in real life.",
-  "And deep down you're asking: Can I build a practice that is both profitable and purposeful? Can I make money without abandoning my heart? Can I actually do this without burning out?",
-  "The answer is yes. You can. And you don't have to do it alone.",
-] as const;
-
-const BELIEFS = [
-  "Therapists deserve to thrive not just survive",
-  "Profit and purpose can exist in the same space",
-  "You don't need social media burnout to run a successful practice",
-  "You can build a business that honors your values, your family, and your peace",
-  "When therapists rise entire communities rise with them",
-] as const;
-
-const BUILD = [
-  {
-    title: "PRIVATE PAY OR HYBRID PRACTICE",
-    body: "Consistency, clarity, and confidence without depending on platforms to send you clients.",
-  },
-  {
-    title: "ETHICAL, SCALABLE SYSTEMS",
-    body: "Credentialing, billing, compliance, documentation, and workflows that work without you in the room.",
-  },
-  {
-    title: "SUSTAINABLE REVENUE",
-    body: "Priced correctly, structured intentionally, and protected legally so your income reflects your expertise.",
-  },
-  {
-    title: "LEADERSHIP IDENTITY",
-    body: "Moving from therapist to CEO and eventually to employer, mentor, and group practice owner.",
-  },
-  {
-    title: "A BUSINESS THAT SUPPORTS YOUR LIFE",
-    body: "Not the other way around. Three days a week, a team that runs without you in every conversation, and a practice you're proud of on your terms.",
-  },
-] as const;
-
-const TESTIMONIAL = {
-  quote:
-    '"Yvette is the mentor every therapist needs. She\'s built exactly what I\'m trying to create, and her experience showed me how to avoid the mistakes most of us make alone. Her guidance gave me the confidence and clarity to move forward with my group practice. Investing in her was an easy yes."',
-  name: "Ashley B., LCSW",
-} as const;
-
-const PERSONAL = [
-  "I'm a mom. A business owner. A leader. A therapist. A coach. A doctoral student. And a woman who just like you wanted more freedom, fulfillment, and purpose.",
-  "When I'm not mentoring therapists or leading my team, you'll find me sipping iced chai tea, planning my next retreat, dancing with my son in the kitchen, or reminding other women that they are capable of so much more than they've been told.",
-  "I didn't build Boss Clinician because I had it all figured out. I built it because I needed it and no one had built it yet.",
-  "Everything I teach comes from the road I already walked. The burnout, the platforms, the pregnancy, the audit, the group practice all of it. I'm not teaching theory. I'm teaching the path I took to get from where you are to where you want to be.",
-] as const;
 
 /** One rise recipe for the page; only the delay changes. */
 function rise(reduce: boolean | null, delay: number) {
@@ -215,27 +65,29 @@ function rise(reduce: boolean | null, delay: number) {
 }
 
 export default function About() {
+  const { seo, hero, featured, origin, leap, truth, shift, now, build, testimonial, personal, closing } = aboutPage;
+  const NEWS5 = featured.news5;
   return (
     <>
       {/* The hero portrait is this page's share card. The sitewide Person node
           already names /about as Yvette's URL, so the page has no structured
           data left of its own to declare. */}
       <Seo
-        title="About Yvette Howard, LCSW | Boss Clinician"
-        description="Yvette Howard is an LCSW, group practice owner, doctoral candidate, and Private Practice Strategist helping therapists and clinicians build sustainable, profitable practices."
+        title={seo.title}
+        description={seo.description}
         image="/images/about/yvette-hero.jpg"
       />
 
       <LuxePageHero
-        eyebrow="MEET YVETTE"
-        title="I'm Yvette Howard."
-        titleAccent="I've been exactly where you are."
-        lede="LCSW. Group practice owner. Doctoral candidate. Private Practice Strategist. And a therapist who once had 80 clients and still couldn't pay herself fairly."
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        titleAccent={hero.titleAccent}
+        lede={hero.lede}
         tone="violet"
         aside={
           <Portrait
             src="/images/about/yvette-hero.jpg"
-            alt="Yvette Howard, LCSW, Private Practice Strategist and founder of Boss Clinician"
+            alt={hero.portraitAlt}
             width={898}
             height={1340}
           />
@@ -243,10 +95,10 @@ export default function About() {
         actions={
           <div className="flex w-full flex-col gap-7">
             <ul className="flex list-none flex-wrap gap-2 sm:gap-2.5">
-              {CREDENTIALS.map((credential, i) => (
+              {hero.credentials.map((credential, i) => (
                 <li key={credential}>
                   <LuxePill
-                    accent={i === CREDENTIALS.length - 1 ? "gold" : "neutral"}
+                    accent={i === hero.credentials.length - 1 ? "gold" : "neutral"}
                     className="text-[0.7rem] tracking-[0.12em] sm:text-[0.64rem] sm:tracking-[0.16em]"
                   >
                     {credential}
@@ -259,10 +111,10 @@ export default function About() {
               <LuxeButton
                 variant="foil"
                 size="lg"
-                to={QUIZ_URL}
+                to={hero.cta.href}
                 className="w-full sm:w-auto"
               >
-                FIND YOUR NEXT STEP →
+                {hero.cta.label}
               </LuxeButton>
             </div>
           </div>
@@ -272,12 +124,12 @@ export default function About() {
       {/* ── Featured in ───────────────────────────────────────────────────── */}
       <Section surface="base" space="sm" aria-label="Featured in">
         <div className="text-center">
-          <span className="eyebrow-luxe">FEATURED IN</span>
+          <span className="eyebrow-luxe">{featured.eyebrow}</span>
           <RevealGroup
             as="ul"
             className="flex list-none flex-wrap items-center justify-center gap-x-8 gap-y-0 sm:gap-x-12"
           >
-            {FEATURED.map((item) => (
+            {featured.items.map((item) => (
               <RevealItem as="li" key={item.label}>
                 <a
                   href={item.href}
@@ -313,10 +165,10 @@ export default function About() {
             </p>
             <TestimonialVideo
               className="mt-6"
-              src720={`${NEWS5.video}-720.mp4`}
-              src540={`${NEWS5.video}-540.mp4`}
-              poster={`${NEWS5.video}-poster.jpg`}
-              captions={NEWS5.captions}
+              src720={`${NEWS5.videoPath}-720.mp4`}
+              src540={`${NEWS5.videoPath}-540.mp4`}
+              poster={`${NEWS5.videoPath}-poster.jpg`}
+              captions={NEWS5.captionsPath}
               title={`${NEWS5.station}: ${NEWS5.title}`}
             />
             <p className="mt-4 text-sm text-white/70">
@@ -333,9 +185,9 @@ export default function About() {
           Each act keeps its eyebrow + heading in a sticky left rail while its
           paragraphs scroll past — the magazine chapter-title device. */}
       <StoryAct
-        eyebrow="THE ORIGIN"
-        heading="I wasn't supposed to become a therapist."
-        body={ORIGIN}
+        eyebrow={origin.eyebrow}
+        heading={origin.heading}
+        body={origin.body}
         surface="raised"
         aurora="plum"
         auroraIntensity={0.32}
@@ -343,7 +195,7 @@ export default function About() {
         portrait={
           <Portrait
             src="/images/about/yvette-early-career.jpg"
-            alt="Yvette Howard early in her career"
+            alt={origin.portraitAlt}
             width={1050}
             height={1440}
           />
@@ -351,9 +203,9 @@ export default function About() {
       />
 
       <StoryAct
-        eyebrow="THE LEAP"
-        heading="So I took the leap nervous, unprepared, and pregnant."
-        body={LEAP}
+        eyebrow={leap.eyebrow}
+        heading={leap.heading}
+        body={leap.body}
         surface="base"
         aurora="violet"
         auroraIntensity={0.3}
@@ -364,13 +216,13 @@ export default function About() {
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-6">
             <Portrait
               src="/images/about/yvette-leap.jpg"
-              alt="Yvette Howard taking the leap into private practice"
+              alt={leap.portraitAlts[0]}
               width={1080}
               height={1440}
             />
             <Portrait
               src="/images/about/yvette-pregnant.jpg"
-              alt="Yvette Howard pregnant and building her practice"
+              alt={leap.portraitAlts[1]}
               width={1080}
               height={1440}
             />
@@ -379,9 +231,9 @@ export default function About() {
       />
 
       <StoryAct
-        eyebrow="THE TRUTH NOBODY TOLD ME"
-        heading="I tried every shortcut the industry offered. None of them worked the way they promised."
-        body={TRUTH}
+        eyebrow={truth.eyebrow}
+        heading={truth.heading}
+        body={truth.body}
         surface="raised"
         aurora={false}
       >
@@ -389,7 +241,7 @@ export default function About() {
           as="ul"
           className="mt-8 grid list-none grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6"
         >
-          {PLATFORMS.map((platform, i) => (
+          {truth.platforms.map((platform, i) => (
             <RevealItem as="li" key={platform.name} className="h-full">
               <GlassCard
                 accent={i === 0 ? "plum" : "gold"}
@@ -407,16 +259,16 @@ export default function About() {
       </StoryAct>
 
       <StoryAct
-        eyebrow="THE SHIFT"
-        heading="I stopped running a practice by accident and started running one by design."
-        body={SHIFT}
+        eyebrow={shift.eyebrow}
+        heading={shift.heading}
+        body={shift.body}
         surface="base"
         aurora="gold"
         auroraIntensity={0.4}
         portrait={
           <Portrait
             src="/images/about/yvette-group-practice.jpg"
-            alt="Yvette Howard, thriving group practice owner"
+            alt={shift.portraitAlt}
             width={912}
             height={1294}
           />
@@ -424,10 +276,10 @@ export default function About() {
       >
         {/* `beatMax={0}` keeps this line as plain body copy: it is a lead-in to
             the list beneath it, not one of the narrative's punch lines. */}
-        <Prose paragraphs={SHIFT_LEAD_IN} beatMax={0} className="mt-5 max-w-[62ch]" />
+        <Prose paragraphs={shift.leadIn} beatMax={0} className="mt-5 max-w-[62ch]" />
 
         <RevealGroup as="ul" className="mt-6 max-w-[62ch] list-none space-y-4">
-          {SHIFT_WINS.map((win) => (
+          {shift.wins.map((win) => (
             <RevealItem as="li" key={win.text} className="flex items-start gap-3.5">
               <Check className="mt-[0.55rem] text-gold" />
               <span className="copy-luxe min-w-0 text-pretty text-sm">
@@ -437,7 +289,7 @@ export default function About() {
           ))}
         </RevealGroup>
 
-        <Prose paragraphs={SHIFT_CLOSE} className="mt-8 max-w-[62ch]" />
+        <Prose paragraphs={shift.close} className="mt-8 max-w-[62ch]" />
       </StoryAct>
 
       {/* ── Now ───────────────────────────────────────────────────────────── */}
@@ -451,14 +303,14 @@ export default function About() {
       >
         <SectionTitle
           align="center"
-          eyebrow="NOW"
-          title="Now I help therapists build profitable, heart-led private practices without losing themselves in the process."
+          eyebrow={now.eyebrow}
+          title={now.title}
           className="max-w-4xl"
           titleClassName="text-[1.55rem] sm:text-[2rem] lg:text-[2.35rem]"
         />
 
         <Prose
-          paragraphs={NOW_BODY}
+          paragraphs={now.body}
           payoff
           className="mx-auto mt-8 max-w-[58ch] text-center"
         />
@@ -472,7 +324,7 @@ export default function About() {
               className="p-6 text-left sm:p-8"
             >
               <ul className="list-none space-y-4">
-                {BELIEFS.map((belief) => (
+                {now.beliefs.map((belief) => (
                   <li key={belief} className="flex items-start gap-3.5">
                     <Diamond className="mt-[0.55rem] text-lilac" />
                     <span className="copy-luxe min-w-0 text-pretty text-sm">{belief}</span>
@@ -494,8 +346,8 @@ export default function About() {
       >
         <SectionTitle
           align="left"
-          eyebrow="WHAT I HELP YOU BUILD"
-          title="A practice built around your life not the other way around."
+          eyebrow={build.eyebrow}
+          title={build.title}
           className="max-w-3xl"
           titleClassName="text-[1.7rem] sm:text-[2.1rem] lg:text-[2.5rem]"
         />
@@ -504,7 +356,7 @@ export default function About() {
           as="ul"
           className="mt-8 grid list-none grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:mt-10 lg:grid-cols-3"
         >
-          {BUILD.map((item, i) => (
+          {build.items.map((item, i) => (
             <RevealItem as="li" key={item.title} className="h-full">
               <GlassCard
                 accent={ACCENTS[i % ACCENTS.length]}
@@ -532,8 +384,8 @@ export default function About() {
       >
         <SectionTitle
           align="center"
-          eyebrow="WHAT CLINICIANS SAY"
-          title="Real results from real clinicians."
+          eyebrow={testimonial.eyebrow}
+          title={testimonial.title}
           titleClassName="text-[1.7rem] sm:text-[2.1rem] lg:text-[2.5rem]"
         />
 
@@ -552,14 +404,14 @@ export default function About() {
 
               <blockquote className="mt-5">
                 <p className="text-pretty font-display text-[1.1rem] italic leading-[1.65] text-orchid sm:text-[1.25rem]">
-                  {TESTIMONIAL.quote}
+                  {testimonial.quote}
                 </p>
               </blockquote>
 
               <figcaption className="mt-7 flex items-center gap-4">
                 <img
                   src="/images/about/testimonial-ashley-b.jpg"
-                  alt={TESTIMONIAL.name}
+                  alt={testimonial.name}
                   width={320}
                   height={400}
                   loading="lazy"
@@ -567,7 +419,7 @@ export default function About() {
                   className="h-14 w-14 shrink-0 rounded-full object-cover object-top ring-1 ring-gold/30"
                 />
                 <span className="min-w-0 text-sm font-semibold text-white">
-                  {TESTIMONIAL.name}
+                  {testimonial.name}
                 </span>
               </figcaption>
             </GlassCard>
@@ -577,16 +429,16 @@ export default function About() {
 
       {/* ── A little personal ─────────────────────────────────────────────── */}
       <StoryAct
-        eyebrow="A LITTLE PERSONAL"
-        heading="Because therapists are humans, too."
-        body={PERSONAL}
+        eyebrow={personal.eyebrow}
+        heading={personal.heading}
+        body={personal.body}
         surface="base"
         aurora="mixed"
         auroraIntensity={0.5}
         portrait={
           <Portrait
             src="/images/about/yvette-personal.jpg"
-            alt="Yvette Howard, LCSW, away from the therapy room"
+            alt={personal.portraitAlt}
             width={1034}
             height={1288}
           />
@@ -596,10 +448,10 @@ export default function About() {
           <LuxeButton
             variant="foil"
             size="lg"
-            to={QUIZ_URL}
+            to={personal.cta.href}
             className="w-full sm:w-auto"
           >
-            FIND YOUR OFFER →
+            {personal.cta.label}
           </LuxeButton>
         </div>
       </StoryAct>
@@ -615,8 +467,8 @@ export default function About() {
       >
         <SectionTitle
           align="center"
-          eyebrow="READY TO BUILD?"
-          title="You didn't come this far to stay burnt out and underpaid."
+          eyebrow={closing.eyebrow}
+          title={closing.title}
           className="max-w-3xl"
           titleClassName="text-[1.75rem] sm:text-[2.1rem] lg:text-[2.5rem]"
         />
@@ -844,6 +696,7 @@ function Portrait({
 
 function ClosingCta() {
   const reduce = useEntranceMotion();
+  const { closing } = aboutPage;
 
   return (
     <>
@@ -851,8 +704,7 @@ function ClosingCta() {
         {...rise(reduce, 0.1)}
         className="copy-luxe mx-auto mt-8 max-w-[52ch] text-pretty"
       >
-        Find the community that matches your season and let's build the practice you
-        actually came here for.
+        {closing.intro}
       </motion.p>
 
       {/* Stacked on phones so the longest label never has to fit a 320px line
@@ -862,32 +714,23 @@ function ClosingCta() {
         {...rise(reduce, 0.18)}
         className="mx-auto mt-10 flex max-w-sm flex-col items-stretch gap-4 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:justify-center"
       >
-        <LuxeButton variant="gild" size="md" to={CLUB} className="w-full sm:w-auto">
-          JOIN THE CLUB
-        </LuxeButton>
-        <LuxeButton variant="gild" size="md" to={LOUNGE} className="w-full sm:w-auto">
-          JOIN THE LOUNGE
-        </LuxeButton>
-        <LuxeButton
-          variant="gild"
-          size="md"
-          to={BOARDROOM_APPLICATION}
-          className="w-full sm:w-auto"
-        >
-          APPLY FOR THE BOARDROOM
-        </LuxeButton>
+        {closing.buttons.map((button) => (
+          <LuxeButton key={button.href} variant="gild" size="md" to={button.href} className="w-full sm:w-auto">
+            {button.label}
+          </LuxeButton>
+        ))}
       </motion.div>
 
       <motion.div
         {...rise(reduce, 0.26)}
         className="mt-8 flex flex-wrap items-center justify-center gap-x-2"
       >
-        <span className="copy-luxe text-sm">Not sure which is right for you?</span>
+        <span className="copy-luxe text-sm">{closing.quizPrompt}</span>
         <Link
-          to={QUIZ_URL}
+          to={closing.quizLink.href}
           className={cn(LINK_CLASS, "inline-flex min-h-[44px] items-center text-sm")}
         >
-          Take the free 2-minute quiz →
+          {closing.quizLink.label}
         </Link>
       </motion.div>
     </>

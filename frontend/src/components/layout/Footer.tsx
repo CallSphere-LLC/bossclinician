@@ -2,13 +2,13 @@ import { Link, useLocation } from "react-router";
 import { Container } from "@/components/ui/Container";
 import { Aurora } from "@/components/luxe/Aurora";
 import { LuxeButton } from "@/components/luxe/LuxeButton";
-import { footer, type FooterNextStep, type NavMenuFooterLink } from "@/content/site";
+import { siteFooter as footer, type FooterNextStep, type NavMenuFooterLink } from "@/content/siteChrome";
 import { cn } from "@/lib/cn";
 import { openCookiePreferences } from "@/lib/consent";
 
 /** Read after a link's text for links that open a new tab. */
 function NewTab() {
-  return <span className="sr-only"> (opens in a new tab)</span>;
+  return <span className="sr-only">{footer.newTab}</span>;
 }
 
 function FooterNextStepBlock({ step }: { step: FooterNextStep }) {
@@ -42,10 +42,16 @@ const columnLink =
  * step instead of an email field. The Club, Lounge and retreat pages carry
  * their own button; every other page points to the practice quiz.
  */
+const NEXT_STEP_BY_PATH: Record<string, keyof typeof footer.nextStep> = {
+  "/club": "club",
+  "/lounge": "lounge",
+  "/retreats": "retreats",
+};
+
 function nextStepFor(pathname: string): FooterNextStep {
   const path = pathname.replace(/\/$/, "") || "/";
   const steps: Record<string, FooterNextStep> = footer.nextStep;
-  return steps[path] ?? footer.nextStep.general;
+  return steps[NEXT_STEP_BY_PATH[path] ?? "general"];
 }
 
 function NextStepLink({ link, primary }: { link: NavMenuFooterLink; primary?: boolean }) {
@@ -86,7 +92,7 @@ export function Footer() {
       <Container className="relative z-[1] grid gap-12 py-14 sm:py-16 lg:gap-14 lg:py-16 2xl:py-24 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div>
           <p className="font-display text-2xl font-bold leading-[1.05] text-white">
-            Boss <em className="text-foil italic">Clinician</em>
+            {`${footer.brand.name} `}<em className="text-foil italic">{footer.brand.nameAccent}</em>
           </p>
           <p className="mt-2 text-[0.62rem] font-bold uppercase tracking-[0.3em] text-gold/75">
             {footer.brandTagline}
@@ -98,7 +104,7 @@ export function Footer() {
         </div>
 
         <div>
-          <h3 className={columnHeading}>Explore</h3>
+          <h3 className={columnHeading}>{footer.headings.explore}</h3>
           <ul className="space-y-1">
             {footer.exploreLinks.map((item) => (
               <li key={item.label}>
@@ -111,7 +117,7 @@ export function Footer() {
         </div>
 
         <div>
-          <h3 className={columnHeading}>Free Resources</h3>
+          <h3 className={columnHeading}>{footer.headings.resources}</h3>
           <ul className="space-y-1">
             {footer.resourceLinks.map((item) => (
               <li key={item.label}>
@@ -125,7 +131,7 @@ export function Footer() {
         </div>
 
         <div>
-          <h3 className={columnHeading}>Connect</h3>
+          <h3 className={columnHeading}>{footer.headings.connect}</h3>
           <ul className="space-y-1">
             <li>
               <a href={`mailto:${footer.contactEmail}`} className={cn(columnLink, "break-all")}>
@@ -139,7 +145,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className={columnLink}
               >
-                Instagram {footer.instagramHandle}
+                {`${footer.social.instagram} `}{footer.instagramHandle}
                 <NewTab />
               </a>
             </li>
@@ -150,7 +156,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className={columnLink}
               >
-                Facebook
+                {footer.social.facebook}
                 <NewTab />
               </a>
             </li>
@@ -161,7 +167,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className={columnLink}
               >
-                Threads
+                {footer.social.threads}
                 <NewTab />
               </a>
             </li>
@@ -172,7 +178,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className={columnLink}
               >
-                LinkedIn
+                {footer.social.linkedin}
                 <NewTab />
               </a>
             </li>
@@ -183,7 +189,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className={columnLink}
               >
-                TikTok {footer.tiktokHandle}
+                {`${footer.social.tiktok} `}{footer.tiktokHandle}
                 <NewTab />
               </a>
             </li>
@@ -198,8 +204,7 @@ export function Footer() {
               would disagree with itself for the few hours either side of New
               Year when the two calendars have not yet met. */}
           <p>
-            &copy; {new Date().getUTCFullYear()} Boss Clinician, LLC &middot; Yvette Howard, LCSW
-            &middot; All Rights Reserved
+            &copy; {new Date().getUTCFullYear()}{` ${footer.copyright}`}
           </p>
           <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-7 gap-y-2">
             {footer.legalLinks.map((link) => (
@@ -212,8 +217,8 @@ export function Footer() {
               </Link>
             ))}
             {pathname.replace(/\/$/, "") === "/retreats" && (
-              <Link to="/retreatagreement" className="inline-block py-2 text-[0.78rem] text-white/60 transition-colors duration-300 hover:text-gold/80 focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
-                Retreat Terms &amp; Agreement
+              <Link to={footer.retreatTerms.to} className="inline-block py-2 text-[0.78rem] text-white/60 transition-colors duration-300 hover:text-gold/80 focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                {footer.retreatTerms.label}
               </Link>
             )}
             {/* Reopens the cookie panel (components/consent/CookieConsent.tsx). */}
@@ -222,7 +227,7 @@ export function Footer() {
               onClick={openCookiePreferences}
               className="inline-block py-2 text-[0.78rem] text-white/60 transition-colors duration-300 hover:text-gold/80 focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
-              Cookie preferences
+              {footer.cookiePreferences}
             </button>
           </nav>
         </Container>

@@ -10,44 +10,12 @@ import { usePageData } from "@/hooks/usePageData";
 import { ssrKeys } from "@/ssr/keys";
 import { api } from "@/lib/api";
 import { blogCards as fallbackBlogCards } from "@/content/blog";
+import { blogPage, fillBlogText } from "@/content/blogPage";
 import type { BlogCard } from "@/types";
 import "./blog.css";
 
 const EASE_LUXE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const VIEWPORT = { once: true, margin: "-12% 0px -8% 0px" } as const;
-
-/**
- * Internal on purpose. An absolute bossclinician.com link becomes a link to this
- * very app at cutover; the redirect map already sends /offer-quiz here.
- */
-const QUIZ_URL = "/practice-quiz";
-
-/**
- * The founder block, verbatim and in source order. Each entry is one
- * paragraph; an entry with two strings is a paragraph the source breaks across
- * two lines, so the break is data rather than a second <p>.
- */
-const MEET_YVETTE: readonly (readonly string[])[] = [
-  [
-    "I’m here to help therapists turn their clinical skills into sustainable, aligned businesses—without burning out or breaking their values.",
-  ],
-  [
-    "Here, it’s not either/or.",
-    // The \u00a0 escapes below are the source's own non-breaking spaces, kept
-    // as escapes so they survive a copy/paste through any editor.
-    "It’s\u00a0impact and income. Ethics and ease. Purpose and profit.",
-  ],
-  [
-    "I didn’t start out wanting to be an entrepreneur—I started out trying to survive a broken system. I worked underpaid agency jobs, chased licensure, juggled multiple roles, and learned the hard way what school never taught us: being a great therapist doesn’t automatically build a great business.",
-  ],
-  ["So I built my own."],
-  [
-    "I grew from solo practitioner to group practice owner, made every mistake imaginable, navigated insurance chaos, scaled into a W2 agency, and learned how to lead a practice that supports both clients and clinicians. Today, I run a thriving group practice, serve as a clinical supervisor, and build businesses that create freedom, flexibility, and stability—for me and for the therapists I support.",
-  ],
-  [
-    "Now, through\u00a0Boss Clinician, I teach therapists how to become CEOs of their clinical expertise and build practices that actually support their lives.",
-  ],
-];
 
 const MONTHS = [
   "Jan",
@@ -154,19 +122,20 @@ export default function Blog() {
 
   const featured = items[0];
   const rest = items.slice(1);
+  const { seo, archive, closing } = blogPage;
 
   return (
     <>
       <Seo
         title={
           tag
-            ? `${tag} | Boss Clinician Blog`
-            : "Boss Clinician Blog | Business & Growth for Clinicians"
+            ? fillBlogText(seo.topicTitle, { tag })
+            : seo.title
         }
         description={
           tag
-            ? `Articles on ${tag} for therapists and clinicians building profitable, sustainable private practices.`
-            : "Practical strategies, tools, and insights to help clinicians grow profitable, sustainable practices without burnout."
+            ? fillBlogText(seo.topicDescription, { tag })
+            : seo.description
         }
         // A tag archive is its own indexed URL — 21 of them carry traffic on the
         // live site — so the filter belongs in the canonical rather than being
@@ -176,27 +145,27 @@ export default function Blog() {
 
       <JournalHero />
 
-      <Section surface="base" space="md" seam={false} className="blog-collection" aria-label="Blog articles">
+      <Section surface="base" space="md" seam={false} className="blog-collection" aria-label={archive.ariaLabel}>
         {/* A topic archive names its topic above the articles it filtered, with
             the way back to the whole journal beside it. The hero stays the same
             on every archive: it is the journal's masthead, not the topic's. */}
         {tag && (
           <div className="blog-heading">
             <p className="blog-archive-label">
-              <span className="blog-archive-eyebrow">Topic</span>
+              <span className="blog-archive-eyebrow">{archive.topicEyebrow}</span>
               {topicLabel(tag)}
             </p>
-            <Link to="/blog" className="blog-reset">All articles <span aria-hidden>↗</span></Link>
+            <Link to={archive.allArticlesHref} className="blog-reset">{`${archive.allArticles} `}<span aria-hidden>↗</span></Link>
           </div>
         )}
 
         {loading && items.length === 0 ? (
           <p role="status" className="copy-luxe mt-10 text-center">
-            Loading articles…
+            {archive.loading}
           </p>
         ) : items.length === 0 ? (
           <p role="status" className="copy-luxe mt-10 text-center">
-            No articles found for that topic yet.
+            {archive.empty}
           </p>
         ) : (
           featured && <FeaturedArticle post={featured} />
@@ -223,12 +192,12 @@ export default function Blog() {
               aria-busy={loadingMore}
               className="w-full sm:w-auto"
             >
-              {loadingMore ? "Loading…" : "Load more articles"}
+              {loadingMore ? archive.loadingMore : archive.loadMore}
             </LuxeButton>
             <p className="copy-luxe text-sm" aria-live="polite">
               {moreError
-                ? "Those articles didn’t load. Please try again."
-                : `Showing ${loadedCount} of ${total} articles`}
+                ? archive.loadMoreError
+                : fillBlogText(archive.showing, { count: loadedCount, total })}
             </p>
           </div>
         )}
@@ -243,21 +212,21 @@ export default function Blog() {
           space="md"
           aurora="mixed"
           auroraIntensity={0.6}
-          aria-label="Find the right offer"
+          aria-label={closing.ariaLabel}
         >
           <SectionTitle
-            title="Ready to build a practice that actually works for your life?"
-            body="Find the right Boss Clinician offer in 2 minutes."
+            title={closing.title}
+            body={closing.body}
           />
 
           <div className="mt-10 flex justify-center">
             <LuxeButton
               variant="foil"
               size="lg"
-              to={QUIZ_URL}
+              to={closing.ctaHref}
               className="w-full sm:w-auto"
             >
-              Take the Free Quiz →
+              {closing.cta}
             </LuxeButton>
           </div>
         </Section>
@@ -382,12 +351,13 @@ function useJournalVideo() {
 function JournalHero() {
   const reduce = useEntranceMotion();
   const video = useJournalVideo();
+  const { hero } = blogPage;
 
   return (
     <Section
       surface="deep"
       seam={false}
-      aria-label="Welcome to the Boss Clinician Journal"
+      aria-label={hero.ariaLabel}
       className="flex min-h-[27rem] items-center py-20 sm:min-h-[30rem] sm:py-24 lg:min-h-[34rem] lg:py-28 2xl:min-h-[38rem] 2xl:py-28 short:py-16"
       containerClassName="w-full max-w-6xl"
       // The band is dark in both themes, so the veils stay veils and the type
@@ -451,13 +421,13 @@ function JournalHero() {
             <button
               type="button"
               onClick={video.toggle}
-              aria-label={video.playing ? "Pause background video" : "Play background video"}
+              aria-label={video.playing ? hero.pauseVideo : hero.playVideo}
               className="absolute bottom-4 right-4 z-[2] inline-flex items-center gap-2 rounded-full border border-white/12 bg-night-deep/55 px-3.5 py-1.5 text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-white/80 backdrop-blur transition-colors hover:bg-night-deep/80 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:bottom-5 sm:right-6"
             >
               <svg aria-hidden viewBox="0 0 12 12" className="size-2.5 fill-current">
                 {video.playing ? <path d="M2 1h3v10H2zM7 1h3v10H7z" /> : <path d="M2.5 1v10l8-5z" />}
               </svg>
-              {video.playing ? "Pause" : "Play"}
+              {video.playing ? hero.pauseLabel : hero.playLabel}
             </button>
           )}
         </>
@@ -473,13 +443,13 @@ function JournalHero() {
           {...rise(reduce, 0)}
           className="text-[0.8rem] font-semibold uppercase tracking-[0.28em] text-[#E8CE9A] sm:text-[0.95rem] sm:tracking-[0.32em] lg:text-[1.05rem]"
         >
-          Welcome to the
+          {hero.eyebrow}
         </motion.p>
         <motion.h1
           {...rise(reduce, 0.08)}
           className="mt-4 text-balance font-display text-[2.35rem] font-medium uppercase leading-[1.05] tracking-[0.02em] text-white min-[400px]:text-[2.6rem] sm:mt-5 sm:text-[3.4rem] lg:text-[4rem] xl:text-[4.5rem] 2xl:text-[5rem]"
         >
-          Boss Clinician Journal
+          {hero.title}
         </motion.h1>
         <motion.div {...rise(reduce, 0.14)}>
           <GoldRule className="mx-auto mt-6 sm:mt-8" />
@@ -488,9 +458,7 @@ function JournalHero() {
           {...rise(reduce, 0.2)}
           className="mx-auto mt-6 max-w-3xl text-balance text-[1rem] font-medium leading-[1.7] text-white sm:mt-8 sm:text-[1.15rem] lg:max-w-[62rem] lg:text-[1.3rem]"
         >
-          Your space for private practice strategy, sustainable growth, business
-          clarity, and the kind of big-sister advice from a therapist who’s been
-          where you are.
+          {hero.subtitle}
         </motion.p>
       </div>
     </Section>
@@ -502,17 +470,18 @@ function ArticleCard({ post, featured = false }: { post: BlogCard; featured?: bo
   const category = post.tags.find((tag) => tag !== "boss clinician") ?? post.tags[0];
   // Some source excerpts are a byline; the author already has a dedicated row.
   const excerpt = /^by\s/i.test(post.excerpt.trim()) ? null : post.excerpt;
+  const { card } = blogPage;
 
   return (
     <article className={`blog-card${featured ? " blog-card-featured" : ""}`}>
-      <Link to={`/blog/${post.slug}`} className="group blog-card-link" aria-label={`Read article: ${post.title}`}>
+      <Link to={`/blog/${post.slug}`} className="group blog-card-link" aria-label={fillBlogText(card.readAria, { title: post.title })}>
         <div className="blog-card-image">
           <img src={post.coverImage ?? undefined} alt="" loading={featured ? "eager" : "lazy"} fetchPriority={featured ? "high" : undefined} decoding="async" />
         </div>
         <div className="blog-card-body">
           <div className="blog-card-meta">
             {category && <span className="blog-category">{topicLabel(category)}</span>}
-            {post.readMinutes > 0 && <span className="blog-reading-time">{post.readMinutes} min read</span>}
+            {post.readMinutes > 0 && <span className="blog-reading-time">{post.readMinutes}{card.minutesRead}</span>}
           </div>
           <h2>{post.title}</h2>
           {excerpt && <p className="blog-card-excerpt">{excerpt}</p>}
@@ -523,7 +492,7 @@ function ArticleCard({ post, featured = false }: { post: BlogCard; featured?: bo
             ) : (
               <span />
             )}
-            <span className="blog-read">Read article <ReadArrow /></span>
+            <span className="blog-read">{`${card.readLabel} `}<ReadArrow /></span>
           </div>
         </div>
       </Link>
@@ -548,6 +517,7 @@ function BlogCardTile({ post }: { post: BlogCard }) {
  */
 function MeetYvette() {
   const reduce = useEntranceMotion();
+  const { meetYvette } = blogPage;
 
   return (
     <Section
@@ -555,7 +525,7 @@ function MeetYvette() {
       space="md"
       aurora="plum"
       auroraIntensity={0.5}
-      aria-label="About Yvette Howard"
+      aria-label={meetYvette.ariaLabel}
     >
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
         {/* `self-stretch` overrides the grid's `items-start` for this column
@@ -584,7 +554,7 @@ function MeetYvette() {
               <div className="relative overflow-hidden rounded-2xl border border-gold/25 shadow-[0_44px_100px_-36px_rgba(0,0,0,0.95)]">
                 <img
                   src="/images/yvette-hero-portrait.jpg"
-                  alt="Yvette Howard private practice consultant and therapist business strategist"
+                  alt={meetYvette.imageAlt}
                   width={960}
                   height={1440}
                   loading="lazy"
@@ -613,13 +583,13 @@ function MeetYvette() {
             {...rise(reduce, 0.05)}
             className="font-display text-[2rem] font-medium leading-[1.1] tracking-[0.02em] text-white sm:text-[2.6rem] lg:text-[3.1rem]"
           >
-            MEET YVETTE
+            {meetYvette.title}
           </motion.h2>
 
           <GoldRule className="mt-7" />
 
           <div className="mt-8 space-y-6">
-            {MEET_YVETTE.map((lines, i) => (
+            {meetYvette.paragraphs.map((lines, i) => (
               <motion.p
                 key={lines[0]}
                 {...rise(reduce, 0.1 + i * 0.03)}
@@ -636,8 +606,8 @@ function MeetYvette() {
           </div>
 
           <motion.div {...rise(reduce, 0.3)} className="mt-10">
-            <LuxeButton variant="outline" size="lg" to="/about" className="w-full sm:w-auto">
-              LEARN MORE ABOUT ME
+            <LuxeButton variant="outline" size="lg" to={meetYvette.ctaHref} className="w-full sm:w-auto">
+              {meetYvette.cta}
             </LuxeButton>
           </motion.div>
         </div>

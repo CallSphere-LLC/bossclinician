@@ -7,6 +7,7 @@ import { LuxePageHero } from "@/components/luxe/LuxePageHero";
 import { GoldRule, Section, SectionTitle } from "@/components/luxe/Section";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { resources as fallbackResources } from "@/content/resources";
+import { resourcesPage } from "@/content/resourcesPage";
 import { KICKSTART_OPT_IN_PAUSED } from "@/content/leadMagnets";
 import { useCollection } from "@/hooks/useCollection";
 import { ssrKeys } from "@/ssr/keys";
@@ -17,23 +18,6 @@ import type { Resource } from "@/types";
 
 const EASE_LUXE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const VIEWPORT = { once: true, margin: "-12% 0px -8% 0px" } as const;
-
-/**
- * Split a sentence at its natural turn so the second clause can be set in foil
- * italic on its own line. Splitting from the source string — rather than
- * retyping the halves — keeps the headline byte-identical to the copy it came
- * from: only the space at the seam becomes a line break.
- */
-function splitOnce(text: string, marker: string): [string, string | undefined] {
-  const at = text.indexOf(marker);
-  if (at < 0) return [text, undefined];
-  return [text.slice(0, at), text.slice(at + 1)];
-}
-
-const [HERO_TITLE, HERO_ACCENT] = splitOnce(
-  "Find where you are and start there.",
-  " and ",
-);
 
 /**
  * Accent encodes the *kind* of resource, so colour carries information rather
@@ -90,7 +74,7 @@ export default function Resources() {
             ...resource,
             title: fallbackResources[0].title,
             description: fallbackResources[0].description,
-            ctaLabel: "Watch the Free Masterclass",
+            ctaLabel: resourcesPage.masterclass.ctaLabel,
             ctaUrl: MASTERCLASS_ROUTE,
           }
         : resource,
@@ -104,16 +88,13 @@ export default function Resources() {
 
   return (
     <>
-      <Seo
-        title="Free Resources for Therapists and Clinicians | Boss Clinician"
-        description="Free guides, planners, masterclasses, and tools for therapists and clinicians building profitable private practices. Find the resource that matches your season — and take the next step."
-      />
+      <Seo title={resourcesPage.seo.title} description={resourcesPage.seo.description} />
 
       <LuxePageHero
-        eyebrow="Freebies & Resources"
-        title={HERO_TITLE}
-        titleAccent={HERO_ACCENT}
-        lede="Every resource below was created for one reason — to help therapists and clinicians stop surviving their practice and start running it like a Boss."
+        eyebrow={resourcesPage.hero.eyebrow}
+        title={resourcesPage.hero.title}
+        titleAccent={resourcesPage.hero.titleAccent}
+        lede={resourcesPage.hero.lede}
         tone="violet"
       />
 
@@ -127,7 +108,7 @@ export default function Resources() {
           space="md"
           aurora="plum"
           auroraIntensity={0.8}
-          aria-label="Free masterclass"
+          aria-label={resourcesPage.masterclass.ariaLabel}
         >
           <MasterclassFeature resource={masterclass} />
         </Section>
@@ -142,7 +123,7 @@ export default function Resources() {
       >
         {loading && rest.length === 0 ? (
           <p className="copy-luxe text-center" role="status">
-            Loading resources…
+            {resourcesPage.loading}
           </p>
         ) : (
           <RevealGroup
@@ -166,7 +147,7 @@ export default function Resources() {
         space="lg"
         aurora="gold"
         auroraIntensity={0.9}
-        aria-label="Calculate your income potential"
+        aria-label={resourcesPage.calculator.ariaLabel}
       >
         <SubscribePanel />
       </Section>
@@ -188,7 +169,7 @@ function MasterclassFeature({ resource }: { resource: Resource }) {
       >
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
           <div className="min-w-0">
-            <LuxePill accent="gold">Free Masterclass</LuxePill>
+            <LuxePill accent="gold">{resourcesPage.masterclass.pill}</LuxePill>
 
             <h2 className="mt-5 text-balance font-display text-[1.65rem] font-medium leading-[1.15] text-white sm:text-[2.05rem] lg:text-[2.35rem]">
               {resource.title}
@@ -291,9 +272,9 @@ function SubscribePanel() {
     <>
       <SectionTitle
         align="center"
-        title="Calculate your income potential"
+        title={resourcesPage.calculator.title}
         titleClassName="text-[1.75rem] sm:text-[2.1rem] lg:text-[2.5rem]"
-        body="What would your practice look like if you actually charged what you're worth? Try the free calculator in the Resource Hub."
+        body={resourcesPage.calculator.body}
       />
 
       <motion.div {...rise(reduce, 0.15)} className="mx-auto mt-8 max-w-xl">
@@ -302,8 +283,8 @@ function SubscribePanel() {
           interactive={false}
           className="flex justify-center p-6 sm:p-8"
         >
-          <LuxeButton variant="foil" size="md" to="/resource-hub" className="min-h-[44px]">
-            Open the Free Calculator
+          <LuxeButton variant="foil" size="md" to={resourcesPage.calculator.ctaHref} className="min-h-[44px]">
+            {resourcesPage.calculator.cta}
           </LuxeButton>
         </GlassCard>
       </motion.div>
