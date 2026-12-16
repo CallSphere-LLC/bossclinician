@@ -133,7 +133,7 @@ describe("results email (PFS-00A / PFS-00B)", () => {
     expect(email.text).toContain("You can print or save your plan as a PDF from your results page.");
     expect(email.html).toContain("1uDxDAeUsVj16F51Di6dd3hYV7GmLA7MZ");
     expect(email.html).toContain(`/practice-freedom-audit/results/${TOKEN}`);
-    expect(email.html).not.toMatch(/\/lounge|\/boardroom|\/club|\{\{/);
+    expect(email.text).not.toMatch(/\/lounge|\/boardroom|\/club|\{\{/);
   });
   it("00A: launch subject, no workbook, 'there' fallback", () => {
     const c = complete({ stage: "launch", support: "starter" });

@@ -1003,9 +1003,10 @@ function Results({
             <BtnLink to={LINKS.lounge} kind="gold" onClick={() => track("lounge_ready")}>
               Explore the Boss Clinician Lounge
             </BtnLink>
-            <BtnLink to={RESOURCE_HUB_SUPPORT_HREF} kind="secondary" onClick={() => track("resource_hub")}>
+            {/* A plain link so the browser lands on the #practice-support anchor. */}
+            <a href={RESOURCE_HUB_SUPPORT_HREF} className={cn(BTN_BASE, BTN.secondary)} onClick={() => track("resource_hub")}>
               Find Resources for My Practice
-            </BtnLink>
+            </a>
           </div>
         </section>
       )}

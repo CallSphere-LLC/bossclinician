@@ -37,7 +37,7 @@ import { afterSubmission, isAutomatedSubmission } from "./growthPublic";
  *   GET  /api/practice-freedom-scorecard/results/:token  the saved results page (secure, no PII in the URL)
  *
  * Everything lands on one `form_submissions` row under the
- * `practice-freedom-scorecard` form (migration 288), so it shows in the admin
+ * `practice-freedom-scorecard` form (migration 290), so it shows in the admin
  * form submissions view; the contact gets an activity line. The form's
  * `published` flag is the on/off switch for the whole Scorecard backend.
  */

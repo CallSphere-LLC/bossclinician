@@ -24,7 +24,7 @@ import { nextSendAt } from "./sequences";
  *
  * Promotional follow-up (Club bridge, Lounge, Boardroom) starts only with the
  * box ticked, only into a sequence whose status is 'active', and never over
- * another live run. Migration 288 creates those sequences as DRAFTS, so today
+ * another live run. Migration 290 creates those sequences as DRAFTS, so today
  * nothing enrolls. The Club bridge never hands off to the Practice Prep / Club
  * campaigns (497 / 508): that entry point is waiting on the client.
  *
@@ -42,13 +42,13 @@ export const SCORECARD_CONSENT_TEXT =
   "Yes! I’d love personalized business strategies, resources and offers from Boss Clinician to help me build a practice that supports my life. (Optional. Unsubscribe anytime.)";
 export const SCORECARD_CONSENT_VERSION = "pfs-v5-2026-12-15";
 
-/** Draft sequences (migration 288), one per journey. Nothing enrolls until one is 'active'. */
+/** Draft sequences (migration 290), one per journey. Nothing enrolls until one is 'active'. */
 export const SCORECARD_SEQUENCE_SLUGS = {
   practice_prep: "practice-freedom-scorecard-club-bridge",
   lounge: "practice-freedom-scorecard-lounge",
   boardroom_application: "practice-freedom-scorecard-boardroom",
 } as const;
-/** Also created by migration 288, both held: nothing in code enrolls into them. */
+/** Also created by migration 290, both held: nothing in code enrolls into them. */
 export const SCORECARD_HELD_SEQUENCE_SLUGS = ["practice-freedom-scorecard-reminder", "practice-freedom-scorecard-resource"] as const;
 
 /** Already registered / applied: results only. */
