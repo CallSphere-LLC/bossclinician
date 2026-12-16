@@ -165,7 +165,7 @@ export const SEQUENCE_ACTIONS: readonly AdminAction[] = [
       const plan = await call.get<{ state: string; summary?: string; reasons?: string[]; subscriptions?: unknown[] }>(`/admin/sequences/${seq.id}/takeover?from=${fromId}`);
       if (plan.state === "refused") throw new Error(`It can't be made live yet: ${(plan.reasons ?? []).join(" ")}`);
       if (plan.state === "done") throw new Error(plan.summary ?? "That takeover has already happened.");
-      return { sequenceId: seq.id, name: seq.name, fromSequenceId: fromId, summary: plan.summary ?? "", people: (plan.subscriptions ?? []).length };
+      return { sequenceId: seq.id, name: seq.name, fromSequenceId: fromId, summary: (plan.summary ?? "").slice(0, 1500), people: (plan.subscriptions ?? []).length };
     },
     describe: (p) => ({
       summary: `Make "${str(p, "name")}" the live campaign. ${str(p, "summary")}`,
@@ -206,6 +206,7 @@ export const SEQUENCE_ACTIONS: readonly AdminAction[] = [
         patch.bodyMd = email.bodyMd.replace(find, params.replace);
         details.push({ label: "Words now", value: find }, { label: "Words after", value: params.replace });
       }
+      if (details.some((d) => d.value.length > 1800)) throw new Error("That passage is too long to review on the approval card; quote a shorter part, or edit the email in its screen.");
       if (!Object.keys(patch).length) throw new Error("What should change? A new subject, preview line, or find + replace in the body.");
       return { sequenceId: seq.id, name: seq.name, emailId: email.id, email: `#${email.position} "${email.subject}"`, status: seq.status, patch, details };
     },

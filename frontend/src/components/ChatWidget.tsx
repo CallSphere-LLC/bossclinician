@@ -311,7 +311,7 @@ export function ChatWidget() {
                     Boss <em className="text-foil italic">Clinician</em> Assistant
                   </p>
                   <p aria-live="polite" className="mt-1 text-xs text-ink-soft">
-                    {voiceActive ? "On a call · You can still type" : "Type a question, or press Call to talk"}
+                    {voiceActive ? "On a call · Speak, or tap a card to approve" : "Type a question, or press Call to talk"}
                   </p>
                 </div>
                 <button

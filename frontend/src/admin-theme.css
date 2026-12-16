@@ -292,6 +292,11 @@
   background: var(--bg-surface-2);
   color: var(--text-primary);
 }
+.theme-console .chat-widget-panel .chat-call:not(.chat-call-live) {
+  border-color: var(--border-strong);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+}
 .theme-console .chat-widget-panel .chat-composer::placeholder {
   color: var(--text-secondary);
 }

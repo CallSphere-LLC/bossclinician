@@ -398,9 +398,9 @@ export function VoiceConcierge({ policy, callSlot, statusSlot, onActiveChange }:
           disabled={handle.status === "ending"}
           title={buttonLabel}
           className={cn(
-            "flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
+            "chat-call flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
             "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-60",
-            talking ? "bg-red-600 text-white hover:bg-red-700" : "border border-white/12 bg-white/[0.05] text-ink hover:border-gold/55",
+            talking ? "chat-call-live bg-red-600 text-white hover:bg-red-700" : "border border-white/12 bg-white/[0.05] text-white hover:border-gold/55",
           )}
         >
           {busy || preparing ? (
@@ -410,7 +410,7 @@ export function VoiceConcierge({ policy, callSlot, statusSlot, onActiveChange }:
           ) : (
             <Phone aria-hidden="true" className="h-4 w-4" />
           )}
-          <span>{live ? "End call" : busy || preparing ? "Calling…" : "Call"}</span>
+          <span>{handle.status === "ending" ? "Ending…" : live ? "End call" : busy || preparing ? "Calling…" : "Call"}</span>
         </button>,
         callSlot,
       )}

@@ -49,7 +49,7 @@ const DESTINATIONS: readonly VoiceDestination[] = [
     key: "traffic",
     path: "/admin/traffic",
     label: "Traffic",
-    aliases: ["traffic", "visitors", "where people come from", "website traffic"],
+    aliases: ["traffic", "where people come from", "website traffic"],
     narration:
       "How many people visit your website, where they come from and what they do, with links into search, ads, visitors and conversions.",
     surfaces: ADMIN,
@@ -96,7 +96,7 @@ const DESTINATIONS: readonly VoiceDestination[] = [
     label: "Contracts",
     aliases: ["contracts", "agreements", "signed contracts"],
     narration:
-      "Agreements people sign before they buy or join, and who has signed them.",
+      "Agreements you send people to sign — given out by hand or automatically when someone buys an offer — with how many were sent and signed.",
     surfaces: ADMIN,
   },
   {
@@ -105,7 +105,7 @@ const DESTINATIONS: readonly VoiceDestination[] = [
     label: "Engagement",
     aliases: ["engagement", "who is active", "member activity"],
     narration:
-      "How active your members are: logins, lessons watched and posts.",
+      "Who watched each lesson video and who missed a live call, with a reminder email about a lesson and the replay sent to whoever was not there.",
     surfaces: ADMIN,
   },
   {
@@ -1752,17 +1752,17 @@ const TOUR: readonly TourStop[] = [
     beats: [
       {
         focus: "Contracts",
-        say: "Each agreement and who has signed it.",
+        say: "Each agreement, which offers hand it out automatically, and how many people have signed.",
       },
     ],
   },
   {
     destination: "engagement",
-    purpose: "How active your members are.",
+    purpose: "Did they watch, and who missed the call.",
     beats: [
       {
         focus: "Engagement",
-        say: "Logins, lessons watched and posts, so you can see who is drifting away.",
+        say: "Who watched each lesson and who missed a live call. From here you can send a lesson reminder, or the replay to everyone who was not there.",
       },
     ],
   },

@@ -334,9 +334,9 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
       return prepared;
     },
     describe: (params) => ({
-      summary: `${text(params, "action")} ${text(params, "resource")}${text(params, "path").split("/").length > 3 ? ` record ${text(params, "path").split("/").pop()}` : ""}. Review the exact values below before approving.`,
+      summary: `${text(params, "action")} ${text(params, "resource")}${text(params, "id") ? ` record ${text(params, "id")}` : ""}. Review the exact values below before approving.`,
       details: [
-        { label: "Record", value: `${text(params, "resource")} ${text(params, "path").split("/").slice(3).join("/") || "(new)"}` },
+        { label: "Record", value: `${text(params, "resource")} ${text(params, "id") || "(new)"}` },
         ...Object.entries((params.body ?? {}) as Record<string, unknown>).map(([label, value]) => ({ label, value: typeof value === "string" ? value : JSON.stringify(value) })),
       ],
     }),

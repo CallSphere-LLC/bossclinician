@@ -90,5 +90,5 @@ export function prepareAdminOperation(input: { resource: string; action: "create
   if (input.action === "create" && !schema) throw new Error("Creation is unavailable for this resource.");
   if (input.action === "update" && !schema) throw new Error("Editing is unavailable for this resource.");
   const body = input.action === "delete" ? undefined : schema!.parse(input.body ?? {});
-  return { resource: entry.key, action: input.action, path, method: input.action === "create" ? "POST" : input.action === "delete" ? "DELETE" : entry.method ?? "PUT", body };
+  return { resource: entry.key, action: input.action, ...(input.action === "create" ? {} : { id: input.id }), path, method: input.action === "create" ? "POST" : input.action === "delete" ? "DELETE" : entry.method ?? "PUT", body };
 }

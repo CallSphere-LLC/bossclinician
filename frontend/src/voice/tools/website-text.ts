@@ -189,6 +189,8 @@ export const WEBSITE_TEXT_ACTIONS: readonly AdminAction[] = [
         throw new Error("Prices can't be changed in Website text, because they must match what checkout charges. Keep the same $ amounts, or change the price on the offer.");
       }
       if (after === before) throw new Error("That is already what it says; nothing to change.");
+      // The approval card (and its audit row, 2000 chars a value) must show every word she approves.
+      if (before.length > 1800 || after.length > 1800) throw new Error("That piece of text is too long to review on the approval card. Open it in Website text (navigate to /admin/website-text/" + page.key + ") and change it there.");
       return { page: page.key, pageLabel: page.label, key: field.key, where: `${field.section} › ${field.label}`, base: field.original, before, after, revision: state.draft.revision };
     },
     describe: (p) => ({
@@ -211,7 +213,7 @@ export const WEBSITE_TEXT_ACTIONS: readonly AdminAction[] = [
       else overrides[key] = { value: after, base: String(p.base ?? "") };
       const saved = await call.put<PageState>(statePath(page), { revision: state.draft.revision, overrides });
       const waiting = Object.keys(saved?.draft?.overrides ?? overrides).length;
-      return `Saved as a draft on ${str(p, "pageLabel")} (${waiting} change${waiting === 1 ? "" : "s"} waiting). The live site is unchanged until she publishes (website_text.publish).`;
+      return `Saved as a draft on ${str(p, "pageLabel")} (${waiting} change${waiting === 1 ? "" : "s"} waiting). The live site is unchanged until she publishes (website_text.publish). If she has this page open in the Website text editor, she should reload it before saving there.`;
     },
   },
   {
