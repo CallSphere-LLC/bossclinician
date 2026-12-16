@@ -359,10 +359,7 @@ export interface PracticeSupportCard {
 
 export const PRACTICE_SUPPORT_ID = "practice-support";
 
-export const practiceSupport = {
-  heading: "What Does Your Practice Need Right Now?",
-  sub: "You don't necessarily need another comprehensive program. Sometimes, you simply need the right resource to address the specific area of your practice that's holding you back.",
-  cards: [
+const practiceSupportCards: PracticeSupportCard[] = [
     {
       id: "not-everyones-therapist",
       problem: "I’m struggling to attract the right clients.",
@@ -422,7 +419,12 @@ export const practiceSupport = {
         alt: "The Lounge member area shown on a desktop monitor, a laptop and a tablet",
       },
     },
-  ] as PracticeSupportCard[],
+];
+
+export const practiceSupport = {
+  heading: "What Does Your Practice Need Right Now?",
+  sub: "You don't necessarily need another comprehensive program. Sometimes, you simply need the right resource to address the specific area of your practice that's holding you back.",
+  cards: practiceSupportCards,
 };
 
 export const strategistCreds = [

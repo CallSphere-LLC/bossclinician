@@ -70,7 +70,7 @@ function SupportCard({ card, price }: { card: PracticeSupportCard; price: string
 export function PracticeSupport() {
   const loungePrice = useLoungeMemberPrice();
   return (
-    <div id={PRACTICE_SUPPORT_ID} className="mt-14 scroll-mt-24" aria-labelledby={`${PRACTICE_SUPPORT_ID}-heading`}>
+    <section id={PRACTICE_SUPPORT_ID} className="mt-14 scroll-mt-24" aria-labelledby={`${PRACTICE_SUPPORT_ID}-heading`}>
       <h3
         id={`${PRACTICE_SUPPORT_ID}-heading`}
         className="text-balance font-display text-[1.6rem] font-medium leading-[1.2] text-white sm:text-[2rem]"
@@ -88,6 +88,6 @@ export function PracticeSupport() {
           </RevealItem>
         ))}
       </RevealGroup>
-    </div>
+    </section>
   );
 }
