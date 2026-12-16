@@ -83,3 +83,22 @@ describe("link-in-bio v2 (migration 291)", () => {
     expect(head.at(-1)?.noindex).toBeFalsy();
   });
 });
+
+describe("link-in-bio v3 design (migration 292)", () => {
+  it("renders the v3 class and the starred phrase as a gold italic span in preview", () => {
+    const head: HeadDescriptor[] = [];
+    const headline = "Build a private practice that gives you the power to decide *how much you earn, when you work, and how you live.*";
+    const v2 = { headline, design: "v3", buttons: [{ id: 1, key: "lounge", label: "The Lounge", description: "Pays you well", url: "/lounge", featured: true }] };
+    const html = renderToString(<SsrProvider runtime={{ payload: { origin: "https://example.com", indexable: true, data: { "link-in-bio:preview": { published: true, v2 } } }, headSink: head }}><StaticRouter location="/link-in-bio?preview=v2"><LinkInBio /></StaticRouter></SsrProvider>);
+    expect(html).toContain("lib-page lib-v2 lib-v3");
+    expect(html).toContain('<em class="lib-v2-em">how much you earn, when you work, and how you live.</em>');
+    expect(html).not.toContain("*how much");
+    expect(head.at(-1)?.description).not.toContain("*");
+  });
+
+  it("keeps the v2 look without a design", () => {
+    const html = renderToString(<SsrProvider runtime={{ payload: { origin: "https://example.com", indexable: true, data: { "link-in-bio:live": { published: true, v2: { headline: "Plain", buttons: [] } } } }, headSink: [] }}><StaticRouter location="/link-in-bio"><LinkInBio /></StaticRouter></SsrProvider>);
+    expect(html).toContain("lib-page lib-v2");
+    expect(html).not.toContain("lib-v3");
+  });
+});

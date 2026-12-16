@@ -23,7 +23,31 @@ export interface PublicLinkInBioButton {
 export interface PublicLinkInBio {
   published: boolean;
   /** Null while unpublished and not previewing: the page keeps its old design. */
-  v2: { headline: string; buttons: PublicLinkInBioButton[] } | null;
+  v2: { headline: string; design?: LinkInBioDesign; buttons: PublicLinkInBioButton[] } | null;
+}
+
+/** "v3" is the refined look (migration 292); the draft can carry it before it goes live. */
+export type LinkInBioDesign = "v2" | "v3";
+
+/**
+ * Splits a headline on *starred* phrases, which the page shows in gold
+ * italics. Mirrors splitHeadline in backend/src/services/linkInBio.ts.
+ */
+export function splitHeadline(headline: string): { text: string; emphasis: boolean }[] {
+  const parts: { text: string; emphasis: boolean }[] = [];
+  const re = /\*([^*]+)\*/g;
+  let last = 0;
+  for (let m = re.exec(headline); m; m = re.exec(headline)) {
+    if (m.index > last) parts.push({ text: headline.slice(last, m.index), emphasis: false });
+    parts.push({ text: m[1], emphasis: true });
+    last = m.index + m[0].length;
+  }
+  if (last < headline.length) parts.push({ text: headline.slice(last), emphasis: false });
+  return parts;
+}
+
+export function plainHeadline(headline: string): string {
+  return splitHeadline(headline).map((p) => p.text).join("");
 }
 
 export async function fetchPublicLinkInBio(preview: boolean): Promise<PublicLinkInBio> {

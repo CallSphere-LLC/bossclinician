@@ -337,5 +337,5 @@ export default function LinkInBio() {
 
   if (state === "loading") return <div className="lib-page" data-media-surface style={{ background: "#0f1e3a", minHeight: "100vh" }} />;
   if (state === "failed" || !state.v2) return <LinkInBioClassic />;
-  return <LinkInBioV2 headline={state.v2.headline} buttons={state.v2.buttons} noindex={preview} />;
+  return <LinkInBioV2 headline={state.v2.headline} design={state.v2.design} buttons={state.v2.buttons} noindex={preview} />;
 }

@@ -112,3 +112,82 @@
   .lib-v2-btn { padding: 14px 16px; gap: 12px; }
   .lib-v2-btn--featured { padding: 18px 18px; }
 }
+
+/* ---------------------------------------------------------------------------
+   v3 refinements (migration 292). Only under .lib-v3, which renders when the
+   design is "v3": in the ?preview=v2 draft until Yvette publishes it.
+   Contrast (computed on the composited fills):
+     descriptions #e6def0 on card #1d2c46 = 10.7:1, on featured #3f3664 = 8.4:1
+     featured titles #e2c58f on #3f3664 = 6.6:1; headline gold #e2c58f on navy > 8:1 */
+
+.lib-v3 .lib-wrap {
+  /* Room for the floating chat button so it never covers the last card or the policy links. */
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+}
+
+.lib-v3 .lib-profile { padding-bottom: 0; }
+
+.lib-v3 .lib-v2-headline {
+  max-width: 30ch;
+  font-size: clamp(1.3rem, 5.6vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.28;
+  overflow-wrap: break-word;
+}
+
+/* Starred phrase in the headline: bold gold italics in the display serif. */
+.lib-v2-em { font-style: italic; }
+.lib-v3 .lib-v2-em {
+  display: inline;
+  font-family: var(--lib-display);
+  font-style: italic;
+  font-weight: 700;
+  color: #e2c58f;
+}
+
+.lib-v3 .lib-v2-rule { margin: 18px auto 20px; }
+
+.lib-v3 .lib-v2-links { gap: 14px; }
+
+.lib-v3 .lib-v2-btn {
+  /* The whole card is the link; padding is generous for thumbs. */
+  align-items: center;
+  min-height: 72px;
+  padding: 18px 18px 18px 20px;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(217, 207, 230, 0.22);
+  border-radius: 12px;
+}
+
+.lib-v3 .lib-v2-btn--featured {
+  min-height: 88px;
+  padding: 20px 18px 20px 22px;
+  background: linear-gradient(135deg, rgba(92, 69, 125, 0.7) 0%, rgba(92, 69, 125, 0.5) 100%);
+  border: 1.5px solid var(--lib-gold);
+}
+
+.lib-v3 .lib-v2-label {
+  font-size: clamp(1rem, 4.2vw, 1.08rem);
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.lib-v3 .lib-v2-btn--featured .lib-v2-label {
+  font-family: var(--lib-display);
+  font-size: clamp(1.2rem, 5.2vw, 1.35rem);
+  font-weight: 700;
+  color: #e2c58f;
+}
+
+.lib-v3 .lib-v2-desc {
+  margin-top: 6px;
+  font-size: clamp(0.9375rem, 3.9vw, 1rem); /* 15px to 16px */
+  line-height: 1.5;
+  color: #e6def0;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 380px) {
+  .lib-v3 .lib-v2-btn { padding: 16px 14px 16px 16px; gap: 10px; }
+  .lib-v3 .lib-v2-btn--featured { padding: 18px 14px 18px 16px; }
+}

@@ -1,7 +1,7 @@
 import { sessionFetch } from "@/lib/adminTransport";
 import { API_BASE } from "@/lib/api";
 import { AdminApiError } from "@/lib/retreatsApi";
-import type { PublicLinkInBioButton } from "@/lib/linkInBioPublic";
+import type { LinkInBioDesign, PublicLinkInBioButton } from "@/lib/linkInBioPublic";
 
 export { LINK_IN_BIO_PREVIEW } from "@/lib/linkInBioPublic";
 
@@ -19,8 +19,16 @@ export interface LinkInBioButton extends PublicLinkInBioButton {
 export interface LinkInBioPageSettings {
   headline: string;
   published: boolean;
+  design: LinkInBioDesign;
   updatedAt: string | null;
   updatedBy: string;
+}
+
+/** Unpublished changes (migration 292): shown only at ?preview=v2 until published. */
+export interface LinkInBioDraft {
+  design: LinkInBioDesign;
+  headline: string;
+  buttons: LinkInBioButton[];
 }
 
 export type LinkInBioButtonInput = Pick<LinkInBioButton, "key" | "label" | "description" | "url" | "visible" | "featured">;
@@ -38,7 +46,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const linkInBioAdminApi = {
-  get: () => request<{ page: LinkInBioPageSettings; buttons: LinkInBioButton[] }>("/admin/link-in-bio"),
+  /** Live page + buttons, and the draft (a copy of live when hasDraft is false). */
+  get: () =>
+    request<{ page: LinkInBioPageSettings; buttons: LinkInBioButton[]; draft: LinkInBioDraft; hasDraft: boolean }>("/admin/link-in-bio"),
+  publishChanges: () => request<LinkInBioPageSettings>("/admin/link-in-bio/draft/publish", { method: "POST" }),
+  discardChanges: () => request<void>("/admin/link-in-bio/draft", { method: "DELETE" }),
   saveHeadline: (headline: string) =>
     request<LinkInBioPageSettings>("/admin/link-in-bio/page", { method: "PUT", body: JSON.stringify({ headline }) }),
   setPublished: (published: boolean) =>

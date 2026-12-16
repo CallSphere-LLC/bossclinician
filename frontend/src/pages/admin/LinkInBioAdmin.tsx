@@ -12,9 +12,11 @@ import { Badge, Button, Card, ErrorNotice, Field, Input, PageHeader, Skeleton, T
 /**
  * Admin > Website > Link in bio (migration 291).
  *
- * The headline and buttons of the new /link-in-bio. Until "Live on my site" is
- * switched on, everything here only shows at /link-in-bio?preview=v2 and the
- * live page keeps its old design; after, every save is live.
+ * The headline and buttons of /link-in-bio. Every save here is a draft
+ * (migration 292): it shows only in the mobile preview (/link-in-bio?preview=v2)
+ * until "Publish changes" copies it live. "Discard changes" throws it away.
+ * The separate site-wide switch decides whether the live address shows this
+ * page at all or the old one.
  */
 
 export const LINK_IN_BIO_PREVIEW_PATH = `/link-in-bio?preview=${LINK_IN_BIO_PREVIEW}`;
@@ -42,6 +44,8 @@ function keyFromLabel(label: string, taken: string[]): string {
 export default function LinkInBioAdmin() {
   const [page, setPage] = useState<LinkInBioPageSettings | null>(null);
   const [buttons, setButtons] = useState<LinkInBioButton[]>([]);
+  const [hasDraft, setHasDraft] = useState(false);
+  const [draftHeadline, setDraftHeadline] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [headline, setHeadline] = useState("");
@@ -53,8 +57,10 @@ export default function LinkInBioAdmin() {
     try {
       const data = await linkInBioAdminApi.get();
       setPage(data.page);
-      setHeadline(data.page.headline);
-      setButtons(data.buttons);
+      setHeadline(data.draft.headline);
+      setDraftHeadline(data.draft.headline);
+      setButtons(data.draft.buttons);
+      setHasDraft(data.hasDraft);
       setError("");
     } catch (err) {
       setError(messageOf(err));
@@ -88,7 +94,7 @@ export default function LinkInBioAdmin() {
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
     setButtons(next);
-    void run(() => linkInBioAdminApi.reorder(next.map((b) => b.id)), "Order saved.");
+    void run(() => linkInBioAdminApi.reorder(next.map((b) => b.id)), "Order saved to your draft.");
   }
 
   function startEdit(button: LinkInBioButton | null) {
@@ -115,11 +121,11 @@ export default function LinkInBioAdmin() {
     <div className="space-y-6">
       <PageHeader
         title="Link in bio"
-        description="The page your Instagram bio links to. Change the headline and buttons, preview them, then put them live."
+        description="The page your Instagram bio links to. Your changes are saved as a draft: check them in the mobile preview, then publish."
         actions={
           <>
             <Button asChild variant="secondary" size="sm">
-              <a href={previewUrl} target="_blank" rel="noopener noreferrer">Preview</a>
+              <a href={previewUrl} target="_blank" rel="noopener noreferrer">Open mobile preview</a>
             </Button>
             <Button
               size="sm"
@@ -130,7 +136,7 @@ export default function LinkInBioAdmin() {
                 void run(() => linkInBioAdminApi.setPublished(!live), live ? "The old page is back on your site." : "The new page is live.");
               }}
             >
-              {live ? "Take back to old page" : "Publish"}
+              {live ? "Take back to old page" : "Put new page live"}
             </Button>
           </>
         }
@@ -138,6 +144,44 @@ export default function LinkInBioAdmin() {
 
       {error && <ErrorNotice message={error} />}
       {notice && <p className="text-sm text-green-bright" role="status">{notice}</p>}
+
+      {page && hasDraft && (
+        <Card className="space-y-3 border-gold/60 p-5" role="region" aria-label="Unpublished changes">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Badge tone="gold">Draft</Badge>
+            <p className="font-semibold text-ink">You have unpublished changes</p>
+          </div>
+          <p className="text-sm text-ink-soft">
+            Visitors still see the current page. Open the mobile preview to check your changes on a phone, then publish them, or discard them to go back to what is live.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="secondary" size="sm">
+              <a href={previewUrl} target="_blank" rel="noopener noreferrer">Open mobile preview</a>
+            </Button>
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                if (!window.confirm("Publish these changes to your live link-in-bio page?")) return;
+                void run(() => linkInBioAdminApi.publishChanges(), "Your changes are live.");
+              }}
+            >
+              Publish changes
+            </Button>
+            <Button
+              size="sm"
+              variant="dangerGhost"
+              disabled={busy}
+              onClick={() => {
+                if (!window.confirm("Discard all unpublished changes? This can't be undone.")) return;
+                void run(() => linkInBioAdminApi.discardChanges(), "Changes discarded. Showing what is live.");
+              }}
+            >
+              Discard changes
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {!page ? (
         error ? null : <Skeleton className="h-64" />
@@ -148,21 +192,21 @@ export default function LinkInBioAdmin() {
               <Badge tone={live ? "green" : "gold"}>{live ? "Live on my site" : "Preview only"}</Badge>
               <span className="text-xs text-ink-soft">
                 {live
-                  ? "Changes you save here show on bossclinician.com/link-in-bio straight away."
-                  : "Your site still shows the old page. Changes here only show in Preview until you publish."}
+                  ? "Your site shows this page. Changes you save here stay in the mobile preview until you press Publish changes."
+                  : "Your site still shows the old page. Changes here only show in the mobile preview."}
               </span>
             </div>
             <form
               className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                void run(() => linkInBioAdminApi.saveHeadline(headline), "Headline saved.");
+                void run(() => linkInBioAdminApi.saveHeadline(headline), "Headline saved to your draft.");
               }}
             >
-              <Field label="Headline" hint="under your name">
+              <Field label="Headline" hint="under your name. Wrap words in *stars* to show them in gold italics">
                 <Textarea value={headline} rows={2} maxLength={300} onChange={(e) => setHeadline(e.target.value)} />
               </Field>
-              <Button type="submit" size="sm" disabled={busy || headline.trim() === page.headline}>
+              <Button type="submit" size="sm" disabled={busy || headline.trim() === draftHeadline}>
                 Save headline
               </Button>
             </form>

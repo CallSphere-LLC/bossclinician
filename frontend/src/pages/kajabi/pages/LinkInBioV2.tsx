@@ -1,7 +1,10 @@
 import { Link } from "react-router";
 import { Seo } from "@/components/Seo";
 import {
+  plainHeadline,
+  splitHeadline,
   linkInBioTrackLabel,
+  type LinkInBioDesign,
   trackLinkInBioClick,
   type PublicLinkInBioButton,
 } from "@/lib/linkInBioPublic";
@@ -21,17 +24,19 @@ import { LINK_IN_BIO_AVATAR, LINK_IN_BIO_LOGO, LINK_IN_BIO_POLICIES, LINK_IN_BIO
  */
 export default function LinkInBioV2({
   headline,
+  design = "v2",
   buttons,
   noindex,
 }: {
   headline: string;
+  design?: LinkInBioDesign;
   buttons: PublicLinkInBioButton[];
   noindex: boolean;
 }) {
   const year = new Date().getFullYear();
   return (
-    <div className="lib-page lib-v2" data-media-surface>
-      <Seo title={LINK_IN_BIO_SEO.title} description={headline || LINK_IN_BIO_SEO.description} image={LINK_IN_BIO_SEO.image} noindex={noindex} />
+    <div className={`lib-page lib-v2${design === "v3" ? " lib-v3" : ""}`} data-media-surface>
+      <Seo title={LINK_IN_BIO_SEO.title} description={plainHeadline(headline) || LINK_IN_BIO_SEO.description} image={LINK_IN_BIO_SEO.image} noindex={noindex} />
       <style dangerouslySetInnerHTML={{ __html: baseCss + v2Css }} />
 
       <div className="lib-wrap">
@@ -43,7 +48,17 @@ export default function LinkInBioV2({
             Hey, I’m Yvette Howard, <em>LCSW.</em>
           </p>
           <p className="lib-handle">@bossclinician</p>
-          <h1 className="lib-v2-headline">{headline}</h1>
+          <h1 className="lib-v2-headline">
+            {splitHeadline(headline).map((part, i) =>
+              part.emphasis ? (
+                <em key={i} className="lib-v2-em">
+                  {part.text}
+                </em>
+              ) : (
+                <span key={i}>{part.text}</span>
+              ),
+            )}
+          </h1>
         </div>
 
         <div className="lib-v2-rule" aria-hidden />
