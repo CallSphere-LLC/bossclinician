@@ -46,7 +46,7 @@ describe("the sidebar's shape", () => {
 
   it("opens each group with Kajabi's own items, in Kajabi's order", () => {
     expect(labelsOf("sales").slice(0, 1)).toEqual(["Payments"]);
-    expect(labelsOf("website").slice(0, 3)).toEqual(["Website Pages", "Website text", "Blog"]);
+    expect(labelsOf("website").slice(0, 2)).toEqual(["Website Editing Studio", "Blog"]);
     expect(labelsOf("marketing")[0]).toBe("Overview");
     expect(labelsOf("marketing")[1]).toBe("Email Campaigns");
     expect(labelsOf("contacts").slice(0, 3)).toEqual(["All Contacts", "Insights", "Assessments"]);
@@ -81,8 +81,9 @@ describe("the sidebar's shape", () => {
       "/admin/blog",
       "/admin/testimonials",
       "/admin/resources",
+      // "Website text" (/admin/website-text) folded into the Website Editing
+      // Studio at /admin/pages; its old address redirects there (adminAliases).
       "/admin/pages",
-      "/admin/website-text",
       "/admin/marketing/overview",
       "/admin/marketing/events",
       "/admin/marketing/campaigns",

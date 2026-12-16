@@ -6,7 +6,7 @@ import { publicSiteUrl } from "@/lib/siteOrigins";
 import { WebsiteSections, type DraftSection, type WebsiteDraft } from "@/components/website/WebsiteSections";
 import { useAuth } from "@/hooks/useAuth";
 import { isStandaloneWebsitePage, websitePages, websitePath } from "@/components/website/websitePages";
-import { Button, Card, ErrorNotice, Field, Input, PageHeader, Skeleton, Textarea } from "./ui/primitives";
+import { Button, Card, ErrorNotice, Field, Input, Skeleton, Textarea } from "./ui/primitives";
 import { PublicationHistory } from "./ui/PublicationHistory";
 import { useConfirm } from "./ui/Dialog";
 import { BuilderSelect } from "./ui/BuilderSelect";
@@ -36,10 +36,24 @@ type SectionKind = keyof typeof kinds;
 
 const widths = { Phone: 390, Tablet: 768, Desktop: 1280 };
 
-export default function WebsiteDrafts() {
-  const [page, setPage] = useState("club");
-  const [customPages, setCustomPages] = useState<Record<string, string>>({});
-  const [newSlug, setNewSlug] = useState("");
+/**
+ * Website Editing Studio › "Page builder": the builder draft for one page.
+ *
+ * The studio chooses the page (and owns the custom-page list and its "Create
+ * page" form); this panel is remounted per page. Its own "Leave this draft?"
+ * guard still covers switching between Sales page / Checkout / Confirmation /
+ * Email previews.
+ */
+export function WebsiteBuilderPanel({
+  page,
+  onDirtyChange,
+  onSaved,
+}: {
+  page: string;
+  onDirtyChange?: (dirty: boolean) => void;
+  /** After a save, with the saved title (custom pages are listed by title). */
+  onSaved?: (page: string, title: string) => void;
+}) {
   const [surface, setSurface] = useState<Surface>("sales");
   const [draft, setDraft] = useState<WebsiteDraft | null>(null);
   const [saved, setSaved] = useState("");
@@ -62,14 +76,8 @@ export default function WebsiteDrafts() {
   const invalidColors = draft != null && [draft.colors, ...draft.sections.map((section) => section.colors)]
     .some((colors) => Object.values(colors ?? {}).some((color) => !websiteColorPattern.test(color)));
 
-  useEffect(() => {
-    let active = true;
-    adminApi.websiteDraftPages().then((result) => {
-      if (!active) return;
-      setCustomPages((current) => ({ ...Object.fromEntries(result.map((entry) => [entry.page, entry.title])), ...current }));
-    }).catch(() => { if (active) setError("We couldn't load your custom pages."); });
-    return () => { active = false; };
-  }, []);
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   useEffect(() => {
     let active = true;
@@ -88,28 +96,15 @@ export default function WebsiteDrafts() {
     return () => { active = false; };
   }, [page, surface, attempt]);
 
-  async function open(nextPage: string, nextSurface: Surface) {
-    const targetSurface = nextPage.startsWith("custom:") ? "sales" : nextSurface;
-    if (nextPage === page && targetSurface === surface) return true;
+  async function open(nextSurface: Surface) {
+    const targetSurface = page.startsWith("custom:") ? "sales" : nextSurface;
+    if (targetSurface === surface) return true;
     if (loading || saving) return false;
     if (dirty && !await confirm({ title: "Leave this draft?", description: "Unsaved edits will be discarded." })) return;
     setDraft(null);
     setLoading(true);
-    setPage(nextPage);
     setSurface(targetSurface);
     return true;
-  }
-
-  async function addPage() {
-    const slug = newSlug.trim().toLowerCase();
-    if (slug.length > 60 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-      setError("Use up to 60 letters or numbers separated by hyphens for the page URL.");
-      return;
-    }
-    const key = "custom:" + slug;
-    if (key !== page && !await open(key, "sales")) return;
-    setCustomPages((current) => ({ ...current, [key]: current[key] ?? slug }));
-    setNewSlug("");
   }
 
   async function save() {
@@ -120,7 +115,7 @@ export default function WebsiteDrafts() {
       const result = await adminApi.websiteDraftSave(page, surface, draft);
       setDraft(result);
       setSaved(JSON.stringify(result));
-      if (page.startsWith("custom:")) setCustomPages((current) => ({ ...current, [page]: result.title }));
+      onSaved?.(page, result.title);
       toast.success("Draft saved");
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't save this draft.");
@@ -205,9 +200,9 @@ export default function WebsiteDrafts() {
 
   return (
     <div className="website-builder space-y-6">
-      <PageHeader eyebrow="Website" title="Website builder"
-        description="Edit your private draft, preview it, then save your changes. Use a full HTML page or compose individual sections."
-        actions={<>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-ink-soft">Edit your private draft, preview it, then save your changes. Use a full HTML page or compose individual sections.</p>
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button type="button" variant="secondary" disabled={loading || !draft}
             onClick={() => setView(view === "edit" ? "preview" : "edit")}>
             {view === "edit" ? <Eye /> : <Pencil />}
@@ -216,30 +211,17 @@ export default function WebsiteDrafts() {
           <Button type="button" disabled={!dirty || loading || saving || invalidColors} onClick={save}>
             <Save />{saving ? "Saving…" : "Save draft"}
           </Button>
-        </>}
-      />
-      {error && <ErrorNotice message={error} />}
-      <Card className="p-4 sm:p-6">
-        <div className="website-builder-toolbar">
-          <BuilderSelect label="Website page" disabled={loading || saving} value={page}
-            onChange={(value) => void open(value, surface)}
-            groups={[
-              { label: "Existing pages", choices: options(websitePages) },
-              ...(Object.keys(customPages).length ? [{ label: "Custom pages", choices: options(customPages) }] : []),
-            ]} />
-          <BuilderSelect label="Preview type" disabled={loading || saving || page.startsWith("custom:")}
-            value={surface} onChange={(value) => void open(page, value as Surface)} choices={options(surfaces)} />
-
         </div>
-        <form className="website-builder-new-page mt-5 border-t border-hairline pt-5"
-          onSubmit={(e) => { e.preventDefault(); void addPage(); }}>
-          <Field label="New page URL" hint="Published pages live under /pages/.">
-            <Input value={newSlug} maxLength={60} placeholder="private-practice-roadmap"
-              onChange={(e) => setNewSlug(e.target.value)} />
-          </Field>
-          <Button type="submit" variant="secondary" disabled={!newSlug.trim() || loading || saving}><Plus />Create page</Button>
-        </form>
-      </Card>
+      </div>
+      {error && <ErrorNotice message={error} />}
+      {!page.startsWith("custom:") && (
+        <Card className="p-4 sm:p-6">
+          <div className="website-builder-toolbar">
+            <BuilderSelect label="Preview type" disabled={loading || saving}
+              value={surface} onChange={(value) => void open(value as Surface)} choices={options(surfaces)} />
+          </div>
+        </Card>
+      )}
       {dirty && <p role="status" className="text-sm text-ink-soft">Unsaved changes</p>}
       {invalidColors && <ErrorNotice message="Correct the highlighted HEX colors before saving." />}
       {surface === "sales" && !loading && draft && (

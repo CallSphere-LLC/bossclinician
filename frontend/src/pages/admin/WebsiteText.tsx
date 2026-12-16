@@ -1,8 +1,8 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link } from "react-router";
 import { ArrowLeft, ExternalLink, History, RotateCcw, Search, Undo2 } from "lucide-react";
 import { toast } from "sonner";
-import { siteTextApi, siteTextErrorMessage, type SiteTextPageState, type SiteTextSummary } from "@/lib/siteTextApi";
+import { siteTextApi, siteTextErrorMessage, type SiteTextPageState } from "@/lib/siteTextApi";
 import { publicSiteUrl } from "@/lib/siteOrigins";
 import { PublishedWebsite } from "@/components/website/PublishedWebsite";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,9 +10,6 @@ import { cn } from "@/lib/cn";
 import type { SiteTextField, SiteTextOverrides } from "@/siteText/core";
 import { applySiteText } from "@/siteText/runtime";
 import {
-  EDITED_ELSEWHERE,
-  NOT_YET,
-  SITE_TEXT_PAGES,
   loadPageFields,
   siteTextPage,
   type SiteTextPage,
@@ -20,92 +17,6 @@ import {
 import { Badge, Button, Card, ErrorNotice, Input, PageHeader, Skeleton, Textarea } from "./ui/primitives";
 import { useConfirm } from "./ui/Dialog";
 import "./websiteText.css";
-
-/**
- * Website › Website text.
- *
- * Pick a page, click any words in the preview (or find them in the list), type
- * the new words, Save, then Publish. Every publish is kept, and any of them can
- * be put back with one click.
- */
-export default function WebsiteText() {
-  const { page } = useParams();
-  return page ? <PageEditor key={page} pageKey={page} /> : <PageList />;
-}
-
-/* ------------------------------------------------------------- Page list */
-
-function PageList() {
-  const [summary, setSummary] = useState<SiteTextSummary[] | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    siteTextApi.list().then(setSummary).catch((err) => setError(siteTextErrorMessage(err)));
-  }, []);
-  const byPage = useMemo(() => new Map((summary ?? []).map((row) => [row.page, row])), [summary]);
-
-  return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Website text"
-        description="Change the words on your website. Pick a page, click the words you want to change, then publish."
-      />
-      {error && <ErrorNotice message={error} />}
-
-      <section aria-labelledby="wt-editable" className="space-y-3">
-        <h2 id="wt-editable" className="text-base font-semibold text-ink">Pages you can edit here</h2>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {SITE_TEXT_PAGES.map((page) => {
-            const row = byPage.get(page.key);
-            return (
-              <li key={page.key}>
-                <Link
-                  to={`/admin/website-text/${page.key}`}
-                  className="wt-page-link flex min-h-[6.5rem] flex-col justify-between gap-3 rounded-2xl border border-hairline bg-white/[0.03] p-5 transition-colors hover:border-gold/45 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
-                >
-                  <span>
-                    <span className="block text-[1.02rem] font-semibold text-ink">{page.label}</span>
-                    <span className="mt-1 block text-sm text-ink-soft">{page.blurb}</span>
-                  </span>
-                  <span className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-                    <span>{page.path}</span>
-                    {row?.publishedChanges ? <Badge tone="green">{row.publishedChanges} live {row.publishedChanges === 1 ? "change" : "changes"}</Badge> : null}
-                    {row?.hasUnpublished ? <Badge tone="gold">Not published yet</Badge> : null}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-5">
-          <h2 className="text-base font-semibold text-ink">Edited on another screen</h2>
-          <ul className="mt-3 divide-y divide-hairline">
-            {EDITED_ELSEWHERE.map((item) => (
-              <li key={item.label} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <span className="text-ink">{item.label}</span>
-                <Link className="font-semibold text-gold hover:underline" to={item.to}>{item.where}</Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card className="p-5">
-          <h2 className="text-base font-semibold text-ink">Not editable here yet</h2>
-          <p className="mt-1 text-sm text-ink-soft">These words are still part of the site's code. Ask your web team to change them.</p>
-          <ul className="mt-3 divide-y divide-hairline">
-            {NOT_YET.map((item) => (
-              <li key={item.label} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <span className="text-ink">{item.label}</span>
-                <span className="text-ink-soft">{item.path}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-    </div>
-  );
-}
 
 /* ----------------------------------------------------------- Page editor */
 
@@ -122,7 +33,23 @@ function toOverrides(fields: SiteTextField[], values: Values): SiteTextOverrides
   return overrides;
 }
 
-function PageEditor({ pageKey }: { pageKey: string }) {
+/**
+ * Website Editing Studio › "Text": pick words in the preview (or find them in
+ * the list), type the new words, Save, then Publish. Every publish is kept, and
+ * any of them can be put back with one click.
+ *
+ * `embedded` drops the back link and the page-sized heading, because the studio
+ * already shows which page is open.
+ */
+export function PageEditor({
+  pageKey,
+  embedded = false,
+  onDirtyChange,
+}: {
+  pageKey: string;
+  embedded?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const page = siteTextPage(pageKey);
   const { user } = useAuth();
   const canPublish = user?.role === "owner" || user?.role === "admin";
@@ -176,6 +103,8 @@ function PageEditor({ pageKey }: { pageKey: string }) {
   const dirty = fields !== null && currentJson !== savedJson;
   const liveJson = useMemo(() => JSON.stringify(Object.fromEntries(Object.entries(state?.live?.overrides ?? {}).sort())), [state]);
   const unpublished = !dirty && state !== null && state.draft.revision > 0 && savedJson !== liveJson;
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   // The preview shows the working copy: lay it over the content objects, then
   // remount the page. Debounced so typing stays smooth.
@@ -199,7 +128,7 @@ function PageEditor({ pageKey }: { pageKey: string }) {
   if (!page) {
     return (
       <div className="space-y-4">
-        <BackLink />
+        {!embedded && <BackLink />}
         <ErrorNotice message="That page can't be edited here. Pick one from the list." />
       </div>
     );
@@ -311,9 +240,9 @@ function PageEditor({ pageKey }: { pageKey: string }) {
   return (
     <div className="space-y-5">
       {confirmDialog}
-      <BackLink />
+      {!embedded && <BackLink />}
       <PageHeader
-        title={page.label}
+        title={embedded ? "Words on this page" : page.label}
         description="Click any words in the preview to change them. Saving keeps your changes private; publishing puts them on your website."
         actions={
           <>
@@ -445,7 +374,7 @@ function PageEditor({ pageKey }: { pageKey: string }) {
 
 function BackLink() {
   return (
-    <Link to="/admin/website-text" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink">
+    <Link to="/admin/pages" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink">
       <ArrowLeft className="size-4" aria-hidden /> All pages
     </Link>
   );

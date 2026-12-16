@@ -170,6 +170,10 @@ const EXPECTED: readonly [from: string, to: string][] = [
   ["/admin/all-contacts", "/admin/contacts"],
   ["/admin/contacts/all", "/admin/contacts"],
   ["/admin/website-pages", "/admin/pages"],
+  ["/admin/website-text", "/admin/pages"],
+  ["/admin/website/text", "/admin/pages"],
+  ["/admin/website-studio", "/admin/pages"],
+  ["/admin/website-editing-studio", "/admin/pages"],
   ["/admin/email-campaigns", "/admin/marketing/campaigns"],
   ["/admin/marketing/email-campaigns", "/admin/marketing/campaigns"],
   ["/admin/automatic-emails", "/admin/marketing/emails"],
@@ -239,6 +243,19 @@ describe("every alias", () => {
     for (const key of keys) {
       expect(resolveAdminAlias(`/admin/settings/${key}`), `/admin/settings/${key}`).toBeNull();
     }
+  });
+});
+
+describe("the Website Editing Studio", () => {
+  it("is where the old Website text and page builder addresses land", () => {
+    expect(resolveAdminAlias("/admin/website-text")).toBe("/admin/pages");
+    expect(resolveAdminAlias("/admin/website-text/club")).toBe("/admin/pages/club");
+    expect(isRealRoute("/admin/pages/club")).toBe(true);
+    // Kept as a route (a redirect into the studio's builder tab), not an
+    // alias: /pages/:page would otherwise read "drafts" as a page.
+    expect(isRealRoute("/admin/pages/drafts")).toBe(true);
+    const source = readFileSync(path.resolve(__dirname, "./AdminApp.tsx"), "utf8");
+    expect(source).toMatch(/path="\/pages\/drafts" element=\{<Navigate to="\/admin\/pages\/club\?tab=builder"/);
   });
 });
 

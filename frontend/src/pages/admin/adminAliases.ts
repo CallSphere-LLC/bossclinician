@@ -110,6 +110,13 @@ export const ADMIN_PATH_ALIASES: readonly AdminPathAlias[] = [
   { from: "/admin/all-contacts", to: "/admin/contacts" },
   { from: "/admin/contacts/all", to: "/admin/contacts" },
   { from: "/admin/website-pages", to: "/admin/pages" },
+  // "Website text" and the page builder became tabs of the Website Editing
+  // Studio. /admin/website-text/club lands on /admin/pages/club, whose first
+  // tab is the words editor.
+  { from: "/admin/website-text", to: "/admin/pages" },
+  { from: "/admin/website/text", to: "/admin/pages" },
+  { from: "/admin/website-studio", to: "/admin/pages" },
+  { from: "/admin/website-editing-studio", to: "/admin/pages" },
   { from: "/admin/email-campaigns", to: "/admin/marketing/campaigns" },
   { from: "/admin/marketing/email-campaigns", to: "/admin/marketing/campaigns" },
   { from: "/admin/automatic-emails", to: "/admin/marketing/emails" },

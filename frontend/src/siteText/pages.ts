@@ -101,7 +101,7 @@ export const EDITED_ELSEWHERE: { label: string; where: string; to: string }[] = 
   { label: "Testimonials", where: "Website › Testimonials", to: "/admin/testimonials" },
   { label: "Free resources list", where: "Website › Resources", to: "/admin/resources" },
   { label: "Forms and quizzes", where: "Marketing › Forms / Quizzes", to: "/admin/marketing/forms-v2" },
-  { label: "Your own extra pages (/pages/…)", where: "Website › Website Pages › Page builder", to: "/admin/pages/drafts" },
+  { label: "Your own extra pages (/pages/…)", where: "Website Editing Studio › Custom pages", to: "/admin/pages?filter=custom" },
 ];
 
 /** Public pages whose words are still written into the page's code. */

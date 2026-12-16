@@ -1,33 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileStack, Save } from "lucide-react";
-import { Link } from "react-router";
 import { toast } from "sonner";
 import { adminApi } from "@/lib/api";
 import type { Page } from "@/types";
-import { cn } from "@/lib/cn";
-import { formatRelative } from "@/lib/format";
 import {
   Badge,
   Button,
   Card,
   CardHeader,
-  EmptyState,
   ErrorNotice,
   Field,
   Input,
-  PageHeader,
   Skeleton,
   Textarea,
 } from "@/pages/admin/ui/primitives";
 import { friendlyError, humanizeKey, webAddressLabel } from "@/pages/admin/ui/friendly";
-import { useConfirm } from "@/pages/admin/ui/Dialog";
-
-interface PageSummary {
-  slug: string;
-  title: string;
-  description: string;
-  updatedAt: string;
-}
 
 /** Where one editable value lives inside a page's stored content. */
 type ContentPath = (string | number)[];
@@ -182,10 +169,18 @@ function snapshot(title: string, description: string, content: Record<string, un
   return JSON.stringify({ title, description, content });
 }
 
-/* ------------------------------------------------------------------ Screen */
+/* ------------------------------------------------------------------ Panel */
+
+export interface PageSummary {
+  slug: string;
+  title: string;
+  description: string;
+  updatedAt: string;
+}
 
 /**
- * Editor for the words on each page of the marketing site.
+ * Website Editing Studio › "Page settings & SEO": the page title, its Google
+ * description and the words stored on the page record.
  *
  * The page's content is stored as a free-form nested object, which used to mean
  * a raw text editor here. It doesn't have to: we walk whatever arrived and draw
@@ -196,39 +191,33 @@ function snapshot(title: string, description: string, content: Record<string, un
  *
  * The wording stops short of promising an instant change: the marketing pages
  * still render their copy from the static `content/site` module rather than
- * from this record. Once they read it, the header description and the save
- * toast are the two strings to revisit.
+ * from this record. Once they read it, the description and the save toast are
+ * the two strings to revisit.
+ *
+ * The page list (and the "leave without saving?" guard when moving between
+ * pages) lives in WebsiteStudio, which remounts this panel per page.
  */
-export default function PagesAdmin() {
-  const [pages, setPages] = useState<PageSummary[] | null>(null);
-  const [activeSlug, setActiveSlug] = useState<string | null>(null);
+export function PageSettingsEditor({
+  slug,
+  onSaved,
+  onDirtyChange,
+}: {
+  slug: string;
+  /** Called after a successful save, so the studio can refresh "Last edited". */
+  onSaved?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const [page, setPage] = useState<Page | null>(null);
   const [content, setContent] = useState<Record<string, unknown>>({});
   const [baseline, setBaseline] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadList = useCallback(() => {
-    adminApi
-      .pagesList()
-      .then((list) => {
-        setPages(list);
-        setActiveSlug((prev) => prev ?? list[0]?.slug ?? null);
-      })
-      .catch(() => setError("We couldn't load your pages. Try refreshing the page."));
-  }, []);
-
-  useEffect(loadList, [loadList]);
-
   useEffect(() => {
-    if (!activeSlug) return;
-    // Clicking from one page to the next before the first has loaded must not
-    // let the slower answer land last: the list would highlight one page while
-    // the boxes held another's words, and Save would write to that other page.
     let cancelled = false;
     setPage(null);
     adminApi
-      .pageGet(activeSlug)
+      .pageGet(slug)
       .then((loaded) => {
         if (cancelled) return;
         const sections = isPlainObject(loaded.sections) ? loaded.sections : {};
@@ -243,14 +232,16 @@ export default function PagesAdmin() {
     return () => {
       cancelled = true;
     };
-  }, [activeSlug]);
-
-  const [confirm, confirmDialog] = useConfirm();
+  }, [slug]);
 
   const dirty = useMemo(
     () => page !== null && snapshot(page.title, page.description, content) !== baseline,
     [page, content, baseline],
   );
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const updateContent = useCallback((path: ContentPath, value: unknown) => {
     setContent((current) => setAtPath(current, path, value) as Record<string, unknown>);
@@ -271,7 +262,7 @@ export default function PagesAdmin() {
       });
       setBaseline(snapshot(page.title, page.description, content));
       toast.success("Saved as a draft — not on your live website yet.");
-      loadList();
+      onSaved?.();
     } catch (err) {
       toast.error(friendlyError(err, "page"));
     } finally {
@@ -280,168 +271,100 @@ export default function PagesAdmin() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Website"
-        title="Pages"
-        description="Draft the words for each page here. They aren't on your live website yet — your developer has to switch these pages over first."
-        actions={
-          <>
-            <Link className="rounded-xl border border-hairline px-4 py-2.5 text-sm font-semibold" to="/admin/pages/drafts">
-              Open draft studio
-            </Link>
-            {dirty && <Badge tone="gold">Unsaved changes</Badge>}
-            <Button size="sm" onClick={save} disabled={saving || !dirty}>
-              <Save />
-              {saving ? "Saving…" : "Save page"}
-            </Button>
-          </>
-        }
-      />
-
+    <div className="space-y-4">
       {error && <ErrorNotice message={error} />}
-
-      {pages === null ? (
-        <Skeleton className="h-64 w-full" />
-      ) : pages.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<FileStack />}
-            title="No pages yet"
-            description="Your website pages will appear here once they're set up."
-          />
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <Card className="h-fit">
-            <CardHeader title="Your pages" />
-            <ul className="space-y-0.5 p-2">
-              {pages.map((p) => (
-                <li key={p.slug}>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (p.slug === activeSlug) return;
-                      if (
-                        dirty &&
-                        !(await confirm({
-                          title: "Leave without saving?",
-                          description: "The changes you've made to this page will be lost.",
-                          confirmLabel: "Yes, leave it",
-                          destructive: true,
-                        }))
-                      ) {
-                        return;
-                      }
-                      setActiveSlug(p.slug);
-                    }}
-                    className={cn(
-                      "w-full rounded-lg px-3 py-2.5 text-left transition-colors",
-                      activeSlug === p.slug ? "bg-lilac-tint" : "hover:bg-cream",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "block truncate text-sm",
-                        activeSlug === p.slug
-                          ? "font-semibold text-plum-deep"
-                          : "text-ink-soft",
-                      )}
-                    >
-                      {p.title || humanizeKey(p.slug)}
-                    </span>
-                    <span className="block truncate text-[0.68rem] text-ink-soft/70">
-                      Last edited {formatRelative(p.updatedAt)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-
-          <Card>
-            {page === null ? (
-              <div className="space-y-3 p-5">
-                <Skeleton className="h-11 w-full" />
-                <Skeleton className="h-64 w-full" />
-              </div>
-            ) : (
-              <>
-                <CardHeader
-                  title={page.title || humanizeKey(page.slug)}
-                  // The home page is served at the site root, so spelling its
-                  // stored name out would show her an address that doesn't open.
-                  subtitle={webAddressLabel("", page.slug === "home" ? "" : page.slug)}
-                  icon={<FileStack className="size-4" />}
-                />
-
-                <div className="space-y-6 p-5">
-                  <Field label="Page title" hint="the name of this page">
-                    <Input
-                      value={page.title}
-                      onChange={(e) => setPage((p) => (p ? { ...p, title: e.target.value } : p))}
-                    />
-                  </Field>
-                  <Field
-                    label="Description for Google"
-                    hint="the grey summary line people see in search results"
-                  >
-                    <Input
-                      value={page.description}
-                      onChange={(e) =>
-                        setPage((p) => (p ? { ...p, description: e.target.value } : p))
-                      }
-                    />
-                  </Field>
-
-                  <div className="space-y-3 border-t border-hairline/60 pt-5">
-                    <div>
-                      <h3 className="font-display text-sm text-ink">Page content</h3>
-                      <p className="mt-0.5 text-xs text-ink-soft">
-                        The words that appear on the page itself.
-                      </p>
-                    </div>
-
-                    {blocks.length === 0 ? (
-                      <p className="rounded-xl border border-hairline/60 bg-white/[0.02] px-4 py-3 text-sm text-ink-soft">
-                        This page doesn't have any editable wording yet — its layout is built into
-                        your site.
-                      </p>
-                    ) : (
-                      blocks.map((key) => {
-                        const heading = SECTION_HEADINGS[key];
-                        return (
-                          <div
-                            key={key}
-                            className="space-y-4 rounded-xl border border-hairline/60 bg-white/[0.02] p-4"
-                          >
-                            <div>
-                              <p className="text-[0.8rem] font-semibold text-ink">
-                                {heading?.title ?? humanizeKey(key)}
-                              </p>
-                              {heading?.hint && (
-                                <p className="mt-0.5 text-xs text-ink-soft">{heading.hint}</p>
-                              )}
-                            </div>
-                            <ContentValue
-                              value={content[key]}
-                              path={[key]}
-                              depth={0}
-                              onChange={updateContent}
-                            />
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
+      <Card>
+        {page === null ? (
+          <div className="space-y-3 p-5">
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        ) : (
+          <>
+            <CardHeader
+              title={page.title || humanizeKey(page.slug)}
+              // The home page is served at the site root, so spelling its
+              // stored name out would show her an address that doesn't open.
+              subtitle={webAddressLabel("", page.slug === "home" ? "" : page.slug)}
+              icon={<FileStack className="size-4" />}
+              action={
+                <div className="flex flex-wrap items-center gap-2">
+                  {dirty && <Badge tone="gold">Unsaved changes</Badge>}
+                  <Button size="sm" onClick={save} disabled={saving || !dirty}>
+                    <Save />
+                    {saving ? "Saving…" : "Save page"}
+                  </Button>
                 </div>
-              </>
-            )}
-          </Card>
-        </div>
-      )}
+              }
+            />
 
-      {confirmDialog}
+            <div className="space-y-6 p-5">
+              <p className="text-xs text-ink-soft">
+                Draft the words for this page here. They aren't on your live website yet — your developer has to
+                switch these pages over first.
+              </p>
+              <Field label="Page title" hint="the name of this page">
+                <Input
+                  value={page.title}
+                  onChange={(e) => setPage((p) => (p ? { ...p, title: e.target.value } : p))}
+                />
+              </Field>
+              <Field
+                label="Description for Google"
+                hint="the grey summary line people see in search results"
+              >
+                <Input
+                  value={page.description}
+                  onChange={(e) =>
+                    setPage((p) => (p ? { ...p, description: e.target.value } : p))
+                  }
+                />
+              </Field>
+
+              <div className="space-y-3 border-t border-hairline/60 pt-5">
+                <div>
+                  <h3 className="font-display text-sm text-ink">Page content</h3>
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    The words that appear on the page itself.
+                  </p>
+                </div>
+
+                {blocks.length === 0 ? (
+                  <p className="rounded-xl border border-hairline/60 bg-white/[0.02] px-4 py-3 text-sm text-ink-soft">
+                    This page doesn't have any editable wording yet — its layout is built into
+                    your site.
+                  </p>
+                ) : (
+                  blocks.map((key) => {
+                    const heading = SECTION_HEADINGS[key];
+                    return (
+                      <div
+                        key={key}
+                        className="space-y-4 rounded-xl border border-hairline/60 bg-white/[0.02] p-4"
+                      >
+                        <div>
+                          <p className="text-[0.8rem] font-semibold text-ink">
+                            {heading?.title ?? humanizeKey(key)}
+                          </p>
+                          {heading?.hint && (
+                            <p className="mt-0.5 text-xs text-ink-soft">{heading.hint}</p>
+                          )}
+                        </div>
+                        <ContentValue
+                          value={content[key]}
+                          path={[key]}
+                          depth={0}
+                          onChange={updateContent}
+                        />
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </Card>
     </div>
   );
 }

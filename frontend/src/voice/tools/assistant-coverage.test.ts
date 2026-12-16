@@ -133,7 +133,7 @@ describe("one tool set for text and voice", () => {
 
   it("navigation knows the new admin screens", () => {
     const paths = ADMIN_POLICY.destinations.map((d) => d.path);
-    for (const path of ["/admin/website-text", "/admin/retreats", "/admin/marketing/sequences", "/admin/offers", "/admin/sales/coupons"]) expect(paths).toContain(path);
+    for (const path of ["/admin/pages", "/admin/retreats", "/admin/marketing/sequences", "/admin/offers", "/admin/sales/coupons"]) expect(paths).toContain(path);
     expect(new Set(ADMIN_POLICY.destinations.map((d) => d.key)).size).toBe(ADMIN_POLICY.destinations.length);
   });
 });

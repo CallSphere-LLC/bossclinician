@@ -117,12 +117,13 @@ export const NAV_GROUPS: NavGroup[] = [
     id: "website",
     label: "Website",
     icon: Globe,
-    // Kajabi: Design, Website Pages, Landing Pages, Navigation, Blog. Only
-    // Website Pages and Blog have a screen here; testimonials and the free
-    // resources are pieces of the public site she edits, so they follow.
+    // Kajabi: Design, Website Pages, Landing Pages, Navigation, Blog. Every
+    // change to a page (words, title/SEO, builder sections, custom pages) is
+    // one screen, the Website Editing Studio; testimonials and the free
+    // resources are pieces of the public site she edits, so they follow Blog.
     children: [
-      { to: "/admin/pages", label: "Website Pages", ready: true },
-      { to: "/admin/website-text", label: "Website text", ready: true },
+      { to: "/admin/pages", label: "Website Editing Studio", ready: true },
+      // LINK-IN-BIO: the parent adds { to: "/admin/link-in-bio", label: "Link in bio", ready: true } here.
       { to: "/admin/blog", label: "Blog", ready: true },
       { to: "/admin/testimonials", label: "Testimonials", ready: true },
       { to: "/admin/resources", label: "Resources", ready: true },

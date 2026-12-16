@@ -118,7 +118,7 @@ export function buildWebsiteTextTool(toolFn: ToolFn, ctx: VoiceContext): Concier
           ]);
           const byKey = new Map(summary.map((row) => [row.page, row]));
           return {
-            pages: pages.map((p) => ({ key: p.key, label: p.label, path: p.path, about: p.blurb, editorPath: `/admin/website-text/${p.key}`,
+            pages: pages.map((p) => ({ key: p.key, label: p.label, path: p.path, about: p.blurb, editorPath: `/admin/pages/${p.key}?tab=text`,
               unpublishedChanges: byKey.get(p.key)?.hasUnpublished ?? false, lastPublished: byKey.get(p.key)?.publishedAt ?? null })),
           };
         }
@@ -126,7 +126,7 @@ export function buildWebsiteTextTool(toolFn: ToolFn, ctx: VoiceContext): Concier
         const [fields, state] = await Promise.all([source.fields(page.key), ctx.call.get<PageState>(statePath(page.key))]);
         const hits = matchFields(fields, state, args.query ?? "");
         return {
-          page: page.key, label: page.label, path: page.path, editorPath: `/admin/website-text/${page.key}`,
+          page: page.key, label: page.label, path: page.path, editorPath: `/admin/pages/${page.key}?tab=text`,
           draftRevision: state.draft.revision,
           liveVersion: state.live ? { id: state.live.id, publishedAt: state.live.publishedAt } : null,
           history: state.history.slice(0, 10),
@@ -190,7 +190,7 @@ export const WEBSITE_TEXT_ACTIONS: readonly AdminAction[] = [
       }
       if (after === before) throw new Error("That is already what it says; nothing to change.");
       // The approval card (and its audit row, 2000 chars a value) must show every word she approves.
-      if (before.length > 1800 || after.length > 1800) throw new Error("That piece of text is too long to review on the approval card. Open it in Website text (navigate to /admin/website-text/" + page.key + ") and change it there.");
+      if (before.length > 1800 || after.length > 1800) throw new Error("That piece of text is too long to review on the approval card. Open it in the Website Editing Studio (navigate to /admin/pages/" + page.key + "?tab=text) and change it there.");
       return { page: page.key, pageLabel: page.label, key: field.key, where: `${field.section} › ${field.label}`, base: field.original, before, after, revision: state.draft.revision };
     },
     describe: (p) => ({

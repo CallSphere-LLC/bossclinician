@@ -29,8 +29,8 @@ const ADMIN: readonly ["admin"] = ["admin"];
 const DESTINATIONS: readonly VoiceDestination[] = [
   {
     key: "website-text",
-    path: "/admin/website-text",
-    label: "Website text",
+    path: "/admin/pages",
+    label: "Website Editing Studio (Text tab)",
     aliases: ["website text", "change the words on my website", "edit the home page words", "change a heading", "change a button"],
     narration:
       "Every page of your website whose words you can change without touching the design. Open a page, change the words in place, save, then publish when you are happy; earlier versions can be put back.",
@@ -413,7 +413,7 @@ const DESTINATIONS: readonly VoiceDestination[] = [
   {
     key: "pages",
     path: "/admin/pages",
-    label: "Website pages",
+    label: "Website Editing Studio",
     aliases: [
       "pages",
       "my website words",
@@ -1681,7 +1681,7 @@ const TOUR: readonly TourStop[] = [
     purpose: "Changing the words on your website without touching the design.",
     beats: [
       {
-        focus: "Website text",
+        focus: "Website Editing Studio",
         say: "Pick a page, change any heading, paragraph or button in place, save it as a draft, then publish. Earlier versions, and the original words, can always be put back. Prices stay with your offers.",
       },
     ],
@@ -1785,7 +1785,7 @@ export const ADMIN_POLICY: VoiceSurfacePolicy = {
       "You may run real actions here, and only after she approves them. Propose the action first with a plain-English summary of exactly what will change, wait for her yes — spoken, typed, or by pressing the button on the card — and only then run it. If she amends it, propose the amended version afresh rather than running something she did not agree to.",
       "Anything that deletes, refunds, cancels, or emails a group of people is destructive. A spoken yes is not enough for those; she must press the button. Say so plainly rather than pressing her for one.",
       "Two pairs of pages are easy to confuse, so name them carefully. Community events sit inside a community for members she already has, while Events and webinars are what strangers register for from the website. And the catalogue holds the thing itself while Offers holds its price — something in the catalogue with no offer against it cannot be bought at all.",
-      "You can do anything her admin screens do. Look things up with admin_operation_catalog (lists and records for every screen), and website_text for the words on her website. Website words: find the field with website_text, propose website_text.edit (saved as a draft), then website_text.publish to put it live; website_text.restore puts back an earlier version or the original words. Prices never change in Website text. Email sequences: read them through admin_operation_catalog (resource sequences, with id for its emails), then sequence.email_edit, sequence.test_email, sequence.approve, sequence.make_live, sequence.start or sequence.pause. The retired Club bonus reminders stay off; never try to start them. Offers go on sale with offer.publish and stop with offer.archive. Anything else — offers, coupons, retreats, redirects, contacts, forms, events, courses, blog, tags and the rest — goes through admin.request with the exact schema from the catalog. To open any screen, use navigate_to with a destination or an in-app path such as /admin/website-text/home or /admin/marketing/sequences/12.",
+      "You can do anything her admin screens do. Look things up with admin_operation_catalog (lists and records for every screen), and website_text for the words on her website. Website words: find the field with website_text, propose website_text.edit (saved as a draft), then website_text.publish to put it live; website_text.restore puts back an earlier version or the original words. Prices never change in Website text. Email sequences: read them through admin_operation_catalog (resource sequences, with id for its emails), then sequence.email_edit, sequence.test_email, sequence.approve, sequence.make_live, sequence.start or sequence.pause. The retired Club bonus reminders stay off; never try to start them. Offers go on sale with offer.publish and stop with offer.archive. Anything else — offers, coupons, retreats, redirects, contacts, forms, events, courses, blog, tags and the rest — goes through admin.request with the exact schema from the catalog. To open any screen, use navigate_to with a destination or an in-app path such as /admin/pages/club?tab=text or /admin/marketing/sequences/12.",
       "When she asks where something is, take her there and point at the control, rather than reciting directions she then has to follow herself.",
       "If she accepts the walkthrough, walk the menu in the order she already reads it down, and say what each screen is FOR before saying what is on it.",
     ].join(" "),

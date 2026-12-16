@@ -67,8 +67,7 @@ import ReportsHub from "@/pages/admin/ReportsHub";
 import ReportView from "@/pages/admin/ReportView";
 import Forms from "@/pages/admin/Forms";
 import Events from "@/pages/admin/Events";
-import PagesAdmin from "@/pages/admin/PagesAdmin";
-import WebsiteDrafts from "@/pages/admin/WebsiteDrafts";
+import WebsiteStudio from "@/pages/admin/WebsiteStudio";
 import Reports from "@/pages/admin/Reports";
 import Availability from "@/pages/admin/Availability";
 import MarketingOverview from "@/pages/admin/MarketingOverview";
@@ -89,7 +88,6 @@ const CoursePreview = lazy(() => import("@/pages/admin/CoursePreview"));
 const RetreatPreview = lazy(() => import("@/pages/admin/retreats/RetreatPreview"));
 // Checkout preview for an offer (any status): outside AdminLayout, it checks sign-in itself.
 const CheckoutPreview = lazy(() => import("@/pages/admin/CheckoutPreview"));
-const WebsiteText = lazy(() => import("@/pages/admin/WebsiteText"));
 
 // Website Traffic section: lazy so the charts and tables for Google Ads, GA4 and
 // Search Console load only when one of these screens is opened.
@@ -188,10 +186,14 @@ function ProtectedRoutes() {
         <Route path="/blog/:id" element={<BlogEditor />} />
         <Route path="/testimonials" element={<TestimonialsAdmin />} />
         <Route path="/resources" element={<ResourcesAdmin />} />
-        <Route path="/pages" element={<PagesAdmin />} />
-        <Route path="/pages/drafts" element={<WebsiteDrafts />} />
-        <Route path="/website-text" element={<LazyScreen><WebsiteText /></LazyScreen>} />
-        <Route path="/website-text/:page" element={<LazyScreen><WebsiteText /></LazyScreen>} />
+        {/* Website Editing Studio: one screen for page words, page settings/SEO and
+            the page builder. /admin/website-text[/:page] reaches it through
+            adminAliases; the builder's old address is kept here because
+            /pages/:page would otherwise read "drafts" as a page. */}
+        <Route path="/pages" element={<WebsiteStudio />} />
+        <Route path="/pages/drafts" element={<Navigate to="/admin/pages/club?tab=builder" replace />} />
+        <Route path="/pages/:page" element={<WebsiteStudio />} />
+        {/* LINK-IN-BIO: the parent adds <Route path="/link-in-bio" …> here. */}
 
         {/* Marketing */}
         <Route path="/marketing/overview" element={<MarketingOverview />} />
