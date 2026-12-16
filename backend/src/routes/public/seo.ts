@@ -99,7 +99,8 @@ const STATIC_ROUTES: SitemapEntry[] = [
   { loc: "/private-practice-for-you" },
   { loc: "/offer-quiz" },
   { loc: "/5-step-marketing" },
-  { loc: "/kickstartguide" },
+  // /kickstartguide: standalone opt-in paused 16 Dec 2026 (KICKSTART_OPT_IN_PAUSED in
+  // frontend/src/content/leadMagnets.ts); restore this line when it comes back.
   { loc: "/insurance-guide" },
   { loc: "/practice-planner" },
   { loc: "/continuing-education-boss-clinician" },

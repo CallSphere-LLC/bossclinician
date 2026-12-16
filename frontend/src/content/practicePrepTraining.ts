@@ -123,6 +123,30 @@ export const practicePrepTraining = {
   },
 } as const;
 
+/**
+ * Recording swap (Yvette, 16 Dec 2026). Flip to `true` once the new recording
+ * is in the media library at PRACTICE_PREP_VIDEO_V2.url (and its poster at
+ * PRACTICE_PREP_VIDEO_V2.poster in frontend/public). The old captions belong to
+ * the old recording, so v2 plays without a track until a new .vtt is made; set
+ * PRACTICE_PREP_VIDEO_V2.captions to its path when it exists.
+ */
+export const PRACTICE_PREP_VIDEO_V2_LIVE = false;
+
+const PRACTICE_PREP_VIDEO_V1 = {
+  url: "/uploads/landing-practice-prep-training-720p.mp4",
+  poster: "/images/landing/practice-prep-training-poster.jpg",
+  // Descript's own transcript of the recording, speaker labels removed.
+  captions: "/captions/practice-prep-training.en.vtt" as string | undefined,
+};
+
+const PRACTICE_PREP_VIDEO_V2 = {
+  url: "/uploads/landing-practice-prep-training-v2-720p.mp4",
+  poster: "/images/landing/practice-prep-training-v2-poster.jpg",
+  captions: undefined as string | undefined,
+};
+
+const PRACTICE_PREP_RECORDING = PRACTICE_PREP_VIDEO_V2_LIVE ? PRACTICE_PREP_VIDEO_V2 : PRACTICE_PREP_VIDEO_V1;
+
 export const practicePrepVideo = {
   seo: {
     title: "Your Free Masterclass: How to Prepare for a Private Practice of Your Own | Boss Clinician",
@@ -135,14 +159,22 @@ export const practicePrepVideo = {
     sub: "Hey y’all! Grab something to take notes on, press play, and let’s dive in.",
   },
   video: {
-    url: "/uploads/landing-practice-prep-training-720p.mp4",
-    poster: "/images/landing/practice-prep-training-poster.jpg",
-    // Descript's own transcript of the recording, speaker labels removed.
-    captions: "/captions/practice-prep-training.en.vtt",
+    ...PRACTICE_PREP_RECORDING,
     title: "How to Prepare for a Private Practice of Your Own, with Yvette Howard, LCSW",
     after:
       "As you watch, choose one decision you want to work on next. You can pause and return to the training as needed.",
     cta: "Join the Club",
+  },
+  /** Yvette, 16 Dec 2026: the Kickstart Guide, now the training's gift. */
+  gift: {
+    eyebrow: "Complimentary gift",
+    title: "Your Complimentary Gift: The Private Practice Kickstart Guide",
+    body: "Use this guide alongside the training to clarify your private practice goals, assess your readiness and begin planning your next steps with confidence.",
+    cta: "Download My Free Kickstart Guide",
+    image: {
+      src: "/images/leadmagnets/kickstart-guide-cover.webp",
+      alt: "Cover of the free Private Practice Kickstart Guide",
+    },
   },
   nextStep: {
     eyebrow: "Your next step",

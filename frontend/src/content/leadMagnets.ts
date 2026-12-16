@@ -18,6 +18,20 @@
 
 /* ── Shared ─────────────────────────────────────────────────────────── */
 
+/**
+ * Yvette, 16 Dec 2026: the Kickstart Guide is no longer offered on its own. It
+ * is now the complimentary gift on the Practice Prep Training video page
+ * (/preparing-for-pp-video). While this is `true`:
+ *   - /kickstartguide (the standalone opt-in) redirects to /practicepreptraining,
+ *   - the guide is left off the Resource Hub, /resources and /opt-in lists.
+ * Nothing is deleted: the page, its form, the thank-you page
+ * (/step-by-step-guide-thank-you-page) and the PDF stay as they are, so earlier
+ * recipients keep their download. Set to `false` to bring the opt-in back
+ * (and restore its sitemap line in backend/src/routes/public/seo.ts).
+ */
+export const KICKSTART_OPT_IN_PAUSED = true;
+export const KICKSTART_PAUSED_REDIRECT = "/practicepreptraining";
+
 /** The forms created by migration 097. The slugs are the page paths. */
 export const LEAD_MAGNET_FORMS = {
   marketingPlan: "marketing-step-form",

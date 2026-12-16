@@ -6,6 +6,7 @@ import { AvatarSection } from "@/components/resource-hub/AvatarSection";
 import { IncomeCalculator } from "@/components/resource-hub/IncomeCalculator";
 import { AboutStrategist } from "@/components/resource-hub/AboutStrategist";
 import { FinalCTA } from "@/components/resource-hub/FinalCTA";
+import { PracticeSupport } from "@/components/resource-hub/PracticeSupport";
 import { BusinessEssentialsFeature } from "@/components/resource-hub/BusinessEssentialsFeature";
 import { avatarSections, type AvatarSectionData, type ResourceCardData, type PaidResourceData } from "@/content/resourceHub";
 import { NET_HREF, PAID_SHELVES_PUBLISHED, isHubCardVisible } from "@/content/resourceHubRelease";
@@ -154,7 +155,12 @@ export default function ResourceHub() {
 
         return (
           <Fragment key={section.id}>
-            <AvatarSection section={section} surface={band.surface} aurora={band.aurora} />
+            <AvatarSection
+              section={section}
+              surface={band.surface}
+              aurora={band.aurora}
+              beforeCta={section.id === "maxedout" ? <PracticeSupport /> : undefined}
+            />
             {/* The income calculator breaks up the first two avatar sections. */}
             {index === 0 && <IncomeCalculator />}
           </Fragment>

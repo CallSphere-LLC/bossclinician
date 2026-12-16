@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import { useEntranceMotion } from "@/hooks/useEntranceMotion";
 import { Section, GoldRule } from "@/components/luxe/Section";
@@ -21,6 +22,8 @@ interface AvatarSectionProps {
   /** Elevation for this band. The page owns the alternation. */
   surface: Surface;
   aurora: AuroraTone;
+  /** Extra block drawn after the resources, before the closing invitation. */
+  beforeCta?: ReactNode;
 }
 
 /** One rise recipe for the block; only the delay changes. */
@@ -42,7 +45,7 @@ function rise(reduce: boolean | null, delay: number) {
  * pills still lands on a visibly distinct section without a block of flat
  * colour interrupting the page's depth.
  */
-export function AvatarSection({ section, surface, aurora }: AvatarSectionProps) {
+export function AvatarSection({ section, surface, aurora, beforeCta }: AvatarSectionProps) {
   const reduce = useEntranceMotion();
   const { accent, cards, cta, id } = section;
   const cardAccent = glassAccent[accent];
@@ -127,6 +130,8 @@ export function AvatarSection({ section, surface, aurora }: AvatarSectionProps) 
           </RevealGroup>
         </div>
       )}
+
+      {beforeCta}
 
       {/* ── Closing invitation ────────────────────────────────────────────── */}
       <motion.div {...rise(reduce, 0.1)} className="mt-10">

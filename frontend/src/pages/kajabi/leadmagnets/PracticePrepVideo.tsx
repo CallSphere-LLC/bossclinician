@@ -5,6 +5,7 @@ import { LuxeButton } from "@/components/luxe/LuxeButton";
 import { LuxePageHero } from "@/components/luxe/LuxePageHero";
 import { GoldRule, Section, SectionTitle } from "@/components/luxe/Section";
 import { practicePrepVideo as c } from "@/content/practicePrepTraining";
+import { FREEBIE_FILES } from "@/content/leadMagnets";
 import { FramedImage, RecordingPlayer, Rise } from "./parts";
 
 /**
@@ -33,7 +34,34 @@ export default function PracticePrepVideo() {
         <Rise>
           <RecordingPlayer url={c.video.url} poster={c.video.poster} captions={c.video.captions} title={c.video.title} />
         </Rise>
-        <Rise delay={0.08} className="mt-8 text-center">
+        {/* The Kickstart Guide, served as the same unmodified PDF the guide's
+            thank-you page and emails link (FREEBIE_FILES.kickstart). */}
+        <Rise delay={0.04} className="mt-10">
+          <GlassCard accent="gold" interactive={false} spotlight={false} className="p-6 sm:p-8">
+            <div className="grid items-center gap-6 sm:grid-cols-[160px_1fr] sm:gap-8">
+              <img
+                src={c.gift.image.src}
+                alt={c.gift.image.alt}
+                width={900}
+                height={1008}
+                loading="lazy"
+                decoding="async"
+                className="mx-auto w-36 rounded-md shadow-lg sm:w-full"
+              />
+              <div className="text-center sm:text-left">
+                <span className="eyebrow-luxe">{c.gift.eyebrow}</span>
+                <h2 className="text-balance font-display text-[1.5rem] font-medium leading-[1.2] text-white sm:text-[1.85rem]">
+                  {c.gift.title}
+                </h2>
+                <p className="copy-luxe mt-4 max-w-[56ch] text-pretty">{c.gift.body}</p>
+                <LuxeButton variant="foil" size="md" href={FREEBIE_FILES.kickstart} target="_blank" className="mt-6 w-full sm:w-auto">
+                  {c.gift.cta}
+                </LuxeButton>
+              </div>
+            </div>
+          </GlassCard>
+        </Rise>
+        <Rise delay={0.08} className="mt-10 text-center">
           <p className="copy-luxe mx-auto max-w-[52ch] text-pretty">{c.video.after}</p>
           <LuxeButton variant="foil" size="lg" to="/club" className="mt-8 w-full sm:w-auto">
             {c.video.cta}

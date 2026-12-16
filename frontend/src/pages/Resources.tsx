@@ -7,6 +7,7 @@ import { LuxePageHero } from "@/components/luxe/LuxePageHero";
 import { GoldRule, Section, SectionTitle } from "@/components/luxe/Section";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { resources as fallbackResources } from "@/content/resources";
+import { KICKSTART_OPT_IN_PAUSED } from "@/content/leadMagnets";
 import { useCollection } from "@/hooks/useCollection";
 import { ssrKeys } from "@/ssr/keys";
 import { api } from "@/lib/api";
@@ -77,7 +78,11 @@ export default function Resources() {
   );
   const published = resources
     .filter(
-      (r) => r.published && !/practice[ -]reset (planner|audit)/i.test(r.title),
+      (r) =>
+        r.published &&
+        !/practice[ -]reset (planner|audit)/i.test(r.title) &&
+        // The standalone Kickstart opt-in is paused (leadMagnets.ts); DB row 3 stays published.
+        !(KICKSTART_OPT_IN_PAUSED && r.ctaUrl === "/kickstartguide"),
     )
     .map((resource) =>
       resource.kind === "masterclass"
